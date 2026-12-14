@@ -5,7 +5,7 @@ The files here are a C port of the Lossless Scaling frame generation (LSFG) of [
 [lsfg-vk](https://github.com/PancakeTAS/lsfg-vk). Both are licensed GPL-3.0-or-later, and so is this folder: each file keeps its SPDX copyright lines
 (Eden Emulator Project 2026, lsfg-vk 2025). The full license text is [COPYING](COPYING).
 
-The rest of nxnative is MIT ([LICENSE](../../../../LICENSE)). The Android host links these files by default (`NX_LSFG`, `android/host/CMakeLists.txt`), and a
+The rest of nxnative is MIT ([LICENSE](../../../../LICENSE-MIT)). The Android host links these files by default (`NX_LSFG`, `android/host/CMakeLists.txt`), and a
 `libnxhost.so` or APK built with them is a combined work under GPL-3.0-or-later as a whole; see [android/NOTICE.md](../../../../android/NOTICE.md). Built with
 `-DNX_LSFG=OFF` (Gradle `-PnxLsfg=false`), none of this folder is in it.
 

@@ -13,7 +13,7 @@ made by `android/ondevice/build.sh <work dir> zbic`), and the split decodes with
 
 ## Licence: GPL-3.0-or-later, kept as a program of its own
 
-The repository's own files are MIT ([LICENSE](../../../LICENSE)). `kraken.cpp` is GPL-3.0-or-later by the notice in its header, so everything compiled with it is
+The repository's own files are MIT ([LICENSE](../../../LICENSE-MIT)). `kraken.cpp` is GPL-3.0-or-later by the notice in its header, so everything compiled with it is
 too: `unoodle.cpp` and the patches say so, and the licence text is [COPYING](COPYING) in this folder.
 
 `unoodle` is a stand-alone executable. It is linked with `kraken.cpp` and the C library and with nothing else of this repository, and no MIT file includes or

@@ -14,7 +14,7 @@ compressor, dictionary builder, legacy formats or x86 assembly). Licence: BSD, `
 
 ## What changed
 
-Nothing in `lib/` is edited. The changes are four small files in `zbic/` (MIT, as the project; [LICENSE](../../../LICENSE)), written by Banana Native:
+Nothing in `lib/` is edited. The changes are four small files in `zbic/` (MIT, as the project; [LICENSE](../../../LICENSE-MIT)), written by Banana Native:
 
 - `zbic_ncount.c`: `FSE_readNCount` and `FSE_readNCount_bmi2` for ZBIC's table descriptions. It was written from a prose description of the format alone (a flag
   bit and a byte count, then a mixed-radix integer read backwards: the maximum symbol, the table log, the total, and the cumulative counts by binary interpolative

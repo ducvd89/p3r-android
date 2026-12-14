@@ -320,4 +320,4 @@ Under a game, "60 fps with 1.2.0" means it runs at 60 fps (30 on the Switch) wit
 
 ### License
 
-MIT ([LICENSE](../../LICENSE)). Third-party code keeps its own license ([dm/third_party](../../dm/third_party/README.md)); two parts are GPL-3.0-or-later, and so is what is built with them: the shader translator ([dm/third_party/ryujinx](../../dm/third_party/ryujinx/README.md)) and Android's frame generation ([android/NOTICE.md](../../android/NOTICE.md)).
+MIT ([LICENSE](../../LICENSE-MIT)). Third-party code keeps its own license ([dm/third_party](../../dm/third_party/README.md)); two parts are GPL-3.0-or-later, and so is what is built with them: the shader translator ([dm/third_party/ryujinx](../../dm/third_party/ryujinx/README.md)) and Android's frame generation ([android/NOTICE.md](../../android/NOTICE.md)).

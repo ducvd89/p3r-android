@@ -108,7 +108,7 @@ The Android app is **GPL-3.0-or-later** as a whole ([android/NOTICE.md](../../..
 generation ported from [Eden](https://git.eden-emu.dev/eden-emu/eden) / [lsfg-vk](https://github.com/PancakeTAS/lsfg-vk)
 and task and mesh shader lowering from [switch2mac](https://github.com/azmasm/switch2mac) /
 [Eglantine](https://github.com/djihads80/eglantine). Each release is built from its tagged commit. nxnative's own files
-keep their MIT licence ([LICENSE](../../../LICENSE)); third-party code keeps its own ([dm/third_party](../../../dm/third_party/README.md)),
+keep their MIT licence ([LICENSE](../../../LICENSE-MIT)); third-party code keeps its own ([dm/third_party](../../../dm/third_party/README.md)),
 and the shader translator built from it is GPL-3.0-or-later ([dm/third_party/ryujinx](../../../dm/third_party/ryujinx/README.md)).
 A few shader translator fixes are adapted from [nx2android](https://github.com/shirai91/nx2android) (MIT), credited in
 [android/NOTICE.md](../../../android/NOTICE.md).

@@ -6,7 +6,7 @@ profiles and their host gates are not carried (`peanuts/scripts/dropped.py`).
 Peanuts Native is no longer synced from Banana Native: it was detached on 2026-12-02 and is developed on its own from there. No
 `PEANUTS` markers or upstream edit rows are needed for new changes. The `PEANUTS` comments already in the code stay as notes of
 where Peanuts changed a file that came from Banana Native. Banana Native's credit and license terms stay as they are (README, NOTICE,
-LICENSE).
+LICENSE-MIT).
 
 ## Where the code lives
 
