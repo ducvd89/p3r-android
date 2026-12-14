@@ -22,7 +22,7 @@ A port of the Nintendo Switch 2 release of Persona 3 Reload (title `040091C0232E
 1. **Install the APK** from [Releases](https://github.com/ducvd89/p3r-android/releases/latest).
 2. **Choose your game file.** At the first start the app asks for the game as a `.nup` file (Peanuts Native's game package) made from **your own copy** of the game, update `v262144`. You can change it later from the game menu (**Game file**). How a `.nup` is made from your own game is in [Peanuts Native's guide](../README.md#getting-started).
 3. **Let it prepare.** The first start prepares the game from your file (this takes a while), then the game starts.
-4. **Turn on "Free unused buffer images"** in the game's options (it is the recommended setting). Without it the game makes about a hundred buffer images a second and slows to about 11 FPS within minutes.
+4. **Keep "Free unused buffer images" on** in the game's options. It is on by default (the profile recommends it); without it the game makes about a hundred buffer images a second and slows to about 11 FPS within minutes.
 
 The intro (logos, the caution screen and the opening movies) cannot be skipped yet.
 
@@ -56,7 +56,7 @@ Measured on the AYN Thor in the school entrance hall at 1080p. The game is limit
 
 All four rows with Textures Lowest and View distance Shortest. Other options:
 
-- **Free unused buffer images**: keep it on (see above).
+- **Free unused buffer images** (on by default): keep it on (see above).
 - **Wait for lighting shaders** (on by default): waits for compute shaders before one-time lighting work. Without it the classroom could show a green tint.
 - **Render scale (GSR 2)**: the choices change anti-aliasing only for now. The 3D scene itself still renders at full size: about 30 of the game's shaders read screen textures in a way the shader translator cannot scale yet. Lowering it does not raise the frame rate.
 - **GSR 2 or the game's TAA**: about 1 ms apart on the Thor (the game's own TAA is a 2.8 ms pass).
