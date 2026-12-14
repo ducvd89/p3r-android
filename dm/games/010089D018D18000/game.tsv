@@ -1,0 +1,33 @@
+# Game profile of We Love Katamari REROLL + Royal Reverie (Switch).
+
+# ---- Identity ----
+title_id	010089D018D18000
+program_id	010089D018D18000
+
+# ---- App ----
+name	We Love Katamari REROLL + Royal Reverie
+ipa	010089d018d18000.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v65536	1.0.2	main=e32265e56ee025fbcf364d140bd35f05	subsdk0=75c83c09e25f9a4e60bd960815722e86	sdk=2587a39ac2547a780ec0e4b77e22afab
+build	v131072	1.0.3	main=9fc7af389b98f61a4a7dca719a0e61f4	subsdk0=75c83c09e25f9a4e60bd960815722e86	sdk=2587a39ac2547a780ec0e4b77e22afab
+package	v131072
+shader_versions	v131072
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	Data/StreamingAssets/aa/Switch/image_assets_all_9b838b1187cca1642cc1d358b459dde9.bundle
+zip_store	.assets:.bundle:.dat:.json:.ress
+
+# ---- Memory ----
+# Unity exhausts the default 4.375 GiB alias (see the game note). Give it 7.375 GiB of virtual address space, preserving the heap, stack and application pool.
+mem_reserve	0x200000000
+mem_alias	0x1d8000000
+# the NPDM declares 16 MB of system resource
+sys_resource	0x1000000
+
+# ---- Shader split ----
+shader_groups	/Data/=data
+shader_note	We Love Katamari REROLL + Royal Reverie shaders

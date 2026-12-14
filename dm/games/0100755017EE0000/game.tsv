@@ -1,0 +1,52 @@
+# PEANUTS: 1.5.0 and 2.2.0 (SDK 18.3.7); offline New Game and avatar creation checked on Odin 2 (1.5.0) and AYN Thor (2.2.0).
+
+# ---- Identity ----
+title_id	0100755017EE0000
+program_id	0100755017EE0000
+
+# ---- App ----
+name	FANTASY LIFE i: The Girl Who Steals Time
+ipa	FantasyLifeITheGirlWhoStealsTime.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+# PEANUTS: 2.2.0 changes only main; its subsdk0 and sdk are byte-identical to 1.5.0's. The shader tables are the union of both versions
+# (2.2.0's own rows tagged v917504, 1.5.0's own rows in shader_optional.tsv; README.md, Shaders).
+build	v524288	1.5.0	main=74bcac96835db9aeeb29bce78be410ea	subsdk0=8dceb03f9f04aac7a5d35a4ad83d4601	sdk=f9ed9d26b4ad414362affee1658db28a
+build	v917504	2.2.0	main=6e4502b822cb120486285ce14f16e490	subsdk0=8dceb03f9f04aac7a5d35a4ad83d4601	sdk=f9ed9d26b4ad414362affee1658db28a
+package	v917504
+shader_versions	v524288 v917504
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	Game/Content/sound/movie/prime/w1920/movie_staffRoll.usm
+zip_store	.awb:.nro:.pak:.txt:.ucas:.usm:.metallib
+
+# ---- Frame rate ----
+# Unreal Engine: where no reviewed rows apply, the shared Unreal rule writes t.MaxFPS and rhi.SyncInterval for this target; DM_FPS_TARGET=30 keeps the Switch rate.
+fps_target	60
+# Reviewed FPSLocker Warehouse memory writes, one set per exact main. Use the Unreal limiter with display pacing.
+# FPSLocker Warehouse, 0100755017EE0000/74BCAC96835DB9AE.yaml, 1.5.0.
+present_interval	display
+fps_limit	60
+fps_modes	20,30,40,45,60
+fpslocker	74bcac96835db9aeeb29bce78be410ea	target_f32	0xae6f938	2	0
+fpslocker	74bcac96835db9aeeb29bce78be410ea	zero_i32	0x9e4f728	2	0
+# FPSLocker Warehouse, 0100755017EE0000/6E4502B822CB1204.yaml, 2.2.0.
+fpslocker	6e4502b822cb120486285ce14f16e490	target_f32	0xada0938	2	0
+fpslocker	6e4502b822cb120486285ce14f16e490	zero_i32	0x9d80728	2	0
+
+# ---- Memory ----
+# Unreal: nninitStartup reserves a 62 GB address region and its FMallocBinned3 takes 37 GB of it, so a 64 GB alias region for the bring-up on the Mac. The rewriter cuts the allocator in any Unreal 4 / 5 main (dm/tools/ue_malloc.py) and gives the region what the alias region has room for (dm/tools/ue_region.py), so an iPhone takes a smaller guest block, as Octopath Traveler 0's profile (docs/reference/memory.md)
+mem_reserve	0x1028000000
+mem_alias	0x1000000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 80 MB of system resource
+sys_resource	0x5000000
+
+# ---- Shader split ----
+# Global cache in PAK, material shaders in IoStore exports.
+shader_groups	GlobalShaderCache-=global .utoc#=game
+shader_note	FANTASY LIFE i: The Girl Who Steals Time shaders

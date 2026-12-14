@@ -1,0 +1,17 @@
+#version 450
+// DM_VK_RC_GPU (vka_exec.c "Render conditions", vka_rcgpu.h): a render condition's predicate, where the GPU reaches the condition. The two 64-bit counters NVN compares,
+// each read through its device address (a counter memory decides) or given as known (flags, VKA_RCF_*); the predicate word is 1 when the block draws.
+// Push constants: a, b, ka, kb, pred (64-bit addresses and values as two words), flags (1: draw if not equal; 2: a from memory; 4: b from memory)
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+layout(local_size_x = 1) in;
+layout(buffer_reference, std430, buffer_reference_align = 8) readonly buffer Counter { uvec2 v; };
+layout(buffer_reference, std430, buffer_reference_align = 4) writeonly buffer Pred { uint p; };
+layout(push_constant) uniform PC { uvec2 a; uvec2 b; uvec2 ka; uvec2 kb; uvec2 pred; uint flags; } pc;
+void main() {
+    uvec2 x = pc.ka, y = pc.kb;
+    if ((pc.flags & 2u) != 0u) x = Counter(pc.a).v;
+    if ((pc.flags & 4u) != 0u) y = Counter(pc.b).v;
+    bool eq = x == y;
+    Pred(pc.pred).p = (((pc.flags & 1u) != 0u) != eq) ? 1u : 0u;
+}

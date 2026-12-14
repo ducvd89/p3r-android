@@ -1,0 +1,54 @@
+# Game profile of Steven Universe: Unleash the Light (Switch, update v131072 / 4.0.2 over the base game), Unity 2020.3.35f1 IL2CPP, SDK 14.3.0, NVN. Written from a
+# survey of the game files with dm/games/profile_guess.py and compared with Chained Echoes' (0100C510166F0000), which has the same Unity minor, the same SDK and the same
+# subsdk0 and sdk build IDs; played on Android only (an AYN Thor: Turnip 27.0.0-R2 and Qualcomm's driver, 12 minutes each), with the pool and the frame rates measured there.
+# Every key marked "guess" follows a rule or a sibling profile and is not measured. README.md beside this file.
+# Format: see dm/games/README.md
+
+# ---- Identity ----
+title_id	0100599012F08000
+program_id	0100599012F08000
+
+# ---- App ----
+name	Steven Universe: Unleash the Light
+ipa	StevenUniverseUnleashTheLight.ipa
+app_category	public.app-category.role-playing-games
+
+# ---- Versions ----
+# 4.0.2: the display version in the update's control data (control.nacp, as the importer keeps it in the .nup)
+build	v131072	4.0.2	main=79fe75bfba5ab0ff0d5eb36561278d78	subsdk0=c781dd63daf0ddcdb9975da50a198f93	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
+package	v131072
+shader_versions	v131072
+
+# ---- Files ----
+# load order as on Horizon: main, subsdk0, sdk. subsdk0 is NintendoSDK_movie (Unity's video player), the same build as Chained Echoes'
+modules	main subsdk0 sdk
+# the file every Unity player has (as the other Unity profiles); profile_guess.py's rule named a bundle in StreamingAssets
+romfs_marker	Data/globalgamemanagers
+# the file types that are big or already compressed (profile_guess.py's rule)
+zip_store	.assets:.dat:.hd:.png:.resource:.ress:.sd
+
+# ---- Memory ----
+# guess: the NPDM declares 16 MB of system resource, so there is virtual address memory, and main sets a heap. The block is profile_guess.py's 5 GB one, as Chained Echoes'.
+# app_pool 2 GB, as Chained Echoes. nninitStartup hands the pool to StandardAllocator as one address region, and Unity's own regions share the rest of the alias region.
+# The survey's 3.2 GB (AYN Thor, 2026-12-06, one Turnip run): a 3.14 GB StandardAllocator region, the alias region used up to +4.25 GB of 4.38 GB within 30 s, and at 315 s,
+# loading after a save, CRASH sig=11 addr=0xffffe0 (NULL + a 16 MB region - 0x20) at main+0x7fe86c on 'Loading.PreloadManager', while only 1.00 GB of the pool was ever
+# mapped, with no refusal; the same crash at 13 s loading that save. With 2 GB: StandardAllocator 1.94 GB, alias region up to +3.76 GB, mapped up to 1.26 GB,
+# the save loads and over 6 minutes with three saves ran clean. README.md, Memory
+sys_resource	0x1000000
+mem_reserve	0x140000000
+mem_alias	0x118000000
+app_pool	0x80000000
+
+# ---- Frame rate ----
+# peanuts/docs/FPS-METHODS.md method A, display pacing for a game that steps by elapsed time. The game asks for present interval 1 itself (60 fps; the log's
+# "present interval set by the game 1"), so display pacing changes nothing at 60 and a limit of 30 halves the presents. Only the rates measured on the device
+# are offered: 30 and 60, and on the Thor's 120 Hz panel 90 and 120, both held. README.md, Frame rate
+present_interval	display
+fps_limit	60
+fps_modes	30,60,90,120
+fps_limit_max	120
+
+# ---- Shader split (shader_split.py; Unity Shader objects, read by unityfs.py) ----
+# as shader_split.py ran with it: 4,231 shaders (2,085 vertex, 2,089 pixel, 56 compute, 1 geometry)
+shader_groups	/Data/=data
+shader_note	Steven Universe: Unleash the Light shaders (provisional profile)

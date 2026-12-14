@@ -1,0 +1,51 @@
+# Hades (Supergiant Games' engine on The Forge renderer, SDK 9.3.0), update v589824 = 1.0.38233.
+# Renders with Vulkan, not NVN: main imports 100 vk* functions, which subsdk0 (the Vulkan loader) supplies on top of subsdk1 (NVIDIA's driver: NVN, OpenGL, Vulkan).
+# The host implements those functions on Metal itself, so only main and sdk are loaded. The shaders are SPIR-V files in Content/EffectsForgeSwitch (.vert / .frag;
+# the .shader files list each program's pair). main's EOS_* imports (Epic Online Services, from /nro/EOSSDK-Switch-Shipping.nro, loaded through nn::ro) stay offline.
+# Values marked "Mario's" are not measured for this game yet
+
+# ---- Identity ----
+title_id	0100535012974000
+program_id	0100535012974000
+
+# ---- App ----
+name	Hades
+ipa	Hades.ipa
+app_category	public.app-category.action-games
+# the right stick aims the cast
+pad_layout	full
+
+# ---- Versions ----
+build	v589824	1.0.38233	main=d41357a3da356b09fa400b90f303b564	subsdk0=de5caa94d6ddb08e9b36d6964178f88c	subsdk1=c29006631f87e3b5c598669a63542ae9	sdk=230994acc1eb0f13878dd155361beff3
+package	v589824
+shader_versions	v589824
+
+# ---- Graphics ----
+# PEANUTS: on Android the guest's Vulkan goes straight to the phone's loader/driver (dm/gfx/vk_android/vka_guest.c, DM_GUEST_VULKAN): the SPIR-V from the RomFS
+# is the driver's input as it is. guest_vulkan <main build>: the launcher and pack_android.py allow that path only for this build
+guest_vulkan	d41357a3da356b09fa400b90f303b564
+# main imports Vulkan, not NVN: the host's Vulkan layer (dm/gfx/vk/hle_vk.m); dm/gfx/tools/vk_shaders.py translates the SPIR-V shaders into <shader dir>/vk/
+
+# ---- Frame rate ----
+# PEANUTS: on Android the guest's own vkQueuePresentKHR waits for the host's frame limit (vka_guest.c, hle_fpslock.c fps_limit_wait). The game steps by elapsed
+# time: on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30) a 0.4 s walk moved the camera 38-42 px at 30, 60 and 120 fps and Game owned (118 fps uncapped), and
+# 20 fps matched too. Caps 20-60 pace on the 60 Hz panel; 120 needs the cap at the start (the panel goes to 120 Hz). The Switch runs 60, the default
+present_interval	display
+fps_limit	60
+fps_limit_max	120
+
+# ---- Files ----
+# subsdk0 / subsdk1 (Vulkan loader, NVIDIA driver) are replaced by the host's Vulkan layer and not loaded
+modules	main sdk
+romfs_marker	Content/EffectsForgeSwitch/Default.vert
+zip_store	.bik:.bik_atlas:.bank:.fsb:.metallib
+
+# ---- Memory ----
+# The NPDM declares no system resource (META +0x14 = 0): the game uses SetHeapSize. Link's Awakening's partition until measured
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+
+# ---- Shader split ----
+shader_note	Hades has no NVN shaders (its SPIR-V shaders go through the Vulkan layer)

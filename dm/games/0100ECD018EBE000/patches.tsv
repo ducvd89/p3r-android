@@ -1,0 +1,32 @@
+format	1
+# Paper Mario: The Thousand-Year Door (0100ECD018EBE000): the rewriter's patches of this game's own builds, as rows (dm/games/README.md, patches.tsv), which dm/tools/patch_nso.py loads
+# ("Registered patches"). Patches of Nintendo SDK module builds are in dm/tools/sdk_patches.py
+# 60 fps (30 on the Switch). Every frame main+0x2e7750 measures the time since the last one (oe::GetProgramTotalActiveTime), rounds it to 60 Hz vsyncs and clamps it to [2, cap]
+# (a step above cap + 10 counts as 2); the base clock (time object +0x20, main+0x2e753c) then advances by that step, the field and battle clocks by it times their scale, and game
+# seconds by step / 60. Timers, fades, animation and the scripts' frame counts follow the clocks. With the floor at 2 a frame shown every vsync still stepped two vsyncs, and
+# the game ran at double speed; with 1 the step is what really passed: 1 at 60 fps, 2 when a frame takes two vsyncs (and at the game's own 30 fps, as before)
+cut	0effe4af1dec3a7966b934d4a7c3d2bf	0x2e77a4	49008052	29008052	frame step floor in 60 Hz vsyncs: mov w9,#2 → mov w9,#1 (the game steps by the vsyncs that passed, down to one)
+# Its frame step stubs as step_* rows (dm/games/README.md, patches.tsv; patch_nso.py "Frame step in whole vsyncs"): each row one word of a stub or one call of the frame step context
+# Paper Mario: The Thousand-Year Door 1.0.1: every frame main+0x2e7750 measures the time since the last one, rounds it to 60 Hz vsyncs, clamps it (at least 2 on the Switch, 1 with
+# the cut in patches.tsv) and stores it as the base clock's step (time object +0x44, main+0x2e77f8), which the clocks below it follow (main+0x2e753c). Rounding a frame time between one and
+# two vsyncs down to 1 ran the game slow whenever 60 did not hold (a run at 44 fps took 10-20% longer for each fade). The stub stores the host's step instead, the vsyncs the frame
+# stays on screen, so game time = real time at any rate, and counts the vsyncs stepped. Before the host has decided a step, and at target 0, the game's own. x16 and x17 are dead
+# at the site (the bl to the clock update follows)
+step_site	0effe4af1dec3a7966b934d4a7c3d2bf	0x2e77f8	604600bd
+step_label	0effe4af1dec3a7966b934d4a7c3d2bf	at_2e77f8
+step_adrp	0effe4af1dec3a7966b934d4a7c3d2bf	x16	state	the frame step state page
+step_word	0effe4af1dec3a7966b934d4a7c3d2bf	b9400211	ldr w17,[x16]          target fps (float bits; 0 = off)
+step_word	0effe4af1dec3a7966b934d4a7c3d2bf	34000111	cbz w17,orig (+8)
+step_word	0effe4af1dec3a7966b934d4a7c3d2bf	b9402211	ldr w17,[x16,#0x20]    step in vsyncs
+step_word	0effe4af1dec3a7966b934d4a7c3d2bf	340000d1	cbz w17,orig (+6)      not decided yet
+step_word	0effe4af1dec3a7966b934d4a7c3d2bf	1e230220	ucvtf s0,w17           the base clock's step
+step_word	0effe4af1dec3a7966b934d4a7c3d2bf	f9401a10	ldr x16,[x16,#0x30]
+step_word	0effe4af1dec3a7966b934d4a7c3d2bf	8b110210	add x16,x16,x17
+step_adrp	0effe4af1dec3a7966b934d4a7c3d2bf	x17	state	the frame step state page
+step_word	0effe4af1dec3a7966b934d4a7c3d2bf	f9001a30	str x16,[x17,#0x30]    vsyncs stepped
+step_word	0effe4af1dec3a7966b934d4a7c3d2bf	bd004660	orig: str s0,[x19,#0x44]; back
+step_b	0effe4af1dec3a7966b934d4a7c3d2bf	0x2e77fc	back
+step_put	0effe4af1dec3a7966b934d4a7c3d2bf	0x2e77f8	b:at_2e77f8	frame step: the base clock steps by the host's vsyncs (state page target fps; 0 = the game's measured step)
+# How general each patch is and could be (dm/tools/docs_patches.py "Binding", listed in docs/agents/game-patches.md): what, its binding now, the loosest it could have (goal),
+# purpose, why; blocked or kept: why the gap stays open (cannot close yet, or left open on purpose); checked: what was checked on game files (else a judgement)
+binding	what=frame step floor 2 → 1 vsync, and its frame step	now=build	goal=game	purpose=frame rate	why=the game's own clock floor and step	blocked=frame-step stubs have no function-matched form yet

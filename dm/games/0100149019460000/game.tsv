@@ -1,0 +1,57 @@
+# Game profile of Master Detective Archives: RAIN CODE (Switch, update 1.4.0 = v458752)
+# Format: see dm/games/README.md
+# PEANUTS: a Peanuts Native profile (Banana Native has none for this title); whole file Peanuts' own
+# Unreal Engine 4 (Spike Chunsoft / Too Kyo Games, project RC; same sdk and subsdk0 builds as DRAGON BALL: Sparking! ZERO), SDK 14.3.0, NVN, CRIWARE; subsdk0 is the movie module.
+# RomFS: Unreal IoStore containers (pakchunk0/1/2 .utoc/.ucas beside .pak); four chapter DLC (0100149019461002-1005) with their own pakchunk22-25 containers.
+# The shaders are 35,537 inline in the cooked IoStore packages and the pak's GlobalShaderCache (Oodle, decoded by the split with the ooz worker DM_OODLE_OOZ).
+# Status: provisional (2026-11-30): packed on the PC; boots and plays on the AYN Thor with the survey's memory keys (README.md).
+
+# ---- Identity ----
+title_id	0100149019460000
+program_id	0100149019460000
+
+# ---- App ----
+name	Master Detective Archives: RAIN CODE
+ipa	MasterDetectiveArchivesRainCode.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v458752	1.4.0	main=b9e42653fb44ef2b8eee7989fcce1387	subsdk0=c781dd63daf0ddcdb9975da50a198f93	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
+package	v458752
+shader_versions	v458752
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	RC/Content/Paks/pakchunk0-Switch.ucas
+zip_store	.pak:.ucas:.utoc
+
+# ---- Memory ----
+# Unreal: nninitStartup reserves a 62 GB address region and its FMallocBinned3 takes 37 GB of it, so a 64 GB alias region for the bring-up on the Mac. The rewriter cuts the allocator in any Unreal 4 / 5 main (dm/tools/ue_malloc.py) and gives the region what the alias region has room for (dm/tools/ue_region.py), so an iPhone takes a smaller guest block, as Octopath Traveler 0's profile (docs/reference/memory.md)
+mem_reserve	0x1028000000
+mem_alias	0x1000000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 80 MB of system resource
+sys_resource	0x5000000
+
+# ---- Recommended settings ----
+# PEANUTS: Background pipelines off (AYN Thor, Turnip 27.0.0-R2, 2026-11-30): on a first run with them on, the opening scene after New Game
+# (the crystal room with Shinigami) was lit bright green from the first frame on; a cold run with them off drew it right. README.md, Status
+recommend	any	pso_async=off
+
+# ---- Shader split ----
+# the decoded shader code archives: the engine's global shaders and the game's material shaders
+shader_groups	ShaderArchive-Global-=global ShaderArchive-=game
+shader_note	Master Detective Archives: RAIN CODE shaders (Unreal Engine 4 IoStore, update 1.4.0)
+# ---- Frame rate ----
+# PEANUTS: Unreal steps the game by elapsed time; its config caps it at 30 (t.MaxFPS 30, rhi.SyncInterval 2; AYN Thor log 2026-11-30: both written to 60 / 1 by name). On 1.4.0 the
+# FPSLocker Warehouse rows (0100149019460000/B9E42653FB44EF2B.yaml) take over: t.MaxFPS follows the cap, r.VSync off, as DRAGON QUEST III HD-2D. Both addresses checked offline as the
+# +0x10 value slots of t.MaxFPS (main+0x8001878) and r.VSync (main+0x7806cb8). 90 / 120 experimental
+fps_target	60
+present_interval	display
+fps_limit	60
+fps_limit_max	120
+# PEANUTS: reviewed FPSLocker Warehouse v4 memory writes for this exact main; no executable patch
+fpslocker	b9e42653fb44ef2b8eee7989fcce1387	target_f32	0x8001888	2	0
+fpslocker	b9e42653fb44ef2b8eee7989fcce1387	zero_i32	0x7806cc8	2	0

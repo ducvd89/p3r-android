@@ -1,0 +1,32 @@
+# Game profile of Once Upon a Katamari (Switch).
+
+# ---- Identity ----
+title_id	0100BDF0197C8000
+program_id	0100BDF0197C8000
+
+# ---- App ----
+name	Once Upon a Katamari
+ipa	0100bdf0197c8000.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v524288	2.0.2	main=97fe2e2a518a6b1dded37cef77bb0162	subsdk0=385e6321fcbcb9d62f71073f66405a6a	sdk=a65883c2863f42f93e0f43f2d7aba0e8
+package	v524288
+shader_versions	v524288
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	Data/StreamingAssets/Sound/BGM_InGame.awb
+zip_store	.acb:.assets:.awb:.bin:.bundle:.dat:.ress:.usm
+
+# ---- Memory ----
+# The surveyed 5 GiB reservation and 4.375 GiB alias region also fit the first stages on Thor.
+mem_reserve	0x140000000
+mem_alias	0x118000000
+# the NPDM declares 16 MB of system resource
+sys_resource	0x1000000
+
+# ---- Shader split ----
+shader_groups	/Data/=data
+shader_note	Once Upon a Katamari shaders

@@ -1,0 +1,61 @@
+# PEANUTS: .github/CODEOWNERS lists the protected files and who may change each. Any other account's pull request that touches one fails here and is closed.
+# The list is read from the base branch, never from the pull request, and nothing of the pull request is checked out or run: only its author and its file
+# names are read, from the API. pull_request_target runs the default branch's copy of this file, so a pull request cannot change its own check, and its
+# token may close. pull_request gives dev the check before a release brings this file to main; its token cannot close a fork's pull request.
+name: protected-files
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  protected-files:
+    name: Protected files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Who changes a protected file
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          FILES: ${{ github.event.pull_request.changed_files }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          if ! gh api -X GET -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/.github/CODEOWNERS" -f ref="$BASE" > "$tmp/list" 2> "$tmp/err"; then
+            if grep -q 'HTTP 404' "$tmp/err"; then echo "the base branch has no list"; exit 0; fi
+            cat "$tmp/err" >&2; exit 1
+          fi
+          if [ "$FILES" -gt 3000 ]; then echo "$FILES files: the API lists 3000, so this cannot be checked" >&2; exit 1; fi
+          gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' > "$tmp/names"
+          awk -v author="@$AUTHOR" '
+            FILENAME == ARGV[1] {
+              if ($1 == "" || $1 ~ /^#/) next
+              n++; path[n] = tolower(substr($1, 2)); ok[n] = 0
+              for (i = 2; i <= NF; i++) if (tolower($i) == tolower(author)) ok[n] = 1
+              next
+            }
+            {
+              name = tolower($0); last = 0
+              for (i = 1; i <= n; i++)
+                if (name == path[i] || (path[i] ~ /\/$/ && index(name, path[i]) == 1)) last = i
+              if (last && !ok[last]) print path[last]
+            }' "$tmp/list" "$tmp/names" | sort -u > "$tmp/hit"
+          if [ ! -s "$tmp/hit" ]; then echo "no protected file is changed by an account that is not listed for it"; exit 0; fi
+          echo "protected, and $AUTHOR is not listed for it in .github/CODEOWNERS:" >&2
+          cat "$tmp/hit" >&2
+          if [ "$EVENT" = pull_request_target ]; then
+            gh pr close "$PR" --repo "$REPO" --comment "Closed automatically: this pull request changes protected files ($(paste -sd ' ' "$tmp/hit")). Only the accounts listed for them in .github/CODEOWNERS change those. Please open it again without them, or tell us in an issue what should change."
+          fi
+          exit 1

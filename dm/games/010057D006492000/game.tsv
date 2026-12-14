@@ -1,0 +1,50 @@
+# OCTOPATH TRAVELER: Square Enix / Acquire, Unreal Engine 4.18 (++UE4+Release-4.18; legacy version 4 paks), SDK 3.5.1, NVN, CRIWARE (ADX2 sound, a USM movie); update 1.0.5.
+# Started from the NSP script's provisional profile (dm/games/profile_guess.py) and brought up on the Mac (docs/agents)
+
+# ---- Identity ----
+title_id	010057D006492000
+program_id	010057D006492000
+
+# ---- App ----
+name	OCTOPATH TRAVELER
+ipa	OctopathTraveler.ipa
+app_category	public.app-category.role-playing-games
+
+# ---- Versions ----
+build	v327680	1.0.5	main=67dacc049ceee8585b1583336c565b43	subsdk0=798c30e126697f2222cf843f78f5c140	sdk=ae34e75d02925f4417b24499ad80c394
+package	v327680
+shader_versions	v327680
+
+# ---- Files ----
+# subsdk0 is NintendoSDK_movie (main imports from it)
+modules	main subsdk0 sdk
+romfs_marker	Kingship/Content/Paks/Kingship-Switch.pak
+zip_store	.awb:.pak:.usm:.metallib
+
+# ---- Input ----
+# menus and the battle commands take the D-pad
+pad_layout	full
+
+# ---- Memory ----
+# The NPDM declares no system resource, so there is no virtual address memory: this Unreal Engine 4's nninitStartup sets a heap of pool − used (3.08 GB) and runs on it, with no
+# engine address region. The 4 GB block of the games without virtual address memory: 256 MB in front + 256 MB alias region + 256 MB stack region + 3.25 GB heap region
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+sys_resource	0x0
+# the rewritten modules (about 120 MB) are larger than the default 64 MB of used memory the game takes off the pool for its heap
+mem_used	0x8000000
+
+# ---- Shader split ----
+# The engine's global shaders (Engine/GlobalShaderCache-GLSL_SWITCH.bin), the engine's own materials and the game's. Unreal Engine 4 keeps every shader inline in the cooked packages,
+# zlib-compressed, inside legacy paks whose blocks are zlib-compressed too (shader_split.py ue_legacy_jobs)
+shader_groups	GlobalShaderCache=global #Engine/=engine #Kingship/=game
+shader_note	OCTOPATH TRAVELER shaders
+
+# PEANUTS begin: 30/40/45/60 fps support on Android (UE 4.18 delta-time; FPSLocker Warehouse 67DACC049CEEE858)
+present_interval	display
+fps_limit	60
+fps_limit_min	30
+fpslocker	67dacc049ceee8585b1583336c565b43	target_f32	0x50b5698	2	0
+# PEANUTS end

@@ -1,0 +1,3 @@
+# PC builder facts for this game (peanuts/scripts/peanuts_build.py). Not part of the game's kit. decode: oodle (its shaders have Oodle streams the
+# unoodle worker decodes), unreal (Unreal archives without Oodle), refuse (the PC builder has no checked decoder; the reason follows)
+decode	oodle	Minecraft Dungeons II 1.1.3.0 (Unreal IoStore, Oodle Leviathan): an arm64 Mac build's split had all 15,826 of the profile's keys (2026-11-27)

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Theme parts: a switch's track. dev.peanuts.ui.GlassSwitch.Track draws the whole switch (the capsule and the thumb that slides on a spring and turns to glass while held) -->
+<drawable xmlns:android="http://schemas.android.com/apk/res/android" class="dev.peanuts.ui.GlassSwitch$Track" />

@@ -1,0 +1,3 @@
+# PC builder facts for this game (peanuts/scripts/peanuts_build.py). Not part of the game's kit. decode: oodle (its shaders have Oodle streams the
+# unoodle worker decodes), unreal (Unreal archives without Oodle), refuse (the PC builder has no checked decoder; the reason follows)
+decode	oodle	SHIN MEGAMI TENSEI V: Vengeance 1.0.3 (inline Unreal cooked packages in paks, Oodle): a PC build's targeted split had all 19,746 of the profile's keys and no other, its tables the profile's byte for byte (2026-11-30)

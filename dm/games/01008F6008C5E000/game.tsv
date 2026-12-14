@@ -1,0 +1,79 @@
+# Pokémon Violet 1.0.0, Game Freak's Trinity engine, SDK 13.3.5.
+# Pokémon Scarlet's twin (0100A3D008C5C000): the same sdk and subsdk0 builds, only main is its own.
+# Made from Scarlet's profile with Violet's title, name, IPA name, build row and shader tables.
+# PEANUTS: Android uses 4.0.0. Select the Mac base build with -p v0.
+
+# ---- Identity ----
+title_id	01008F6008C5E000
+program_id	01008F6008C5E000
+
+# ---- App ----
+name	Pokémon Violet
+ipa	PokemonViolet.ipa
+app_category	public.app-category.games
+# The 3D layout exposes the right stick for the camera and the D-pad.
+pad_layout	full
+
+# ---- Versions ----
+build	v0	1.0.0	main=959ed651bf1ae0cccafe8c3f4c64bfd2	sdk=3644a6760469451cabc99f00c540acc2
+# PEANUTS: 4.0.0 update build, independently split with the supplied DLC.
+build	v786432	4.0.0	main=709bfd66115298640155fcc4979dba15	sdk=bb560bdfa85b4a97786ae2c3b7995df6
+package	v786432
+shader_versions	v0 v786432
+android_builds	v786432
+
+# The game calls nvnDeviceSetDepthMode(near=0); prepare the same main0_z bases
+# offline so the first run can use them instead of repeating the full prebuild.
+depth_mode	zero
+
+# ---- Files ----
+# subsdk0 is NintendoSDK_movie; the host supplies its imported entry points.
+modules	main sdk
+romfs_marker	arc/data.trpfs
+zip_store	.bk2:.bnk:.pck:.trpfd:.trpfs:.metallib
+
+# ---- Memory ----
+# The host's StandardAllocator cap, the 62 MB SDK node area and the SDK-wide
+# region alignment fit in the alias region. See Scarlet's README.md for the startup probes.
+# PEANUTS: 4.0.0 reserves a 12 GiB StandardAllocator region at startup.
+mem_reserve	0x740000000
+mem_alias	0x718000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+sys_resource	0x1000000
+# Startup allocates and frees everything allocatable. The SDK releases those
+# cached pages only after a map fails at the real application-pool limit.
+
+# ---- Shader split ----
+shader_groups	#arc/system_resource=system #arc/ik_effect=effect #arc/ik_pokemon=pokemon #arc/ui=layout /arc/=arc
+shader_note	Pokémon Violet shaders
+
+# PEANUTS begin: cap-controlled Trinity timing, 4.0.0 only.
+# The main frame controller selects period 0. Six consumers read a private copy of
+# the stock five-period table, with the measured elapsed time in its first entry.
+# Allow slow frames up to the stock 83.3 ms period, and retain the four other periods.
+present_interval	display
+fps_limit	30
+fps_limit_max	120
+fpslocker	709bfd66115298640155fcc4979dba15	step_ticks_u32	%0x0	1	1000000000:83333334
+fpslocker_plan	709bfd66115298640155fcc4979dba15	m0x2b7a858	5481c039	f4031f2a
+fpslocker_plan	709bfd66115298640155fcc4979dba15	m0x92dd20	48ed01f0	p8:0x0
+fpslocker_plan	709bfd66115298640155fcc4979dba15	m0x92dd24	08e145f9	1f2003d5
+# PEANUTS: main+0xb83d1c, +0xd96428 and +0x27b49b8 also read the period table, but as a time base (a frame's elapsed time over its period: how many 1/60 s ticks it took),
+# PEANUTS: not as the frame period: they keep the game's own table. Redirected, entry 0 held the cap's period, so at 30 a frame counted 1 tick instead of 2 (cutscenes
+# PEANUTS: stopped and caught up), and at 60 the measured elapsed time over itself, always 1 (characters shook). Checked on the Thor 2026-11-29 (README)
+fpslocker_plan	709bfd66115298640155fcc4979dba15	m0x2b7b308	e8da00b0	p8:0x0
+fpslocker_plan	709bfd66115298640155fcc4979dba15	m0x2b7b30c	08e145f9	1f2003d5
+fpslocker_plan	709bfd66115298640155fcc4979dba15	m0x2b7b334	e8da00b0	p8:0x0
+fpslocker_plan	709bfd66115298640155fcc4979dba15	m0x2b7b338	08e145f9	1f2003d5
+fpslocker_plan	709bfd66115298640155fcc4979dba15	d0x0	-	56a0fc01
+fpslocker_plan	709bfd66115298640155fcc4979dba15	d0x4	-	00000000
+fpslocker_plan	709bfd66115298640155fcc4979dba15	d0x8	-	56a0fc01
+fpslocker_plan	709bfd66115298640155fcc4979dba15	d0xc	-	00000000
+fpslocker_plan	709bfd66115298640155fcc4979dba15	d0x10	-	80f0fa02
+fpslocker_plan	709bfd66115298640155fcc4979dba15	d0x14	-	00000000
+fpslocker_plan	709bfd66115298640155fcc4979dba15	d0x18	-	ab40f903
+fpslocker_plan	709bfd66115298640155fcc4979dba15	d0x1c	-	00000000
+fpslocker_plan	709bfd66115298640155fcc4979dba15	d0x20	-	d690f704
+fpslocker_plan	709bfd66115298640155fcc4979dba15	d0x24	-	00000000
+# PEANUTS end

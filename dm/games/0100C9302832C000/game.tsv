@@ -1,0 +1,47 @@
+# PEANUTS: K-Pop Rising - Dream to Shine 1.0.6962 (Android bring-up).
+# K-Pop Rising - Dream to Shine, SDK 22, survey update v65536
+
+# ---- Identity ----
+title_id	0100C9302832C000
+program_id	0100C9302832C000
+
+# ---- App ----
+name	K-Pop Rising - Dream to Shine
+ipa	KPopRisingDreamToShine.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v65536	1.0.6962	main=3c966c75aa7f1891bf92292df79a2d37	subsdk0=bd9af3397f38608dba3f01510fd206e8	sdk=b33804825108340e4cad9d080a636a3f
+package	v65536
+shader_versions	v65536
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	Data/StreamingAssets/aa/Switch/commonui_assets_all_58003e620413a9dc6f5b2405a4d18754.bundle
+zip_store	.assets:.bank:.bundle:.dat:.ress
+
+# ---- Memory ----
+# the NPDM declares 16 MB of system resource (virtual address memory) and main never sets a heap: a 5 GB block with a 4.375 GB alias region, where the game maps its memory itself
+mem_reserve	0x140000000
+mem_alias	0x118000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 16 MB of system resource
+sys_resource	0x1000000
+
+# ---- Shader split ----
+shader_groups	/Data/=data
+shader_note	K-Pop Rising - Dream to Shine shaders (provisional profile)
+
+# ---- Frame rate ----
+# PEANUTS: Unity startup passes 2 to QualitySettings.set_vSyncCount on both icall paths.
+# The exact-build plan passes 1 for the 60 fps mode. Game owned keeps Unity's original timing.
+fps_limit_present	1
+fps_modes	60
+fpslocker_plan	3c966c75aa7f1891bf92292df79a2d37	m0x31fc070	40008052	20008052
+fpslocker_plan	3c966c75aa7f1891bf92292df79a2d37	m0x31fc380	40008052	20008052
+
+# ---- Graphics ----
+# PEANUTS: Qualcomm's own driver crashes or draws this game wrong (README.md); the launcher suggests Turnip there
+recommend	driver.id=8	driver=18

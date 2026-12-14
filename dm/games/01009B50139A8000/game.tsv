@@ -1,0 +1,39 @@
+# Game profile of Doraemon Story of Seasons - Friends of the Great Kingdom (Switch).
+
+# ---- Identity ----
+title_id	01009B50139A8000
+program_id	01009B50139A8000
+
+# ---- App ----
+name	Doraemon Story of Seasons - Friends of the Great Kingdom
+ipa	01009b50139a8000.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v458752	1.3.0	main=5ba4e2e62ea4254e4e8c815622889d59	subsdk0=d0f13015e5badf2243d60a2bc9b978dd	sdk=3644a6760469451cabc99f00c540acc2
+package	v458752
+shader_versions	v458752
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	Data/StreamingAssets/BGM/BGM.awb
+zip_store	.assets:.awb:.bundle:.dat:.json:.ress:.usm
+
+# ---- Memory ----
+# The 1.3.0 NPDM declares the Switch's 39-bit address space. Use its alias region without increasing the application pool.
+address_space	39
+mem_reserve	0x140000000
+mem_alias	0x118000000
+# the NPDM declares 16 MB of system resource
+sys_resource	0x1000000
+
+# ---- Frame pacing ----
+# Keep the original cap by default, with optional elapsed-time 60 fps.
+present_interval	display
+fps_limit	30
+fps_modes	30,60
+
+# ---- Shader split ----
+shader_groups	/Data/=data
+shader_note	Doraemon Story of Seasons - Friends of the Great Kingdom shaders

@@ -1,0 +1,50 @@
+# Game profile of Mina the Hollower (Switch, base game v0 = 1.0.0)
+# Format: see dm/games/README.md
+# PEANUTS: a Peanuts Native profile (Banana Native has none for this title); whole file Peanuts' own
+# Yacht Club Games' own engine, SDK 21.4.3, NVN; modules main and sdk. The RomFS is 107 files in Yacht Club's YCD container (.pak.yc / .sndbnk.yc, magic "YCD\0").
+# The shaders are 110 NVN shaders (93 pixel, 17 vertex) from the members of shaders.pak.yc, paired by its shader.db (120 programs) (shader_split.py ycd_shaders, ycd.py).
+# Status: provisional (2026-11-30): packed on the PC through the YCD reader; plays on the AYN Thor (Turnip) into the prologue at 59 fps with the memory keys below (README.md).
+
+# ---- Identity ----
+title_id	0100DCD01F306000
+program_id	0100DCD01F306000
+
+# ---- App ----
+name	Mina the Hollower
+ipa	MinaTheHollower.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v0	1.0.0	main=2661a8d303a1964c6596c7ade012cef0	sdk=cb82ed52216313df5626154efb64d45f
+package	v0
+shader_versions	v0
+
+# ---- Files ----
+# every module main imports from
+modules	main sdk
+romfs_marker	default.sndbnk.yc
+zip_store	.yc:.metallib
+
+# ---- Memory ----
+# the NPDM declares 32 MB of system resource (virtual address memory) and main never sets a heap: the game maps its memory itself, through StandardAllocator::Initialize(nullptr, 16 GB)
+# (main+0x870288). PEANUTS: SDK 21 keeps the SDK's 1 GB address-region node area (the sdk node-area cut does not match it), so the survey's 4.375 GB alias region left the capped
+# 4.06 GB request no room past it and CentralHeap::Init aborted in nninitStartup (sdk+0x141b9c, Thor 2026-11-30). Right after, in nnMain, the game's own allocator takes
+# nn::os::AllocateAddressRegion(4 GB) (main+0x6d8b8 -> main+0x108a00), which a 20 GB alias region had no room for (null + 8 at main+0xddc9c). A 32 GB alias region holds the 1 GB node
+# area, the game's own 16 GB and the 4 GB with room to spare (the Switch's is 64 GB; address space only, the pool bounds what is mapped)
+mem_reserve	0x828000000
+mem_alias	0x800000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 32 MB of system resource
+sys_resource	0x2000000
+
+# ---- Shader split ----
+shader_groups	/=romfs
+shader_note	Mina the Hollower shaders (shaders.pak.yc members, shader.db programs)
+# ---- Frame rate ----
+# PEANUTS: fixed simulation steps of 1/rate by real elapsed time, at most 2 a rendered frame (main+0xf5da0 loop, min(steps, 2) at main+0xf6014; rate int at
+# main+0xa9b2dc = max(setting, 60), 120 being the game's own Switch 2 / PC mode): at rate 60 game speed holds from 30 to 60 fps and 20 runs ~2/3 speed (min 30).
+# Above 60 it adds no steps, so the maximum stays 60. FPSLocker Warehouse / emulator archive: no entry (60 fps game). Measured (AYN Thor, Turnip 27.0.0-R2, 2026-11-30): 30 and 60 kept game speed, 20 ran at ~2/3, above 60 held 60.
+present_interval	display
+fps_limit	60
+fps_limit_min	30

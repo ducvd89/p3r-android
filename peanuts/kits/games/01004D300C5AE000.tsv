@@ -1,0 +1,23 @@
+# kit notes	format 1
+version	1.2.3	2026-12-10	0.2.0	2ae8c20f7eea32681beb985648018b46c1b1619b672bef3e961383aa7bb234aa
+changed	Its settings come in the app's newer format. Nothing changes in play.
+version	1.2.2	2026-11-27	0.1.9	16d3236bfa984360135f8926f11a4a84335222878c6fa3ca8f1bb1b3283078ff
+fixed	Frame rate caps run on the game's own clock, it no longer drops to a few frames per second for a minute.	intermission88	624
+version	1.2.1	2026-11-25	0.1.8
+changed	Starts at 60 fps until you pick a frame rate cap. The game's own rate stays a choice.	igawa6
+version	1.2.0	2026-11-21	0.1.6
+new	Display Fill: the picture takes the shape of your screen.	igawa6
+version	1.1.4	2026-11-20	0.1.6
+changed	Starts at the game's own frame rate, a set cap slowed the overworld to a crawl on some phones. The caps stay a choice.	igawa6
+version	1.1.3	2026-11-19	0.1.5
+shaders	The first start stutters less, shaders of this game are prepared before you play.	igawa6
+version	1.1.2	2026-11-19	0.1.5
+fixed	The game holds its 30 fps on Turnip drivers.	intermission88	114
+version	1.1.1	2026-11-19	0.1.5
+shaders	Builds read only the files that hold shaders, so the shader step is faster.	igawa6
+version	1.1.0	2026-11-19	0.1.5
+about	The frame rate data comes from the FPSLocker Warehouse.
+new	Frame rate caps from 20 to 120 fps. 60 fps is the default.	igawa6
+version	1.0.0	2026-11-17	0.1.4
+about	The profile comes from Banana Native.
+new	Builds update 1.1.0, first played on an AYN Thor.	intermission88	84

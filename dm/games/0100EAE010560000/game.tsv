@@ -1,0 +1,53 @@
+# Game profile of Captain Tsubasa: Rise of New Champions (Switch, update v1048576; display version not read: the .nup has no control data)
+# Format: see dm/games/README.md
+# PEANUTS: a Peanuts Native profile (Banana Native has none for this title); whole file Peanuts' own
+# Tamsoft in-house engine (not Unreal: tam_sys, .tmd2 / .cat / .tshd files), SDK 9.3.0, NVN, CRIWARE, Pia/NEX online; modules main and sdk only.
+# RomFS: 18,270 loose files, 13.93 GB (5.26 GB of CRI USM movies); 27 DLC (0100EAE010561001-1021), each one 16-45 byte romfs/data.dat (entitlement only).
+# The shaders are 523 NVN shaders in tam_sys/Shader/*.cat and fxed.tshd (521) and movie/shader.mas (2), uncompressed, read by the split directly.
+# Status: provisional (2026-11-30): plays on the Thor (Turnip) at 54-59 fps with audio and all 27 DLC after the mem_used fix and the host fix for programs with no vertex shader (title, story opening, tutorial match; README.md)
+
+# ---- Identity ----
+title_id	0100EAE010560000
+program_id	0100EAE010560000
+
+# ---- App ----
+name	Captain Tsubasa: Rise of New Champions
+ipa	CaptainTsubasaRiseOfNewChampions.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v1048576	?	main=f3c08d1ae79b7bd60357a2e8038f280d	sdk=230994acc1eb0f13878dd155361beff3
+package	v1048576
+shader_versions	v1048576
+
+# ---- Files ----
+# every module main imports from
+modules	main sdk
+romfs_marker	movie/EndRoll.usm
+zip_store	.acb:.awb:.bntx:.tactpkg:.tshd:.ttb:.usm
+
+# ---- Memory ----
+# main sets a heap of the pool less the used memory: a 3328 MB heap region
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# PEANUTS: the rewritten modules take 72 MB (0x4800000), more than the default 64 MB of used memory, so nninitStartup's SetHeapSize(pool − 64 MB) failed,
+# the game ran on a 0.03 GB heap and its 40 MB GPU memory pool had no storage, then a null read at main+0xf94fa4 (Thor, 2026-11-30). 80 MB, as Cuphead (80 MB of modules, 84 MB)
+mem_used	0x5000000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
+sys_resource	0x0
+
+# ---- Shader split ----
+shader_groups	/ui/=ui /mdl/=mdl /binary/=binary /Graphics/=graphics /mot/=mot /tcm/=tcm /Sound/=sound /PostEffect/=posteffect /Font/=font /audience/=audience /AI/=ai /movie/=movie /subtitle/=subtitle /script/=script /2dbg/=2dbg /tam_sys/=tamsys /FxED/=fxed /string/=string
+shader_note	Captain Tsubasa: Rise of New Champions shaders (Tamsoft engine, update v1048576)
+# ---- Frame rate ----
+# PEANUTS: tam_sys steps by the measured time between presents in 60ths (main+0xd00310), floored at its mode's frames (60/30/20 fps mode: 1/2/3, main+0xd003c0)
+# and capped at 5 (main+0x3607f0). Its present interval is the mode + 1 (main+0xd00334, the only source of main+0xf9abe4's interval 2), and the matches
+# select the 30 fps mode through the mode setter main+0xd00430 (main+0x356330 and 13 other callers; 20 fps mode at main+0x15e27c). The plan below keeps
+# the 60 fps mode (0, also the initial value, main+0xcfffe0) at every cap other than Game owned: the setter stores 0, so matches present at interval 1 with a floor
+# of 1 and step by measured time, as the menus and the PC version's matches do; the host's frame limit (DM_FPS_LIMIT) holds 20-60. The mode is read only by
+# the present (interval) and the delta getter (floor); its other getter callers (main+0xd00420) save it to put it back through the same setter. Game owned:
+# the game's own modes. Thor (Turnip, 2026-11-30, before the plan): 29.6 fps in the tutorial match at every cap. Above 60 the floor of 1 runs it fast: max stays 60. FPSLocker Warehouse / emulator archive: no entry; PC has 30/60/unlimited.
+fps_limit	60
+fpslocker_plan	f3c08d1ae79b7bd60357a2e8038f280d	m0xd0043c	016d00b9	1f6d00b9

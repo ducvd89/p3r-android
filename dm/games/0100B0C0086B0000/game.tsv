@@ -1,0 +1,49 @@
+# Game profile of Mega Man 11 (Switch, update 1.0.1 = v65536)
+# Format: see dm/games/README.md
+# PEANUTS: a Peanuts Native profile (Banana Native has none for this title); whole file Peanuts' own
+# Capcom's MT Framework, SDK 4.5.0, NVN (NEX 4.3.1 online libraries); modules main and sdk. Everything is under nativeNXx64/: ARC archives, Opus sound, loose .tex.
+# The shaders are 28,128 MT Framework SPK shaders (14,064 vertex, 14,064 pixel) from the ARC archives (shader_split.py mtarc_members, mtspk_shaders).
+# Status: provisional (2026-11-30): packed on the PC; plays on the AYN Thor (Turnip) at 59 fps with the survey's memory keys (README.md).
+
+# ---- Identity ----
+title_id	0100B0C0086B0000
+program_id	0100B0C0086B0000
+
+# ---- App ----
+name	Mega Man 11
+ipa	MegaMan11.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v65536	1.0.1	main=047fdd0c5af5f1c570d0d8f1b9e934b3	sdk=e01ad5381c948c4ec3b0bb210b08d5c8
+package	v65536
+shader_versions	v65536
+
+# ---- Files ----
+# every module main imports from
+modules	main sdk
+romfs_marker	nativeNXx64/arc/st/st207.arc
+# zip_store without .metallib: Android reads none (as Mega Man Star Force Legacy Collection)
+zip_store	.arc:.mfx
+
+# ---- Memory ----
+# main sets a heap of at most the pool − 64 MB: a 3328 MB heap region
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
+sys_resource	0x0
+
+# ---- Shader split ----
+shader_groups	/nativeNXx64/=nativenxx64
+shader_note	MT Framework NVN shaders from ARC archives in update 1.0.1
+# ---- Frame rate ----
+# PEANUTS: method J, Game owned and 60 only (fps_modes 60). MT Framework sMain runs fixed-frame: the game's init (main+0x8d444) calls setFixedFrame(1) (main+0x5d23f0,
+# sMain+0x50) and sets mFps = mMaxFps = 60, mDeltaTimeLimite = 1; sMain::update (main+0x5d2528) then sleeps to each 1/60 s and holds mDeltaTime at 1 without catch-up,
+# so a cap under 60 runs it slow and above 60 its own limiter holds 60. FPSLocker Warehouse and the emulator FPS-mod archive have no entry (a 60 fps game; the
+# Warehouse's MT Framework row, mMaxFps at [sMain]+0x4C, is only read in variable mode). PC: capped 60. Thor: 59.3 fps in stage. Measured (AYN Thor, Turnip 27.0.0-R2, 2026-11-30): a 30 cap ran it slow.
+# PEANUTS: measured on the AYN Thor (Turnip 27.0.0-R2, 2026-11-30): a 30 cap rendered 29.9 fps and ran the game slow (the boot notice 16-20 s instead of about 10 s,
+# an attract cutscene stretch 12 s instead of 8 s), so only 60 is offered
+fps_modes	60
+fps_limit	60

@@ -1,0 +1,6 @@
+# Shaders of shader_map.tsv that only some of the profile's registered builds have:
+# key <TAB> which build has it. The targeted split leaves these out when comparing a dump that lacks them.
+1051e229a77060b6	1.0.0 (v0) only
+68d4425cc709c2fa	1.0.0 (v0) only
+b1f0d5b11c63bec5	1.0.0 (v0) only
+fd7591a28f8db350	1.0.0 (v0) only

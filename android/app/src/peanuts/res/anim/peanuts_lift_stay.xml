@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The game's window under Home while the cover lifts (LaunchLift, peanuts_lift_out): it stays as it is for the whole of Home's hold and fade -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:fromAlpha="1" android:toAlpha="1" android:duration="1320" />

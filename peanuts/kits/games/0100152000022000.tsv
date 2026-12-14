@@ -1,0 +1,31 @@
+# kit notes	format 1
+known	Online play is switched off for now, since Nextendo has shut down its servers.
+version	1.4.0	2026-12-09	0.2.0	e7a0901d1a73ae0fcfc60abb0bf8a310bce7a941eca111d42a3ac49c05f9837e
+new	Online play on Nextendo Network, not tested yet: races online once a user connects an account under Settings, Users.	davdxpx	2270
+version	1.3.2	2026-12-08	0.2.0
+fixed	Wheels on extra cup tracks no longer glow white.	blocker-3	1876
+version	1.3.1	2026-12-02	0.1.10	7dbc0a6326c19c2b1b55dff9816326c54de0c62222d277485f2e42f9db55d4b7
+fixed	The game no longer closes when it asks for a Mii.	igawa6
+version	1.3.0	2026-12-01	0.1.10
+new	Play together on the same Wi-Fi with Peanuts Local.	davdxpx,igawa6	1225
+version	1.2.3	2026-12-01	0.1.10
+fixed	The models and effects of mods draw with the shaders the mods bring.	davdxpx	1147
+version	1.2.2	2026-11-25	0.1.8
+shaders	The first start stutters less, shaders of this game are prepared before you play.	igawa6
+version	1.2.1	2026-11-25	0.1.8
+shaders	The shader step takes 16 seconds on the phone, it took 8 minutes.	davdxpx	150
+version	1.2.0	2026-11-21	0.1.6
+new	Display Fill: the picture takes the shape of your screen. Not tested on this game.	igawa6
+version	1.1.0	2026-11-20	0.1.6
+new	Miis show their heads, drawn with the Mii parts of your own firmware.	igawa6
+version	1.0.4	2026-11-19	0.1.5
+shaders	Builds read only the files that hold shaders, so the shader step is faster.	igawa6
+version	1.0.3	2026-11-18	0.1.4
+fixed	Update 4.0.1 builds from a dump of its own.	intermission88	40
+version	1.0.2	2026-11-16	0.1.2
+fixed	A dump of one update builds without the shaders only the other one has.	igawa6
+version	1.0.1	2026-11-15	0.1.1
+fixed	Races and the title screen no longer turn black or flicker.	igawa6
+version	1.0.0	2026-11-12	0.1.0
+about	The profile comes from Banana Native.
+new	Builds the updates 4.0.0 and 4.0.1, at 60 fps.	igawa6

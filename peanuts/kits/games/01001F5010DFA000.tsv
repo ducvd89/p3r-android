@@ -1,0 +1,17 @@
+# kit notes	format 1
+version	1.2.2	2026-12-10	0.2.0	d854ce9508edf68b1b6a5cb0866fe162b7c24a8bb91fc55879a00fbb5807b1c2
+changed	Its settings use the app's newer names. Nothing changes in play.	igawa6	1943,2349
+version	1.2.1	2026-11-29	0.1.10	03fb3ea45263308cd8ab761882a1bc8f7d653b2a6af7157213bd10e7ad9a87f8
+changed	The frame rate cap is marked experimental.	igawa6
+version	1.2.0	2026-11-21	0.1.6
+new	Display Fill: the picture takes the shape of your screen. Not tested on this game.	igawa6
+version	1.1.1	2026-11-19	0.1.5
+shaders	Builds read only the files that hold shaders, so the shader step is faster.	igawa6
+version	1.1.0	2026-11-18	0.1.4
+about	The frame rate timing comes from Fl4sh9174's mods.
+new	Frame rate caps from 20 to 120 fps. 60 fps is the default.	igawa6
+version	1.0.1	2026-11-16	0.1.2
+shaders	The first start stutters less, shaders of this game are prepared before you play.	igawa6
+version	1.0.0	2026-11-16	0.1.2
+about	The profile comes from Banana Native.
+new	Builds update 1.1.1 on the phone, at the game's 30 fps. People and Pokémon are drawn.	igawa6

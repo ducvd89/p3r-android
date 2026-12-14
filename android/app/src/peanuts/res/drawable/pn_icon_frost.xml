@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Peanuts: the app's mark in Liquid frost (Themes.badge): a frosted peanut on an icy disc, an ice-blue line, the kernels in deep ice blue -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M1,54 a53,53 0 1,0 106,0 a53,53 0 1,0 -106,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="20" android:startY="6" android:endX="88" android:endY="104">
+                <item android:offset="0" android:color="#FFF4F9FD" />
+                <item android:offset="0.55" android:color="#FFD9E8F4" />
+                <item android:offset="1" android:color="#FFC4DAEC" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M18,30 a22,22 0 1,0 44,0 a22,22 0 1,0 -44,0 Z" android:fillColor="#FFFFFFFF" android:fillAlpha="0.55" />
+    <path android:pathData="M60,82 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0 Z" android:fillColor="#FFD6D0F2" android:fillAlpha="0.45" />
+    <path android:pathData="M1,54 a53,53 0 1,0 106,0 a53,53 0 1,0 -106,0 Z" android:fillColor="#00000000" android:strokeColor="#FF8DB4D6" android:strokeWidth="1.6" />
+    <path android:pathData="M54,16 C66.5,16 74,25 73,36.5 C72.3,44 67,49 63.5,53.5 C67.5,58 75,63 75,72.5 C75,84.5 65.5,93 54,93 C42.5,93 33,84.5 33,72.5 C33,63 40.5,58 44.5,53.5 C41,49 35.7,44 35,36.5 C34,25 41.5,16 54,16 Z" android:fillColor="#FFFFFFFF" android:fillAlpha="0.78" android:strokeColor="#FF6E9CC4" android:strokeWidth="2.2" android:strokeLineJoin="round" />
+    <path android:pathData="M46.5,53.5 Q54,57.5 61.5,53.5" android:fillColor="#00000000" android:strokeColor="#FF6E9CC4" android:strokeWidth="1.8" android:strokeLineCap="round" />
+    <path android:pathData="M46,29.5 h16 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-16 a3,3 0 0 1 -3,-3 v-7 a3,3 0 0 1 3,-3 Z" android:fillColor="#FF2C6CAA" />
+    <path android:pathData="M48,62.5 h12 a3,3 0 0 1 3,3 v10.5 a3,3 0 0 1 -3,3 h-12 a3,3 0 0 1 -3,-3 v-10.5 a3,3 0 0 1 3,-3 Z" android:fillColor="#FF2C6CAA" />
+</vector>

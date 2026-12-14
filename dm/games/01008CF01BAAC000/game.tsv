@@ -1,0 +1,61 @@
+# The Legend of Zelda: Echoes of Wisdom, update 1.1.0 (v196608), SDK 20.5.1.
+# NintendoWare G3d / Ui2d / Vfx / Atk / Font, NVN; main + GLSLC + movie + sdk.
+
+# ---- Identity ----
+title_id	01008CF01BAAC000
+program_id	01008CF01BAAC000
+
+# ---- App ----
+name	The Legend of Zelda: Echoes of Wisdom
+ipa	TheLegendOfZeldaEchoesOfWisdom.ipa
+app_category	public.app-category.adventure-games
+# Stops at boot with Android's fallback font (it lacks U+25A1 and the game dereferences a null glyph): the launcher asks for the firmware first (dev.peanuts.ui.FontGate)
+needs_firmware_fonts	1
+# The right stick rotates the dungeon camera (checked on the Mac).
+pad_layout	full
+
+# ---- Versions ----
+build	v196608	1.1.0	main=9f221e1afa65ba5443e955158ab97da8	subsdk0=d6ad4f66925e3458f012915646501b4d	subsdk1=a4108e77b80cd0a9221b085a8e2c42d4	sdk=aa65d75ae1f61b1a2276f52a59f07d42
+package	v196608
+shader_versions	v196608
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 subsdk1 sdk
+romfs_marker	region_common/audio/edward.bfsar
+zip_store	.arc:.bffnt:.bfntpj:.bfres:.bfsar:.bfstm:.bntx:.ptcl:.webm:.metallib
+
+# ---- Memory ----
+# No system resource in the NPDM: SetHeapSize supplies the heap.
+# Mac boot requests 3.11 GB; this partition has a 3.25 GB heap region.
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# NPDM META +0x14 is zero: virtual address memory is disabled.
+sys_resource	0x0
+
+# PEANUTS: hold the frame governor at 60 (hle_fpslock.c EXTRA_VSYNCS_U8 row for Echoes of Wisdom)
+# ---- Frame rate ----
+# The game's frame governor (the "Grezzo frame governor enable" fps_lock row below) drops to 30 after one frame over 1/60 s and, measuring
+# wall time at interval 2, never comes back. The target turns it off (60) or holds it at 30; 0 would leave the game's own logic.
+fps_target	60
+# fps_lock <main build> <kind> <place> <copies> <scale> <name>: an engine frame limit the host sets to the frame rate cap (hle_fpslock.c; README.md, Engine frame-limit row)
+fps_lock	9f221e1afa65ba5443e955158ab97da8	extra_vsyncs_u8	@0x34bd894	1	0	Grezzo frame governor enable
+
+# ---- Shader split ----
+# The game selects near=0 with nvnDeviceSetDepthMode; offline pipeline bases must use main0_z too.
+depth_mode	zero
+shader_groups	/region_common/=regioncommon /regionEU/=regioneu /regionUS/=regionus /regionJP/=regionjp /regionCN/=regioncn /regionKR/=regionkr /regionTW/=regiontw
+shader_note	The Legend of Zelda: Echoes of Wisdom shaders
+
+# ---- After the rewrite ----
+# The four rewritten modules need 100 MB; the default 64 MB undercounts them.
+mem_used	0x6400000
+# PEANUTS begin: picture shapes, untested candidates (aspect_plan, dm/host/aspect_plan.h): Game settings > Display > Fill
+# NOT SEEN ON A DEVICE. Every place the 1.1.0 pack's main has the packed 1920x1080 sizes in code and the 16/9 float words (a scan of the code on 2026-11-21, no community patch behind them):
+# the 3D view may follow the screen, the 2D layer may not, or the game may draw wrongly or not start with Fill. Fit is unchanged. Take out the
+# rows that prove wrong, and list the game in peanuts/aspect-tested.tsv once a device has shown the rest right (the note says what was seen).
+aspect_plan	9f221e1afa65ba5443e955158ab97da8	width_movz	m0x2751cd0	08f080d2
+aspect_plan	9f221e1afa65ba5443e955158ab97da8	width_movz	m0x2752160	08f080d2
+# PEANUTS end

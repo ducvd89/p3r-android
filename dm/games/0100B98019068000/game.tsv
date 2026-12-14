@@ -1,0 +1,40 @@
+# Pepper Grinder (Ahr Ech; Construct 2 game on MP2 Games' Chowdren runtime), SDK 16.2.4, NVN.
+# PEANUTS: started from the NSP script's provisional profile; the shader group follows Baba Is You's (same runtime, shaders in the root Assets.dat).
+
+# ---- Identity ----
+title_id	0100B98019068000
+program_id	0100B98019068000
+
+# ---- App ----
+name	Pepper Grinder
+ipa	PepperGrinder.ipa
+app_category	public.app-category.action-games
+
+# ---- Versions ----
+build	v262144	1.0.4	main=04585a3522571f9eea761d0cc0419e77	sdk=12f161039300861f1054371f0e36b8c9
+package	v262144
+shader_versions	v262144
+
+# ---- Files ----
+# every module main imports from
+modules	main sdk
+romfs_marker	Assets.dat
+zip_store	.dat
+
+# ---- Memory ----
+# main sets a heap of at most the pool − 64 MB − 91 MB of bss (counted as used memory): a 3328 MB heap region
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
+sys_resource	0x0
+
+# ---- Shader split ----
+# PEANUTS: all shaders are GLSLC programs (vertex + pixel) inside the root Assets.dat
+shader_groups	/Assets.dat=assets
+shader_note	Pepper Grinder shaders
+
+# ---- After the rewrite ----
+# used memory for the current rewritten modules, at least the default 64 MB (PEANUTS: without it the game sizes its heap over its own code and crashes in nninitStartup)
+mem_used	0x54f4000

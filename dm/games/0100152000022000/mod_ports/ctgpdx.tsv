@@ -1,0 +1,492 @@
+# PEANUTS: a mod port (dev.peanuts.mods.ModPort), Peanuts Native's own file.
+# PEANUTS begin: CTGP Deluxe
+# CTGP Deluxe support in Peanuts Native: davdxpx.
+# CTGP Deluxe 1.1.1 (by the CTGP Deluxe Team, ctgpdx.com) is made for version 3.0.3 of the game, a 32-bit program, and its own code (a Skyline module
+# and its plugin) is 32-bit too: it cannot run here. Its tracks can: the track files of version 3.0.3 are the same format. As in CTGP, its 16 cups come
+# after the game's own, which stay as they are: this port adds them as extra cups (cup and track rows: the game's host adds them, with tracks of their
+# own), whose tracks keep CTGP's folders, music and pictures. CTGP's menus (UI/cmn/common.sarc, menu.sarc, race.sarc) are left out: they are version
+# 3.0.3's layouts, and its menus stop this version's. The names and cup pictures go into the game's own archives instead.
+# Its title and loading screen pictures (UI/cmn/menu_title/, UI/cmn/boot/) have 4.0.1's file names and stay where they are; the game's own layouts draw
+# the title's, at the places and in the sizes CTGP's layouts give them (pane rows).
+# Nothing of CTGP is in this file, only its paths: the port runs on the player's own download at the install (dev.peanuts.mods.ModPort).
+# Sound banks: a track loads Course_<folder>.barslist of its folder: its own list, else its bank track's from the game (ModPort).
+# Music: 13 CTGP tracks have a second music, pBGM_CT_<n>_B_N / _F, kept under the track's name; D-pad down in a race switches between the two
+# (dm/host/hle_mk8_hud.c).
+# Track order and names: CT_<n> is CTGP's cup n / 4, place n % 4; names and prefixes are the labels CTGP's plugin gives each track.
+name	CTGP Deluxe
+match	romfs/skyline/plugins/CTGPDX.nro
+match	romfs/Course/CT_00/course_model.szs
+match	romfs/Audio/Resource/Stream/pBGM_CT_00_N.bfstm
+drop	exefs/**
+drop	romfs/skyline/**
+drop	romfs/UI/cmn/common.sarc
+drop	romfs/UI/cmn/menu.sarc
+drop	romfs/UI/cmn/race.sarc
+drop	romfs/UI/*/message.sarc
+
+# extra cups: CTGP's 16 cups after the game's own, each with its race icon files (UI/cmn/race/ym_CupIcon<icon name>_*.bntx, kept as CTGP names them) and
+# each track in its own folder (prefix: none, the names carry it; sound bank: the track whose sounds CTGP's plugin gives it, whose bank files the port
+# copies from the game into each folder without a list of its own)
+cup	12301	Boo	CT_00	CT_01	CT_02	CT_03
+cup	12302	Blooper	CT_04	CT_05	CT_06	CT_07
+cup	12303	Penguin	CT_08	CT_09	CT_0A	CT_0B
+cup	12304	Packun	CT_0C	CT_0D	CT_0E	CT_0F
+cup	12305	CloudFlower	CT_10	CT_11	CT_12	CT_13
+cup	12306	SuperCrown	CT_14	CT_15	CT_16	CT_17
+cup	12307	GrandStar	CT_18	CT_19	CT_1A	CT_1B
+cup	12308	MultiMoon	CT_1C	CT_1D	CT_1E	CT_1F
+cup	12309	SuperLeaf	CT_20	CT_21	CT_22	CT_23
+cup	12310	Squid	CT_24	CT_25	CT_26	CT_27
+cup	12311	Heart	CT_28	CT_29	CT_2A	CT_2B
+cup	12312	ShineSprite	CT_2C	CT_2D	CT_2E	CT_2F
+cup	12313	ExtraMushroom	CT_30	CT_31	CT_32	CT_33
+cup	12314	IceFlower	CT_34	CT_35	CT_36	CT_37
+cup	12315	PranksterComet	CT_38	CT_39	CT_3A	CT_3B
+cup	12316	Coin	CT_3C	CT_3D	CT_3E	CT_3F
+track	CT_00	12401	-	Cnsw_18
+track	CT_01	12402	-	Ggc_SherbetLand
+track	CT_02	12403	-	Gu_HorrorHouse
+track	CT_03	12404	-	Du_Woods
+track	CT_04	12405	-	Gu_City
+track	CT_05	12406	-	Gsfc_DonutsPlain3
+track	CT_06	12407	-	Gu_DossunIseki
+track	CT_07	12408	-	Gu_Airport
+track	CT_08	12409	-	G3ds_DKJungle
+track	CT_09	12410	-	Ggc_SherbetLand
+track	CT_0A	12411	-	G64_PeachCircuit
+track	CT_0B	12412	-	G3ds_DKJungle
+track	CT_0C	12413	-	Gds_PukupukuBeach
+track	CT_0D	12414	-	Dgc_YoshiCircuit
+track	CT_0E	12415	-	Ggc_DryDryDesert
+track	CT_0F	12416	-	Cnsw_32
+track	CT_10	12417	-	Gwii_GrumbleVolcano
+track	CT_11	12418	-	Gu_MarioCircuit
+track	CT_12	12419	-	Gu_HorrorHouse
+track	CT_13	12420	-	Gds_PukupukuBeach
+track	CT_14	12421	-	Gds_PukupukuBeach
+track	CT_15	12422	-	Gu_WaterPark
+track	CT_16	12423	-	Du_Woods
+track	CT_17	12424	-	Ggc_SherbetLand
+track	CT_18	12425	-	Gds_PukupukuBeach
+track	CT_19	12426	-	Gu_Cake
+track	CT_1A	12427	-	Gu_Expert
+track	CT_1B	12428	-	Gwii_MooMooMeadows
+track	CT_1C	12429	-	Cnsw_12
+track	CT_1D	12430	-	Gu_Desert
+track	CT_1E	12431	-	Gu_MarioCircuit
+track	CT_1F	12432	-	Gu_City
+track	CT_20	12433	-	G64_PeachCircuit
+track	CT_21	12434	-	D3ds_NeoBowserCity
+track	CT_22	12435	-	Gu_BowserCastle
+track	CT_23	12436	-	G3ds_DKJungle
+track	CT_24	12437	-	Gu_HorrorHouse
+track	CT_25	12438	-	Gwii_MooMooMeadows
+track	CT_26	12439	-	Gu_WaterPark
+track	CT_27	12440	-	Gu_Desert
+track	CT_28	12441	-	Gu_Desert
+track	CT_29	12442	-	Ggc_SherbetLand
+track	CT_2A	12443	-	Gu_BowserCastle
+track	CT_2B	12444	-	Dsfc_RainbowRoad
+track	CT_2C	12445	-	Ggc_DryDryDesert
+track	CT_2D	12446	-	Gsfc_DonutsPlain3
+track	CT_2E	12447	-	Gsfc_DonutsPlain3
+track	CT_2F	12448	-	Gu_WaterPark
+track	CT_30	12449	-	Gu_MarioCircuit
+track	CT_31	12450	-	Gu_WaterPark
+track	CT_32	12451	-	G64_PeachCircuit
+track	CT_33	12452	-	Gu_BowserCastle
+track	CT_34	12453	-	Gu_MarioCircuit
+track	CT_35	12454	-	Cnsw_37
+track	CT_36	12455	-	Gu_BowserCastle
+track	CT_37	12456	-	Dsfc_RainbowRoad
+track	CT_38	12457	-	G3ds_PackunSlider
+track	CT_39	12458	-	Gu_HorrorHouse
+track	CT_3A	12459	-	Gu_BowserCastle
+track	CT_3B	12460	-	Dsfc_RainbowRoad
+track	CT_3C	12461	-	Dgc_YoshiCircuit
+track	CT_3D	12462	-	Gagb_MarioCircuit
+track	CT_3E	12463	-	Cnsw_32
+track	CT_3F	12464	-	G3ds_PackunSlider
+# tracks with a bank list of their own under another track's name
+move	romfs/Course/CT_05/Course_Gsfc_DonutsPlain3.barslist	romfs/Course/CT_05/Course_CT_05.barslist
+move	romfs/Course/CT_18/Course_Gds_PukupukuBeach.barslist	romfs/Course/CT_18/Course_CT_18.barslist
+move	romfs/Course/CT_1B/Course_Gu_City.barslist	romfs/Course/CT_1B/Course_CT_1B.barslist
+move	romfs/Course/CT_1D/Course_Gu_Desert.barslist	romfs/Course/CT_1D/Course_CT_1D.barslist
+move	romfs/Course/CT_29/Course_CT_31.barslist	romfs/Course/CT_29/Course_CT_29.barslist
+move	romfs/Course/CT_2F/Course_Gu_Ocean.barslist	romfs/Course/CT_2F/Course_CT_2F.barslist
+# tracks whose own list names their bank by another track's name: the bank under both names
+move	romfs/Course/CT_00/Course_CT_00.bars	romfs/Course/CT_00/Course_CT_00.bars
+move	romfs/Course/CT_00/Course_CT_00.bars	romfs/Course/CT_00/Course_Gu_DossunIseki.bars
+move	romfs/Course/CT_09/Course_CT_09.bars	romfs/Course/CT_09/Course_CT_09.bars
+move	romfs/Course/CT_09/Course_CT_09.bars	romfs/Course/CT_09/Course_Ggc_SherbetLand.bars
+move	romfs/Course/CT_0C/Course_CT_0C.bars	romfs/Course/CT_0C/Course_CT_0C.bars
+move	romfs/Course/CT_0C/Course_CT_0C.bars	romfs/Course/CT_0C/Course_Gsfc_DonutsPlain3.bars
+move	romfs/Course/CT_22/Course_CT_22.bars	romfs/Course/CT_22/Course_CT_22.bars
+move	romfs/Course/CT_22/Course_CT_22.bars	romfs/Course/CT_22/Course_Gu_DossunIseki.bars
+move	romfs/Course/CT_29/Course_CT_31.bars	romfs/Course/CT_29/Course_CT_31.bars
+move	romfs/Course/CT_29/Course_CT_31.bars	romfs/Course/CT_29/Course_Ggc_SherbetLand.bars
+move	romfs/Course/CT_30/Course_CT_30.bars	romfs/Course/CT_30/Course_CT_30.bars
+move	romfs/Course/CT_30/Course_CT_30.bars	romfs/Course/CT_30/Course_Gwii_MooMooMeadows.bars
+move	romfs/Course/CT_33/Course_CT_33.bars	romfs/Course/CT_33/Course_CT_33.bars
+move	romfs/Course/CT_33/Course_CT_33.bars	romfs/Course/CT_33/Course_Gu_BowserCastle.bars
+# tracks that play one of the game's musics
+gamefile	Audio/Resource/Stream/pBGM_Cnsw_33_N.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_02_N.bfstm
+gamefile	Audio/Resource/Stream/pBGM_Cnsw_33_F.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_02_F.bfstm
+gamefile	Audio/Resource/Stream/pBGM_Cnsw_22_N.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_05_N.bfstm
+gamefile	Audio/Resource/Stream/pBGM_Cnsw_22_F.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_05_F.bfstm
+gamefile	Audio/Resource/Stream/pBGM_Cnsw_12_N.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_0A_N.bfstm
+gamefile	Audio/Resource/Stream/pBGM_Cnsw_12_F.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_0A_F.bfstm
+gamefile	Audio/Resource/Stream/pBGM_GC_YOSHICIRCUIT_N.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_0D_N.bfstm
+gamefile	Audio/Resource/Stream/pBGM_GC_YOSHICIRCUIT_F.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_0D_F.bfstm
+gamefile	Audio/Resource/Stream/pBGM_SFC_RAINBOWROAD_N.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_2B_N.bfstm
+gamefile	Audio/Resource/Stream/pBGM_SFC_RAINBOWROAD_F.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_2B_F.bfstm
+gamefile	Audio/Resource/Stream/pBGM_SFC_DONUTS_PLAIN3_N.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_2D_N.bfstm
+gamefile	Audio/Resource/Stream/pBGM_SFC_DONUTS_PLAIN3_F.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_2D_F.bfstm
+gamefile	Audio/Resource/Stream/pBGM_AGB_MARIO_CIRCUIT_N.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_3D_N.bfstm
+gamefile	Audio/Resource/Stream/pBGM_AGB_MARIO_CIRCUIT_F.bfstm	romfs/Audio/Resource/Stream/pBGM_CT_3D_F.bfstm
+# extra cup pictures: new textures in the cup select layouts, shown at the frames of cups 25 to 40 (the cup button and its line picture)
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconBoo^h	romfs/UI/cmn/menu.sarc	ym_CupIconTeresa^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	25	ym_CupIconBoo^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconBoo_Line^s	romfs/UI/cmn/race/ym_CupIconBoo_Line^s.bntx	ym_CupIconBoo_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	25	ym_CupIconBoo_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	25	ym_CupIconBoo_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconBlooper^h	romfs/UI/cmn/menu.sarc	ym_CupIconAngryGesso^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	26	ym_CupIconBlooper^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconBlooper_Line^s	romfs/UI/cmn/race/ym_CupIconBlooper_Line^s.bntx	ym_CupIconBoo_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	26	ym_CupIconBlooper_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	26	ym_CupIconBlooper_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconPenguin^h	romfs/UI/cmn/menu.sarc	ym_CupIconPenguin^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	27	ym_CupIconPenguin^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconPenguin_Line^s	romfs/UI/cmn/race/ym_CupIconPenguin_Line^s.bntx	ym_CupIconPenguin_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	27	ym_CupIconPenguin_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	27	ym_CupIconPenguin_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconPackun^h	romfs/UI/cmn/menu.sarc	ym_CupIconPackun^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	28	ym_CupIconPackun^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconPackun_Line^s	romfs/UI/cmn/race/ym_CupIconPackun_Line^s.bntx	ym_CupIconPackun_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	28	ym_CupIconPackun_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	28	ym_CupIconPackun_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconCloudFlower^h	romfs/UI/cmn/menu.sarc	ym_CupIconCloudFlower^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	29	ym_CupIconCloudFlower^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconCloudFlower_Line^s	romfs/UI/cmn/race/ym_CupIconCloudFlower_Line^s.bntx	ym_CupIconCloudFlower_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	29	ym_CupIconCloudFlower_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	29	ym_CupIconCloudFlower_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconSuperCrown^h	romfs/UI/cmn/menu.sarc	ym_CupIconSuperCrown^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	30	ym_CupIconSuperCrown^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconSuperCrown_Line^s	romfs/UI/cmn/race/ym_CupIconSuperCrown_Line^s.bntx	ym_CupIconSuperCrown_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	30	ym_CupIconSuperCrown_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	30	ym_CupIconSuperCrown_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconGrandStar^h	romfs/UI/cmn/menu.sarc	ym_CupIconGrandStar^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	31	ym_CupIconGrandStar^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconGrandStar_Line^s	romfs/UI/cmn/race/ym_CupIconGrandStar_Line^s.bntx	ym_CupIconGrandStar_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	31	ym_CupIconGrandStar_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	31	ym_CupIconGrandStar_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconMultiMoon^h	romfs/UI/cmn/menu.sarc	ym_CupIconMultiMoon^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	32	ym_CupIconMultiMoon^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconMultiMoon_Line^s	romfs/UI/cmn/race/ym_CupIconMultiMoon_Line^s.bntx	ym_CupIconMultiMoon_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	32	ym_CupIconMultiMoon_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	32	ym_CupIconMultiMoon_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconSuperLeaf^h	romfs/UI/cmn/menu.sarc	ym_CupIconSuperLeaf^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	33	ym_CupIconSuperLeaf^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconSuperLeaf_Line^s	romfs/UI/cmn/race/ym_CupIconSuperLeaf_Line^s.bntx	ym_CupIconSuperLeaf_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	33	ym_CupIconSuperLeaf_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	33	ym_CupIconSuperLeaf_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconSquid^h	romfs/UI/cmn/menu.sarc	ym_CupIconSquid^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	34	ym_CupIconSquid^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconSquid_Line^s	romfs/UI/cmn/race/ym_CupIconSquid_Line^s.bntx	ym_CupIconSquid_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	34	ym_CupIconSquid_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	34	ym_CupIconSquid_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconHeart^h	romfs/UI/cmn/menu.sarc	ym_CupIconHeart^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	35	ym_CupIconHeart^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconHeart_Line^s	romfs/UI/cmn/race/ym_CupIconHeart_Line^s.bntx	ym_CupIconHeart_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	35	ym_CupIconHeart_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	35	ym_CupIconHeart_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconShineSprite^h	romfs/UI/cmn/menu.sarc	ym_CupIconShineSprite^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	36	ym_CupIconShineSprite^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconShineSprite_Line^s	romfs/UI/cmn/race/ym_CupIconShineSprite_Line^s.bntx	ym_CupIconShineSprite_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	36	ym_CupIconShineSprite_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	36	ym_CupIconShineSprite_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconExtraMushroom^h	romfs/UI/cmn/menu.sarc	ym_CupIconExtraMushroom^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	37	ym_CupIconExtraMushroom^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconExtraMushroom_Line^s	romfs/UI/cmn/race/ym_CupIconExtraMushroom_Line^s.bntx	ym_CupIconExtraMushroom_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	37	ym_CupIconExtraMushroom_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	37	ym_CupIconExtraMushroom_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconIceFlower^h	romfs/UI/cmn/menu.sarc	ym_CupIconIceFlower^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	38	ym_CupIconIceFlower^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconIceFlower_Line^s	romfs/UI/cmn/race/ym_CupIconIceFlower_Line^s.bntx	ym_CupIconIceFlower_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	38	ym_CupIconIceFlower_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	38	ym_CupIconIceFlower_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconPranksterComet^h	romfs/UI/cmn/menu.sarc	ym_CupIconPranksterComet^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	39	ym_CupIconPranksterComet^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconPranksterComet_Line^s	romfs/UI/cmn/race/ym_CupIconPranksterComet_Line^s.bntx	ym_CupIconPranksterComet_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	39	ym_CupIconPranksterComet_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	39	ym_CupIconPranksterComet_Line^s
+newtexture	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	ym_CupIconCoin^h	romfs/UI/cmn/menu.sarc	ym_CupIconCoin^h
+frame	romfs/UI/cmn/menu.sarc	mn_L_CupSlctBtn_00.szs	P_CupIcon_00	40	ym_CupIconCoin^h
+newtexture	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	ym_CupIconCoin_Line^s	romfs/UI/cmn/race/ym_CupIconCoin_Line^s.bntx	ym_CupIconCoin_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_00	40	ym_CupIconCoin_Line^s
+frame	romfs/UI/cmn/menu.sarc	mn_GrprCupSlct_00.szs	P_CupIcon_Line_01	40	ym_CupIconCoin_Line^s
+# the title screen and main menu: CTGP's pictures have other sizes than the game's, so their panes take CTGP's places, sizes and moves (the game's small picture
+# at the top, drawn for its own background, is hidden there), and CTGP's logo the game's logo's place
+pane	romfs/UI/cmn/menu.sarc	mn_Background_00.szs	P_Single_Kuppa
+pane	romfs/UI/cmn/menu.sarc	mn_Background_00.szs	P_Single_Peach
+pane	romfs/UI/cmn/menu.sarc	mn_Background_00.szs	P_Single_Mario
+pane	romfs/UI/cmn/menu.sarc	mn_Background_00.szs	N_SingleSub_00
+pane	romfs/UI/cmn/menu.sarc	mn_Background_00.szs	N_Multi_SpGirl
+pane	romfs/UI/cmn/menu.sarc	mn_Background_00.szs	P_Multi_SpGirl
+pane	romfs/UI/cmn/menu.sarc	mn_Background_00.szs	N_Multi_Mario
+pane	romfs/UI/cmn/menu.sarc	mn_Background_00.szs	P_Multi_Mario
+pane	romfs/UI/cmn/menu.sarc	mn_TitleScene_00.szs	P_Logo_00
+pane	romfs/UI/cmn/menu.sarc	mn_TitleScene_00.szs	N_PressABtn_01
+texture	romfs/UI/cmn/menu.sarc	mn_TitleScene_00.szs	TitleLogoDX_00^l	TitleLogoDX_00^l
+# CTGP's speedometer: its lap and coin layout is the game's with a box right of the lap counter (W_SOMBase_00, its text T_SOM_00), which the game's
+# host fills with the player's speed (dm/host/hle_mk8_hud.c); the rest of CTGP's race.sarc stays out (3.0.3's layouts)
+member	romfs/UI/cmn/race.sarc	rc_L_LapCoin_00.szs
+# the song's title and composer, above the lap counter: two lines the host fills when a race's music starts or is switched (dm/host/hle_mk8_hud.c)
+textpane	romfs/UI/cmn/race.sarc	rc_L_LapCoin_00.szs	T_SongName_00	rc_L_RaceInfo_00.szs	T_Info_00	-92	78	36		left
+textpane	romfs/UI/cmn/race.sarc	rc_L_LapCoin_00.szs	T_SongAuthor_00	rc_L_RaceInfo_00.szs	T_Info_00	-92	44	28		left
+# who made the port, at the right bottom of the main menu (after L+R at the title): a text pane in the game's font, a copy of the main menu
+# buttons' text (mn_TopMenuNX_00 shows the buttons, mn_L_TopMenuBtn_00 is a button)
+textpane	romfs/UI/cmn/menu.sarc	mn_TopMenuNX_00.szs	T_PortBy_00	mn_L_TopMenuBtn_00.szs	T_BtnText_00	616	-346	26	Mod ported by davdxpx
+# ... in the game's language: the line is game text 12600 (every language's Common.msbt), which the host sets in the pane (menutext, dev.peanuts.mods.ModPort)
+text	romfs/UI/USen/message.sarc	Common.msbt	12600	Mod ported by davdxpx
+text	romfs/UI/EUen/message.sarc	Common.msbt	12600	Mod ported by davdxpx
+text	romfs/UI/EUde/message.sarc	Common.msbt	12600	Mod portiert von davdxpx
+text	romfs/UI/EUfr/message.sarc	Common.msbt	12600	Mod porté par davdxpx
+text	romfs/UI/USfr/message.sarc	Common.msbt	12600	Mod porté par davdxpx
+text	romfs/UI/EUes/message.sarc	Common.msbt	12600	Mod portado por davdxpx
+text	romfs/UI/USes/message.sarc	Common.msbt	12600	Mod portado por davdxpx
+text	romfs/UI/EUit/message.sarc	Common.msbt	12600	Mod portata da davdxpx
+text	romfs/UI/EUnl/message.sarc	Common.msbt	12600	Mod geport door davdxpx
+text	romfs/UI/EUpt/message.sarc	Common.msbt	12600	Mod portado por davdxpx
+text	romfs/UI/EUru/message.sarc	Common.msbt	12600	Портирование мода: davdxpx
+text	romfs/UI/JPja/message.sarc	Common.msbt	12600	Mod移植：davdxpx
+text	romfs/UI/KRko/message.sarc	Common.msbt	12600	모드 포팅: davdxpx
+text	romfs/UI/CNzh/message.sarc	Common.msbt	12600	Mod移植：davdxpx
+text	romfs/UI/TWzh/message.sarc	Common.msbt	12600	Mod移植：davdxpx
+menutext	T_PortBy_00	12600
+# names: the cups and the tracks (new labels); each race opening text (label + 100) is the name without the mod's own size tags, in the game's (those of 1501)
+text	romfs/UI/*/message.sarc	Common.msbt	12301	{mod CTGPText.msbt 700000}
+text	romfs/UI/*/message.sarc	Common.msbt	12401	{mod CTGPText.msbt 500002} {mod CTGPText.msbt 500100}
+text	romfs/UI/*/message.sarc	Common.msbt	12501	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500002 plain} {mod CTGPText.msbt 500100 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12402	{game Common.msbt 1466} {mod CTGPText.msbt 500102}
+text	romfs/UI/*/message.sarc	Common.msbt	12502	{tag Common.msbt 1501 0}{game Common.msbt 1466 plain} {mod CTGPText.msbt 500102 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12403	{game Common.msbt 1462} {mod CTGPText.msbt 500141}
+text	romfs/UI/*/message.sarc	Common.msbt	12503	{tag Common.msbt 1501 0}{game Common.msbt 1462 plain} {mod CTGPText.msbt 500141 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12404	{mod CTGPText.msbt 500103}
+text	romfs/UI/*/message.sarc	Common.msbt	12504	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500103 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12302	{mod CTGPText.msbt 700001}
+text	romfs/UI/*/message.sarc	Common.msbt	12405	{mod CTGPText.msbt 500000} {mod CTGPText.msbt 500105}
+text	romfs/UI/*/message.sarc	Common.msbt	12505	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500000 plain} {mod CTGPText.msbt 500105 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12406	{game Common.msbt 1466} {mod CTGPText.msbt 500131}
+text	romfs/UI/*/message.sarc	Common.msbt	12506	{tag Common.msbt 1501 0}{game Common.msbt 1466 plain} {mod CTGPText.msbt 500131 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12407	{mod CTGPText.msbt 500106}
+text	romfs/UI/*/message.sarc	Common.msbt	12507	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500106 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12408	{mod CTGPText.msbt 500152}
+text	romfs/UI/*/message.sarc	Common.msbt	12508	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500152 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12303	{mod CTGPText.msbt 700002}
+text	romfs/UI/*/message.sarc	Common.msbt	12409	{mod CTGPText.msbt 500002} {game Common.msbt 1448}
+text	romfs/UI/*/message.sarc	Common.msbt	12509	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500002 plain} {game Common.msbt 1448 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12410	{game Common.msbt 1465} {mod CTGPText.msbt 500108}
+text	romfs/UI/*/message.sarc	Common.msbt	12510	{tag Common.msbt 1501 0}{game Common.msbt 1465 plain} {mod CTGPText.msbt 500108 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12411	{game Common.msbt 1464} {game Common.msbt 1442}
+text	romfs/UI/*/message.sarc	Common.msbt	12511	{tag Common.msbt 1501 0}{game Common.msbt 1464 plain} {game Common.msbt 1442 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12412	{mod CTGPText.msbt 500004} {mod CTGPText.msbt 500110}
+text	romfs/UI/*/message.sarc	Common.msbt	12512	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500004 plain} {mod CTGPText.msbt 500110 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12304	{mod CTGPText.msbt 700003}
+text	romfs/UI/*/message.sarc	Common.msbt	12413	{game Common.msbt 1466} {mod CTGPText.msbt 500125}
+text	romfs/UI/*/message.sarc	Common.msbt	12513	{tag Common.msbt 1501 0}{game Common.msbt 1466 plain} {mod CTGPText.msbt 500125 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12414	{game Common.msbt 1467} {game Common.msbt 1442}
+text	romfs/UI/*/message.sarc	Common.msbt	12514	{tag Common.msbt 1501 0}{game Common.msbt 1467 plain} {game Common.msbt 1442 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12415	{game Common.msbt 1463} {mod CTGPText.msbt 500113}
+text	romfs/UI/*/message.sarc	Common.msbt	12515	{tag Common.msbt 1501 0}{game Common.msbt 1463 plain} {mod CTGPText.msbt 500113 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12416	{mod CTGPText.msbt 500151}
+text	romfs/UI/*/message.sarc	Common.msbt	12516	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500151 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12305	{mod CTGPText.msbt 700004}
+text	romfs/UI/*/message.sarc	Common.msbt	12417	{game Common.msbt 1462} {mod CTGPText.msbt 500148}
+text	romfs/UI/*/message.sarc	Common.msbt	12517	{tag Common.msbt 1501 0}{game Common.msbt 1462 plain} {mod CTGPText.msbt 500148 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12418	{mod CTGPText.msbt 500118}
+text	romfs/UI/*/message.sarc	Common.msbt	12518	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500118 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12419	{game Common.msbt 1465} {mod CTGPText.msbt 500115}
+text	romfs/UI/*/message.sarc	Common.msbt	12519	{tag Common.msbt 1501 0}{game Common.msbt 1465 plain} {mod CTGPText.msbt 500115 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12420	{mod CTGPText.msbt 500117}
+text	romfs/UI/*/message.sarc	Common.msbt	12520	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500117 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12306	{mod CTGPText.msbt 700005}
+text	romfs/UI/*/message.sarc	Common.msbt	12421	{game Common.msbt 1465} {mod CTGPText.msbt 500134}
+text	romfs/UI/*/message.sarc	Common.msbt	12521	{tag Common.msbt 1501 0}{game Common.msbt 1465 plain} {mod CTGPText.msbt 500134 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12422	{game Common.msbt 1464} {mod CTGPText.msbt 500119}
+text	romfs/UI/*/message.sarc	Common.msbt	12522	{tag Common.msbt 1501 0}{game Common.msbt 1464 plain} {mod CTGPText.msbt 500119 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12423	{mod CTGPText.msbt 500120}
+text	romfs/UI/*/message.sarc	Common.msbt	12523	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500120 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12424	{mod CTGPText.msbt 500004} {mod CTGPText.msbt 500116}
+text	romfs/UI/*/message.sarc	Common.msbt	12524	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500004 plain} {mod CTGPText.msbt 500116 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12307	{mod CTGPText.msbt 700006}
+text	romfs/UI/*/message.sarc	Common.msbt	12425	{game Common.msbt 1466} {mod CTGPText.msbt 500121}
+text	romfs/UI/*/message.sarc	Common.msbt	12525	{tag Common.msbt 1501 0}{game Common.msbt 1466 plain} {mod CTGPText.msbt 500121 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12426	{mod CTGPText.msbt 500122}
+text	romfs/UI/*/message.sarc	Common.msbt	12526	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500122 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12427	{mod CTGPText.msbt 500123}
+text	romfs/UI/*/message.sarc	Common.msbt	12527	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500123 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12428	{mod CTGPText.msbt 500124}
+text	romfs/UI/*/message.sarc	Common.msbt	12528	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500124 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12308	{mod CTGPText.msbt 700007}
+text	romfs/UI/*/message.sarc	Common.msbt	12429	{game Common.msbt 1461} {mod CTGPText.msbt 500107}
+text	romfs/UI/*/message.sarc	Common.msbt	12529	{tag Common.msbt 1501 0}{game Common.msbt 1461 plain} {mod CTGPText.msbt 500107 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12430	{mod CTGPText.msbt 500005} {mod CTGPText.msbt 500127}
+text	romfs/UI/*/message.sarc	Common.msbt	12530	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500005 plain} {mod CTGPText.msbt 500127 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12431	{mod CTGPText.msbt 500140}
+text	romfs/UI/*/message.sarc	Common.msbt	12531	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500140 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12432	{mod CTGPText.msbt 500142}
+text	romfs/UI/*/message.sarc	Common.msbt	12532	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500142 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12309	{mod CTGPText.msbt 700008}
+text	romfs/UI/*/message.sarc	Common.msbt	12433	{mod CTGPText.msbt 500130}
+text	romfs/UI/*/message.sarc	Common.msbt	12533	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500130 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12434	{mod CTGPText.msbt 500147}
+text	romfs/UI/*/message.sarc	Common.msbt	12534	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500147 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12435	{mod CTGPText.msbt 500002} {mod CTGPText.msbt 500101}
+text	romfs/UI/*/message.sarc	Common.msbt	12535	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500002 plain} {mod CTGPText.msbt 500101 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12436	{game Common.msbt 1465} {mod CTGPText.msbt 500137}
+text	romfs/UI/*/message.sarc	Common.msbt	12536	{tag Common.msbt 1501 0}{game Common.msbt 1465 plain} {mod CTGPText.msbt 500137 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12310	{mod CTGPText.msbt 700009}
+text	romfs/UI/*/message.sarc	Common.msbt	12437	{mod CTGPText.msbt 500133}
+text	romfs/UI/*/message.sarc	Common.msbt	12537	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500133 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12438	{mod CTGPText.msbt 500149}
+text	romfs/UI/*/message.sarc	Common.msbt	12538	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500149 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12439	{mod CTGPText.msbt 500128}
+text	romfs/UI/*/message.sarc	Common.msbt	12539	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500128 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12440	{mod CTGPText.msbt 500126}
+text	romfs/UI/*/message.sarc	Common.msbt	12540	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500126 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12311	{mod CTGPText.msbt 700010}
+text	romfs/UI/*/message.sarc	Common.msbt	12441	{mod CTGPText.msbt 500004} {mod CTGPText.msbt 500111}
+text	romfs/UI/*/message.sarc	Common.msbt	12541	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500004 plain} {mod CTGPText.msbt 500111 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12442	{game Common.msbt 1463} {mod CTGPText.msbt 500146}
+text	romfs/UI/*/message.sarc	Common.msbt	12542	{tag Common.msbt 1501 0}{game Common.msbt 1463 plain} {mod CTGPText.msbt 500146 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12443	{game Common.msbt 1462} {mod CTGPText.msbt 500112}
+text	romfs/UI/*/message.sarc	Common.msbt	12543	{tag Common.msbt 1501 0}{game Common.msbt 1462 plain} {mod CTGPText.msbt 500112 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12444	{mod CTGPText.msbt 500005} {mod CTGPText.msbt 500104}
+text	romfs/UI/*/message.sarc	Common.msbt	12544	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500005 plain} {mod CTGPText.msbt 500104 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12312	{mod CTGPText.msbt 700011}
+text	romfs/UI/*/message.sarc	Common.msbt	12445	{mod CTGPText.msbt 500135}
+text	romfs/UI/*/message.sarc	Common.msbt	12545	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500135 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12446	{game Common.msbt 1466} {mod CTGPText.msbt 500136}
+text	romfs/UI/*/message.sarc	Common.msbt	12546	{tag Common.msbt 1501 0}{game Common.msbt 1466 plain} {mod CTGPText.msbt 500136 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12447	{mod CTGPText.msbt 500000} {mod CTGPText.msbt 500150}
+text	romfs/UI/*/message.sarc	Common.msbt	12547	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500000 plain} {mod CTGPText.msbt 500150 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12448	{mod CTGPText.msbt 500145}
+text	romfs/UI/*/message.sarc	Common.msbt	12548	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500145 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12313	{mod CTGPText.msbt 700012}
+text	romfs/UI/*/message.sarc	Common.msbt	12449	{mod CTGPText.msbt 500143}
+text	romfs/UI/*/message.sarc	Common.msbt	12549	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500143 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12450	{mod CTGPText.msbt 500002} {mod CTGPText.msbt 500144}
+text	romfs/UI/*/message.sarc	Common.msbt	12550	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500002 plain} {mod CTGPText.msbt 500144 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12451	{game Common.msbt 1464} {mod CTGPText.msbt 500114}
+text	romfs/UI/*/message.sarc	Common.msbt	12551	{tag Common.msbt 1501 0}{game Common.msbt 1464 plain} {mod CTGPText.msbt 500114 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12452	{game Common.msbt 1465} {mod CTGPText.msbt 500101}
+text	romfs/UI/*/message.sarc	Common.msbt	12552	{tag Common.msbt 1501 0}{game Common.msbt 1465 plain} {mod CTGPText.msbt 500101 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12314	{mod CTGPText.msbt 700013}
+text	romfs/UI/*/message.sarc	Common.msbt	12453	{mod CTGPText.msbt 500002} {mod CTGPText.msbt 500139}
+text	romfs/UI/*/message.sarc	Common.msbt	12553	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500002 plain} {mod CTGPText.msbt 500139 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12454	{mod CTGPText.msbt 500132}
+text	romfs/UI/*/message.sarc	Common.msbt	12554	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500132 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12455	{game Common.msbt 1461} {mod CTGPText.msbt 500101}
+text	romfs/UI/*/message.sarc	Common.msbt	12555	{tag Common.msbt 1501 0}{game Common.msbt 1461 plain} {mod CTGPText.msbt 500101 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12456	{game Common.msbt 1462} {game Common.msbt 1456}
+text	romfs/UI/*/message.sarc	Common.msbt	12556	{tag Common.msbt 1501 0}{game Common.msbt 1462 plain} {game Common.msbt 1456 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12315	{mod CTGPText.msbt 700014}
+text	romfs/UI/*/message.sarc	Common.msbt	12457	{game Common.msbt 1466} {mod CTGPText.msbt 500127}
+text	romfs/UI/*/message.sarc	Common.msbt	12557	{tag Common.msbt 1501 0}{game Common.msbt 1466 plain} {mod CTGPText.msbt 500127 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12458	{mod CTGPText.msbt 500004} {mod CTGPText.msbt 500129}
+text	romfs/UI/*/message.sarc	Common.msbt	12558	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500004 plain} {mod CTGPText.msbt 500129 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12459	{game Common.msbt 1464} {mod CTGPText.msbt 500101}
+text	romfs/UI/*/message.sarc	Common.msbt	12559	{tag Common.msbt 1501 0}{game Common.msbt 1464 plain} {mod CTGPText.msbt 500101 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12460	{game Common.msbt 1463} {game Common.msbt 1456}
+text	romfs/UI/*/message.sarc	Common.msbt	12560	{tag Common.msbt 1501 0}{game Common.msbt 1463 plain} {game Common.msbt 1456 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12316	{mod CTGPText.msbt 700015}
+text	romfs/UI/*/message.sarc	Common.msbt	12461	{game Common.msbt 1467} {mod CTGPText.msbt 500153}
+text	romfs/UI/*/message.sarc	Common.msbt	12561	{tag Common.msbt 1501 0}{game Common.msbt 1467 plain} {mod CTGPText.msbt 500153 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12462	{game Common.msbt 1462} {mod CTGPText.msbt 500107}
+text	romfs/UI/*/message.sarc	Common.msbt	12562	{tag Common.msbt 1501 0}{game Common.msbt 1462 plain} {mod CTGPText.msbt 500107 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12463	{game Common.msbt 1463} {mod CTGPText.msbt 500154}
+text	romfs/UI/*/message.sarc	Common.msbt	12563	{tag Common.msbt 1501 0}{game Common.msbt 1463 plain} {mod CTGPText.msbt 500154 plain}{tag Common.msbt 1501 1}
+text	romfs/UI/*/message.sarc	Common.msbt	12464	{mod CTGPText.msbt 500109}
+text	romfs/UI/*/message.sarc	Common.msbt	12564	{tag Common.msbt 1501 0}{mod CTGPText.msbt 500109 plain}{tag Common.msbt 1501 1}
+# songs: the title and composer of each race's music by its track (the folder), its version (A, B: the second music) and N, or F for a last lap
+# with a song of its own; as CTGP's plugin has them (a song without a title of its own shows the track's name, one without a composer Nintendo)
+song	CT_00	A	N	{mod CTGPText.msbt 500002 plain} {mod CTGPText.msbt 500100 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_01	A	N	{game Common.msbt 1466 plain} {mod CTGPText.msbt 630021 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_02	A	N	{game Common.msbt 1462 plain} {mod CTGPText.msbt 500141 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_03	A	N	{mod CTGPText.msbt 630004 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_04	A	N	{mod CTGPText.msbt 500000 plain} {mod CTGPText.msbt 630024 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_05	A	N	{game Common.msbt 1466 plain} {mod CTGPText.msbt 500131 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_06	A	N	{mod CTGPText.msbt 630013 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_07	A	N	{mod CTGPText.msbt 630017 plain}	{mod CTGPText.msbt 620001 plain}
+song	CT_08	A	N	{mod CTGPText.msbt 500002 plain} {game Common.msbt 1448 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_09	A	N	{game Common.msbt 1465 plain} {mod CTGPText.msbt 500108 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_09	B	N	{game Common.msbt 1465 plain} {mod CTGPText.msbt 500108 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_0A	A	N	{game Common.msbt 1464 plain} {game Common.msbt 1442 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_0B	A	N	{mod CTGPText.msbt 500004 plain} {mod CTGPText.msbt 500110 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_0C	A	N	{game Common.msbt 1466 plain} {mod CTGPText.msbt 630022 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_0C	B	N	{game Common.msbt 1466 plain} {mod CTGPText.msbt 630022 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_0D	A	N	{game Common.msbt 1467 plain} {game Common.msbt 1442 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_0E	A	N	{game Common.msbt 1463 plain} {mod CTGPText.msbt 500113 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_0E	B	N	{game Common.msbt 1463 plain} {mod CTGPText.msbt 500113 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 600027 plain}
+song	CT_0F	A	N	{mod CTGPText.msbt 630016 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_10	A	N	{game Common.msbt 1462 plain} {mod CTGPText.msbt 500148 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_11	A	N	{mod CTGPText.msbt 630010 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_12	A	N	{game Common.msbt 1465 plain} {mod CTGPText.msbt 500115 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_13	A	N	{mod CTGPText.msbt 630003 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_14	A	N	{game Common.msbt 1465 plain} {mod CTGPText.msbt 500134 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_15	A	N	{game Common.msbt 1464 plain} {mod CTGPText.msbt 500119 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_16	A	N	{mod CTGPText.msbt 630001 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_17	A	N	{mod CTGPText.msbt 500004 plain} {mod CTGPText.msbt 500116 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_18	A	N	{game Common.msbt 1466 plain} {mod CTGPText.msbt 630022 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_18	B	N	{game Common.msbt 1466 plain} {mod CTGPText.msbt 630022 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_19	A	N	{mod CTGPText.msbt 500122 plain}	{mod CTGPText.msbt 620001 plain}
+song	CT_1A	A	N	{mod CTGPText.msbt 630000 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_1B	A	N	{mod CTGPText.msbt 630005 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_1C	A	N	{game Common.msbt 1461 plain} {mod CTGPText.msbt 500107 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620002 plain}
+song	CT_1D	A	N	{game Common.msbt 1466 plain} {mod CTGPText.msbt 630023 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_1E	A	N	{game Common.msbt 1461 plain} {mod CTGPText.msbt 630015 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_1E	B	N	{game Common.msbt 1461 plain} {mod CTGPText.msbt 630015 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620008 plain}
+song	CT_1F	A	N	{mod CTGPText.msbt 500142 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 600027 plain}
+song	CT_20	A	N	{mod CTGPText.msbt 630014 plain}	{mod CTGPText.msbt 620003 plain}
+song	CT_21	A	N	{mod CTGPText.msbt 630018 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_22	A	N	{mod CTGPText.msbt 500002 plain} {mod CTGPText.msbt 500101 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_23	A	N	{game Common.msbt 1465 plain} {mod CTGPText.msbt 500137 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_24	A	N	{mod CTGPText.msbt 630019 plain} {mod CTGPText.msbt 610105 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_24	A	F	{mod CTGPText.msbt 630020 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_25	A	N	{mod CTGPText.msbt 630009 plain}	{mod CTGPText.msbt 620003 plain}
+song	CT_26	A	N	{mod CTGPText.msbt 630011 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_27	A	N	{mod CTGPText.msbt 630002 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_28	A	N	{mod CTGPText.msbt 500004 plain} {mod CTGPText.msbt 500111 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_29	A	N	{game Common.msbt 1463 plain} {mod CTGPText.msbt 500146 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_2A	A	N	{game Common.msbt 1462 plain} {mod CTGPText.msbt 500112 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_2B	A	N	{game Common.msbt 1466 plain} {game Common.msbt 11748 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_2C	A	N	{mod CTGPText.msbt 630012 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_2D	A	N	{game Common.msbt 1466 plain} {mod CTGPText.msbt 500136 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_2E	A	N	{mod CTGPText.msbt 500001 plain} {mod CTGPText.msbt 630025 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_2F	A	N	{mod CTGPText.msbt 630008 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_30	A	N	{mod CTGPText.msbt 630006 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_31	A	N	{mod CTGPText.msbt 500002 plain} {mod CTGPText.msbt 500144 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_32	A	N	{game Common.msbt 1464 plain} {mod CTGPText.msbt 500114 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_33	A	N	{game Common.msbt 1465 plain} {mod CTGPText.msbt 500101 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_33	B	N	{game Common.msbt 1465 plain} {mod CTGPText.msbt 500101 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 600027 plain}
+song	CT_34	A	N	{mod CTGPText.msbt 500002 plain} {mod CTGPText.msbt 500139 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_35	A	N	{mod CTGPText.msbt 630007 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_36	A	N	{game Common.msbt 1461 plain} {mod CTGPText.msbt 500101 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_37	A	N	{game Common.msbt 1462 plain} {game Common.msbt 1456 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_37	B	N	{game Common.msbt 1462 plain} {game Common.msbt 1456 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620007 plain}
+song	CT_38	A	N	{game Common.msbt 1466 plain} {mod CTGPText.msbt 630023 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_38	B	N	{game Common.msbt 1466 plain} {mod CTGPText.msbt 630023 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620005 plain}
+song	CT_39	A	N	{mod CTGPText.msbt 500004 plain} {mod CTGPText.msbt 500129 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_3A	A	N	{game Common.msbt 1464 plain} {mod CTGPText.msbt 500101 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_3A	B	N	{game Common.msbt 1464 plain} {mod CTGPText.msbt 500101 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_3B	A	N	{game Common.msbt 1463 plain} {game Common.msbt 1456 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_3B	B	N	{game Common.msbt 1463 plain} {game Common.msbt 1456 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620004 plain}
+song	CT_3C	A	N	{game Common.msbt 1467 plain} {mod CTGPText.msbt 500153 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_3C	B	N	{game Common.msbt 1467 plain} {mod CTGPText.msbt 500153 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 600027 plain}
+song	CT_3D	A	N	{game Common.msbt 1462 plain} {mod CTGPText.msbt 500107 plain}	{mod CTGPText.msbt 600001 plain}
+song	CT_3E	A	N	{game Common.msbt 1463 plain} {mod CTGPText.msbt 500154 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_3E	B	N	{game Common.msbt 1463 plain} {mod CTGPText.msbt 500154 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620005 plain}
+song	CT_3F	A	N	{mod CTGPText.msbt 500109 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620000 plain}
+song	CT_3F	B	N	{mod CTGPText.msbt 500109 plain} {mod CTGPText.msbt 610100 plain}	{mod CTGPText.msbt 620006 plain}
+# PEANUTS end

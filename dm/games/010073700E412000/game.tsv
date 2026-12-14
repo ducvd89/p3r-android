@@ -1,0 +1,33 @@
+# Game profile of Doraemon Story of Seasons (Switch).
+
+# ---- Identity ----
+title_id	010073700E412000
+program_id	010073700E412000
+
+# ---- App ----
+name	Doraemon Story of Seasons
+ipa	010073700e412000.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v196608	1.1.0	main=d5285c0a02fdc14ca1c961fec60a3b47	subsdk0=3ea6dab83576bfbefbbe25941aab977f	sdk=0bce43d102a52d02033ca5e145d4be53
+package	v196608
+shader_versions	v196608
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	Data/StreamingAssets/Movie/movie_000.mp4
+zip_store	.assets:.dat:.de:.en:.es:.fr:.it:.jp:.mp4:.ns
+
+# ---- Memory ----
+mem_reserve	0x100000000
+mem_alias	0x10000000
+# The loaded modules take 68 MiB. A 72 MiB charge leaves the accepted heap from the on-device budget probe.
+mem_used	0x4800000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
+sys_resource	0x0
+
+# ---- Shader split ----
+shader_groups	/Data/=data
+shader_note	Doraemon Story of Seasons shaders

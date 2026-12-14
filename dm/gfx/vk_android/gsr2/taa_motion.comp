@@ -1,0 +1,22 @@
+#version 450
+// Persona 3 Reload's TAA stand-in (vka_draw.c taa_gsr2, vka_dlss.c): motion vectors for GSR2 from the scene depth and the game's own clip-to-previous-clip matrix
+// (the TAA compute's c4[122..125]: the game has no velocity texture, it reprojects from depth). Output: the pixel offset from this pixel to where its surface was
+// in the previous frame (previous - current, x right, y down; the NGX convention gsr2_convert.comp takes), jitter removed: the depth was drawn with this frame's
+// jitter jc (NDC, from the projection's third row), the matrix maps unjittered clip positions.
+precision highp float;
+precision highp int;
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform highp sampler2D InputDepth;   // reversed depth: near = 1
+layout(set = 0, binding = 4, rgba16f) uniform writeonly image2D Motion;
+layout(push_constant) uniform P { vec4 r0, r1, r2, r3; vec2 size; vec2 jc; } p;   // r0..r3: the matrix's rows (row vector times matrix)
+void main()
+{
+    ivec2 ip = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(ip, ivec2(p.size)))) return;
+    float z = texelFetch(InputDepth, ip, 0).x;
+    vec2 ndc = vec2((float(ip.x) + 0.5) / p.size.x * 2.0 - 1.0, 1.0 - (float(ip.y) + 0.5) / p.size.y * 2.0) - p.jc;
+    vec4 pc = ndc.x * p.r0 + ndc.y * p.r1 + z * p.r2 + p.r3;
+    vec2 pn = abs(pc.w) > 1e-8 ? pc.xy / pc.w : ndc;
+    vec2 d = pn - ndc;
+    imageStore(Motion, ip, vec4(d.x * p.size.x * 0.5, -d.y * p.size.y * 0.5, 0.0, 0.0));
+}

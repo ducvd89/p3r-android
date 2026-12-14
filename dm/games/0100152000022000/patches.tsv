@@ -1,0 +1,596 @@
+format	1
+# Mario Kart 8 Deluxe (0100152000022000): the rewriter's patches of this game's own builds. dm/tools/patch_nso.py loads this file and the profile's patches.py (code) and applies the rows of a module's
+# NSO build ID; CUTS and OBS as described there ("Registered patches").
+#
+# PEANUTS: extra cups for 4.0.1 (dm/host/hle_mk8_cups.c, observation gate OBS_MK8_CUPS). main keeps its cups in a sead SafeArray of 25 entries of 0x80 bytes at the start of the
+# course object (made at main+0x40293c, constructor main+0x3f96b0: the 12 base cups, the 12 Booster Course Pass cups, the battle cup; each entry up to 8 tracks
+# {ID, -1, name label, flag}) and two maps track ID -> {cup, place} of 123 entries (+0xC80 races, +0x1058 battles). Every reader checks its index (cmp, then csel lo: an index out
+# of range reads entry 0) and computes the entry's address (add, lsl #7 or lsl #3). The cuts raise those checks by 16 cups and 64 tracks, and each address becomes a nop with a gate
+# in its place: the host computes the game's own address, or for an extra cup (index 25 to 40) or track (ID 123 up) the address of its own entry. The extra cups and tracks come
+# from a mod's cups table (romfs/Peanuts/cups.tsv, written by dev.peanuts.mods.ModPort); without one there are none and every gate gives the game's own value.
+# The same gates give an extra track its folder (the track enum's name, main+0x1b4ac answers 123 names), its course picture (main+0x418ed0, and the menu's picture loop takes the
+# extra tracks too), an extra cup its name label (main+0x41fd6c, a table of 24), its icon in the race intro and in Mario Kart TV (main+0x50ccc0 and main+0x50e100 cap the cup at 23) and "available" at the Booster Course Pass
+# check (main+0x863428 answers "none" from cup 24 up; the pass's own cups keep the pass's answer), and the cup select's second page the extra cups when the player turns to them
+# (main+0x4966c8 stores the page, main+0x495564 fills page 2's buttons with cups 12 to 23). Time trial records are 96 entries of 0x1a0 bytes per class in each user's block of the
+# save (position ID - 16 below ID 75, ID - 27 up to 122; an ID from 123 takes ID - 16, past the table): each record address (madd position, stride, base) gets a gate that gives an
+# extra track an entry in a table of the host's, so the player's own records are never touched. Five race-track checks (ID 16-66 or 75-122) take the extra IDs as race tracks.
+# Two ghost file checks take a ghost's track ID (two hex digits of its file name) as valid for the extra tracks too (main+0x8a9864, main+0x8dc290).
+# The Grand Prix's play report names the cup (main+0x390a40 answers null from cup 24 up): an extra cup gives its icon name.
+# The race HUD loads its cup icons once, by a list of the game's cups (main+0x50c6a8, Mario Kart TV's too); the race intro and Mario Kart TV only find an icon loaded
+# there. The list's last call becomes a loop whose gate gives the game's last file and then each extra cup's two icon files.
+# PEANUTS: the race HUD's speedometer (CTGP Deluxe's, dm/host/hle_mk8_hud.c, gate OBS_MK8_HUD = 36): CTGP's plugin wrote the player's speed into the text pane
+# T_SOM_00 of its lap and coin layout, which its port brings. The lap and coin part's set-up (main+0x5128e0) looks its panes up by name (main+0x8ad8e8): its
+# lookup of T_Molec_00 runs a second time for T_SOM_00, which the host keeps. The part's update (main+0x512e0c, every frame) returns through the game's text
+# setter (main+0x8adc54) as a tail call: the host gives it the pane and the speed in the game's full-width digits, or no pane (it then returns at once).
+# Without a layout that has T_SOM_00 nothing shows. The same lookup and tail call fill the song's title and composer (T_SongName_00, T_SongAuthor_00, two panes the port
+# adds to that layout) for some seconds when a race's music starts or is switched.
+# The same gate shows the port's line in the main menu (who made it) in the game's language: the menu's set-up (main+0x4d7ba4) fills each small button's
+# text with find (main+0x8ad8e8), the text of a label (main+0x8adb88) and set (main+0x8adc54); its last such block runs a second time for the cups table's
+# menutext pane and label, in the menu's own layout (its handle, x20 after main+0x8bbf04, kept by the host).
+# The race music: the sound parameters' music rows (+0x78, 32 bytes a track, read by track ID from a stack slot and checked against their count) have none
+# for an extra track, and its default row has no music: the race was silent. A gate at each race read's cmp gives an extra track its sound bank track's
+# row (register and slot), and the host serves the extra track's own stream (pBGM_<folder>_N / _F) in that row's stream's place (hle_fs.c asks
+# dm_rom_redirect, hle_mk8_cups.c).
+# CTGP's second music (pBGM_<name>_B_N / _F), switched live with D-pad down: the race music controller's update (main+0x9e148, every frame) returns through
+# the music manager's play (main+0x79dfc), which plays a music only when it is not the sound playing. The manager holds the race's two musics (main+0x7fcb8: the
+# laps' at +0x260, the last lap's at +0x328): a switch plays the other one, the next frame the one that was playing, whose files are then the version chosen;
+# every other frame the play gets a muted manager (hle_mk8_hud.c).
+# The main menu's play buttons are Peanuts' own, with or without a mod: Online Play (game text 2105) shows Peanuts Online and Wireless Play (2108) Peanuts Local
+# (LAN Play, 2109, stays). The big buttons' set-up (main+0x4383c4) loads its button's label before a shared tail (text of the label main+0x8adb88, then the text
+# setter): the host keeps Online's and Wireless's and gives their text at the tail's mov x1, x0; the Wireless button's update (main+0x4d8ae4) has its label in w19.
+# The course sound (main+0x8ebd0) reads its per-track sound rows by the track ID at +0x494: an extra track reads its sound bank track's rows (its bank files are a copy of that
+# track's), and where its bank lacks a row's sound object (main+0x8fb18 answers null) the row goes too, which main+0x93114 checks (it would read the null object under water).
+# The rows were found in main's code: every sead SafeArray access of 25 x 0x80 and 123 x 8 outside the constructor (cmp #0x19 / #0x7b, csel lo, add lsl #7 / #3), and every
+# position conversion (mov #-0x1b) whose result addresses a record (madd); each original is asserted.
+# 4.0.1 (v1507328) main: extra cups (above)
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x1b4d0	e0031faa	1f2003d5	mov x0, xzr → nop: track name for enum index w19 above 123: an extra track's folder
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8ecd8	699644b9	1f2003d5	ldr w9, [x19, #0x494] → nop: course sound's track ID for its per-track sound rows: an extra track reads its sound bank track's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8ee08	699644b9	1f2003d5	ldr w9, [x19, #0x494] → nop: course sound's track ID for its per-track sound rows: an extra track reads its sound bank track's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8fa14	699644b9	1f2003d5	ldr w9, [x19, #0x494] → nop: course sound's track ID for its per-track sound rows: an extra track reads its sound bank track's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8fa88	60f200f9	1f2003d5	str x0, [x19, #0x1e0] → nop: course sound object of the track's sound row: an extra track without one (its bank lacks the row's sound) also drops the row, which main+0x93114 checks
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x9e2c0	c0035fd6	cf6eff17	ret → b main+0x79dfc: the update returns through the music manager's play (a muted manager returns at once)
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x388e60	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x388e68	080d098b	1f2003d5	add x8, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x390a64	e0031faa	1f2003d5	mov x0, xzr → nop: cup enum name for index w19 (cup + 1) above 24, the Grand Prix report's "Cup": the game's answer is null; an extra cup's is its icon name
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb1bc	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb1c8	ad1e0d8b	1f2003d5	add x13, x21, x13, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb318	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb320	a91e098b	1f2003d5	add x9, x21, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb3b4	1f650071	1fa50071	cmp w8, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb3bc	aa1e088b	1f2003d5	add x10, x21, x8, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb3f4	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb400	aa1e0a8b	1f2003d5	add x10, x21, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb42c	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb438	aa1e0a8b	1f2003d5	add x10, x21, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb464	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb470	aa1e0a8b	1f2003d5	add x10, x21, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb540	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb54c	ad1e0d8b	1f2003d5	add x13, x21, x13, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb658	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb660	0b1c0b8b	1f2003d5	add x11, x0, x11, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb6f4	1f650071	1fa50071	cmp w8, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb6fc	081c088b	1f2003d5	add x8, x0, x8, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb738	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb744	0a1c0a8b	1f2003d5	add x10, x0, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb774	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb780	0b1c0b8b	1f2003d5	add x11, x0, x11, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb7ac	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb7b8	0a1c0a8b	1f2003d5	add x10, x0, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb7e8	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb7f4	0b1c0b8b	1f2003d5	add x11, x0, x11, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb820	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb82c	0a1c0a8b	1f2003d5	add x10, x0, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb85c	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb868	0b1c0b8b	1f2003d5	add x11, x0, x11, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb894	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fb8a0	0a1c0a8b	1f2003d5	add x10, x0, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc0e0	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc0e8	0b1c0b8b	1f2003d5	add x11, x0, x11, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc190	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc19c	0a1c0a8b	1f2003d5	add x10, x0, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc1c0	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc1cc	0a1c0a8b	1f2003d5	add x10, x0, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc1f4	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc200	0a1c0a8b	1f2003d5	add x10, x0, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc220	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc22c	0c1c0b8b	1f2003d5	add x12, x0, x11, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc274	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc27c	0b1c0b8b	1f2003d5	add x11, x0, x11, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc328	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc334	0a1c0a8b	1f2003d5	add x10, x0, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc358	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc364	0a1c0a8b	1f2003d5	add x10, x0, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc38c	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc398	0a1c0a8b	1f2003d5	add x10, x0, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc3b8	7f650071	7fa50071	cmp w11, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x3fc3c4	0c1c0b8b	1f2003d5	add x12, x0, x11, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x405fa4	c3128052	c31a8052	mov w3, #0x96 → #0xd6: the menu's resource table (150 entries: the course pictures and others) has room for the extra tracks' pictures
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x418ea0	9fee0171	1f2003d5	cmp w20, #0x7b → nop: course pictures loaded at the menu start: the loop also takes the extra tracks
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x419064	140140f9	1f2003d5	ldr x20, [x8] → nop: course picture name of track [x21]: an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x41fd8c	007969b8	1f2003d5	ldr w0, [x8, x9, lsl #2] → nop: cup name label of cup x9: an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x43bb30	08b53a91	1f2003d5	add x8, x8, #0xead → nop: cup select's button keeps its pane N_CupIcon_00 (icon and cursor), which it always shows: N_Btn_00, the icon alone
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x43bba8	e1030032	1f2003d5	mov w1, #1 → nop: cup select's button shows that pane: not for a button without a cup (the empty places of the last page)
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x44611c	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x446124	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x44613c	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x446148	081d0a8b	1f2003d5	add x8, x8, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x45b648	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x45b650	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x45b668	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x45b674	081d0a8b	1f2003d5	add x8, x8, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4715a4	1fe90171	1fe90271	cmp w8, #0x7a → #0xba: a race track ID check takes the extra tracks as race tracks
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x471630	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x471638	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x471768	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x471770	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (arena); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x471784	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x471790	081d0a8b	1f2003d5	add x8, x8, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x489710	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x489718	011d098b	1f2003d5	add x1, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4897a0	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4897a8	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x489838	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x489840	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4898c8	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4898d0	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48a698	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48a6a0	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48a720	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48a728	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48ba68	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48ba70	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48bd2c	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48bd34	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48cf44	1fe90171	1fe90271	cmp w8, #0x7a → #0xba: a race track ID check takes the extra tracks as race tracks
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48cfd0	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48cfd8	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48d08c	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48d094	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (arena); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48d0a8	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48d0b4	081d0a8b	1f2003d5	add x8, x8, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48d794	1fe90171	1fe90271	cmp w8, #0x7a → #0xba: a race track ID check takes the extra tracks as race tracks
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48dbcc	1fe90171	1fe90271	cmp w8, #0x7a → #0xba: a race track ID check takes the extra tracks as race tracks
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48e5cc	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48e65c	1fe90171	1fe90271	cmp w8, #0x7a → #0xba: a race track ID check takes the extra tracks as race tracks
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48e738	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x48e748	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4950d4	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4950dc	011d098b	1f2003d5	add x1, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x495164	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x49516c	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4951fc	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x495204	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x49528c	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x495294	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x495324	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x49532c	011d098b	1f2003d5	add x1, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4953b4	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4953bc	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x49544c	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x495454	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4954dc	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4954e4	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x496b8c	a1008052	1f2003d5	mov w1, #5 → nop: cup select's state for that turn: 5 turns back to the first page, 3 (the one that turns to the second) to another page of its
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x496b98	68da40f9	1f2003d5	ldr x8, [x19, #0x1b0] → nop: cup select's update, its end: a cursor on a button without a cup goes to a cup of its page (the cursor setter for the blr); else a function that returns at once
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x496b9c	083140b9	00013fd6	ldr w8, [x8, #0x30] → blr x8: that call
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x496ba0	68aa05b9	1f2003d5	str w8, [x19, #0x5a8] → nop: cup select's update, its end: the replaced ldr x8, ldr w8 and str w8 (the cursor's button is kept)
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x498384	1f650071	1fa50071	cmp w8, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4983ec	c81e188b	1f2003d5	add x8, x22, x24, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4989b4	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4989bc	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x498f5c	1f650071	1fa50071	cmp w8, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x498fbc	081f198b	1f2003d5	add x8, x24, x25, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a14a8	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a14b0	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (arena); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a1570	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a1578	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3a58	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3a60	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3a74	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3a80	081d0a8b	1f2003d5	add x8, x8, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b28	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b40	2a7d0a9b	0b010b9b	mul x10, x9, x10 → madd x11, x8, x11, x0: the base first
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b44	0b010b9b	1f2003d5	madd x11, x8, x11, x0 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b48	6a696ab8	4a0140b9	ldr w10, [x11, x10] → [x10]: the address is whole already
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b60	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b7c	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b98	28210a9b	1f2003d5	madd x8, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a43c0	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a43d8	2a7d0a9b	0b010b9b	mul x10, x9, x10 → madd x11, x8, x11, x0: the base first
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a43dc	0b010b9b	1f2003d5	madd x11, x8, x11, x0 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a43e0	6a696ab8	4a0140b9	ldr w10, [x11, x10] → [x10]: the address is whole already
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a43f8	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a4414	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a4430	28210a9b	1f2003d5	madd x8, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a44fc	28210a9b	1f2003d5	madd x8, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a55c0	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a55dc	2a7d0a9b	0b010b9b	mul x10, x9, x10 → madd x11, x8, x11, x0: the base first
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a55e0	0b010b9b	1f2003d5	madd x11, x8, x11, x0 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a55e4	6a696ab8	4a0140b9	ldr w10, [x11, x10] → [x10]: the address is whole already
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a55fc	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a5618	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a5634	28210a9b	1f2003d5	madd x8, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a6630	ae11129b	1f2003d5	madd x14, x13, x18, x4 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a6650	ad45129b	1f2003d5	madd x13, x13, x18, x17 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a667c	6a290f9b	1f2003d5	madd x10, x11, x15, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a6680	8b39109b	1f2003d5	madd x11, x12, x16, x14 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a66c8	08250a9b	1f2003d5	madd x8, x8, x10, x9 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a6770	0823099b	1f2003d5	madd x8, x24, x9, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a69e4	6b5d039b	1f2003d5	madd x11, x11, x3, x23 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a69e8	cd35049b	1f2003d5	madd x13, x14, x4, x13 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a69ec	ee41059b	1f2003d5	madd x14, x15, x5, x16 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a69f8	2f4a069b	1f2003d5	madd x15, x17, x6, x18 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a6a04	301c029b	1f2003d5	madd x16, x1, x2, x7 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a6a4c	6a290c9b	1f2003d5	madd x10, x11, x12, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a6ab8	08250a9b	1f2003d5	madd x8, x8, x10, x9 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a70ec	6c290c9b	1f2003d5	madd x12, x11, x12, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7100	6c7d0c9b	1f2003d5	mul x12, x11, x12 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7104	4c696cb8	8c0140b9	ldr w12, [x10, x12] → [x12]: the address is whole already
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7114	6c290c9b	1f2003d5	madd x12, x11, x12, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7128	6c290c9b	1f2003d5	madd x12, x11, x12, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a713c	6a290c9b	1f2003d5	madd x10, x11, x12, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7298	ad31109b	1f2003d5	madd x13, x13, x16, x12 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a72a4	ee39119b	1f2003d5	madd x14, x15, x17, x14 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a72ac	8c010f9b	1f2003d5	madd x12, x12, x15, x0 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7318	08250c9b	1f2003d5	madd x8, x8, x12, x9 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a737c	6852089b	1f2003d5	madd x8, x19, x8, x20 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7454	37210a9b	1f2003d5	madd x23, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7578	4a310b9b	1f2003d5	madd x10, x10, x11, x12 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a75c4	4a310b9b	1f2003d5	madd x10, x10, x11, x12 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7608	4a310b9b	1f2003d5	madd x10, x10, x11, x12 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7654	4a310b9b	1f2003d5	madd x10, x10, x11, x12 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7698	6b350c9b	1f2003d5	madd x11, x11, x12, x13 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a76e4	6b350c9b	1f2003d5	madd x11, x11, x12, x13 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7728	8c390d9b	1f2003d5	madd x12, x12, x13, x14 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7774	8c390d9b	1f2003d5	madd x12, x12, x13, x14 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a77b8	ad3d0e9b	1f2003d5	madd x13, x13, x14, x15 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7800	ad3d0e9b	1f2003d5	madd x13, x13, x14, x15 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7854	4a310b9b	1f2003d5	madd x10, x10, x11, x12 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a78a4	4a310b9b	1f2003d5	madd x10, x10, x11, x12 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a78ec	0829099b	1f2003d5	madd x8, x8, x9, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a7934	0829099b	1f2003d5	madd x8, x8, x9, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a88c4	49250b9b	1f2003d5	madd x9, x10, x11, x9 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a0c	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a24	2a7d0a9b	0b510b9b	mul x10, x9, x10 → madd x11, x8, x11, x20: the base first
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a28	0b510b9b	1f2003d5	madd x11, x8, x11, x20 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a2c	6a696ab8	4a0140b9	ldr w10, [x11, x10] → [x10]: the address is whole already
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a44	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a60	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a7c	28210a9b	1f2003d5	madd x8, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9c68	28210a9b	1f2003d5	madd x8, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9d4c	28210a9b	1f2003d5	madd x8, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9e34	48210b9b	1f2003d5	madd x8, x10, x11, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4a9e64	28210b9b	1f2003d5	madd x8, x9, x11, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4aa7f8	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4d829c	80128152	1f2003d5	mov w0, #0x894 → nop: main menu set-up, its last button text block's label: the port's line's label on the second pass
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4d82b0	61c20f91	1f2003d5	add x1, x19, #0x3f0 → nop: main menu set-up after its last button text block: once more for the port's line (its pane in the menu's own layout), then the replaced add and on
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4d82b4	e00313aa	01ffff54	mov x0, x19 → b.ne to the block's find: the block runs once more for the port's line (the gate sets x0 as the game did)
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4e5e24	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4e5e2c	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (arena); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4e5ea4	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4e5eac	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4e5ec0	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4e5ecc	081d0a8b	1f2003d5	add x8, x8, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4fb610	3f650071	3fa50071	cmp w9, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4fb618	081d098b	1f2003d5	add x8, x8, x9, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4fc8cc	1fed0171	1fed0271	cmp w8, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4fc944	a80e188b	1f2003d5	add x8, x21, x24, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4fd5f0	1fed0171	1fed0271	cmp w8, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x4fd668	a80e188b	1f2003d5	add x8, x21, x24, lsl #3 → nop: track → cup map entry (arena); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x501964	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50196c	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (arena); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5019f4	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5019fc	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x501a10	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x501a1c	081d0a8b	1f2003d5	add x8, x8, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x502268	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x502270	080d098b	1f2003d5	add x8, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50cca0	e1030091	1f2003d5	mov x1, sp → nop: race HUD icon preload's last call made a loop: each pass's file (the game's last, then the extra cups' icons) and its arguments, Z when none is left
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50cca4	e00313aa	60000054	mov x0, x19 → b.eq to the return: the icon preload loop ends when its gate finds no file left
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50cca8	f42300a9	5a830e94	stp x20, x8, [sp] → bl main+0x8ada10: the icon preload loop loads the file its gate gave (the gate stored {x20, path} at sp)
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50ccac	59830e94	fdffff17	bl main+0x8ada10 → b back to the gate: the icon preload loop takes the next file
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50d2ec	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50d2f4	180d098b	1f2003d5	add x24, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50d32c	027969f8	1f2003d5	ldr x2, [x8, x9, lsl #3] → nop: in-race cup icon name for cup [sp+0x2c]: an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50dd18	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50dd20	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50dd3c	5f650071	5fa50071	cmp w10, #0x19 → #0x29: the cup index check lets the extra cups through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50dd48	081d0a8b	1f2003d5	add x8, x8, x10, lsl #7 → nop: cup entry address; an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50ddf0	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50ddf8	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (arena); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50e5f4	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50e5fc	090d098b	1f2003d5	add x9, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x50e64c	027969f8	1f2003d5	ldr x2, [x8, x9, lsl #3] → nop: Mario Kart TV's cup icon name for cup [x29-0x54]: an extra cup's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5129c8	683a40f9	1f2003d5	ldr x8, [x19, #0x70] → nop: lap and coin part's set-up after its lookup of T_Molec_00: further passes look T_SOM_00 (CTGP's speedometer) and the song's two lines up, then the game's value and its ldr x8 / str x0
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5129d0	606600f9	a1ffff54	str x0, [x19, #0xc8] → b.ne to the lookup: the lookup runs again for T_SOM_00 and the song's lines (the gate stores T_Molec_00 as the game did)
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x512f98	c0035fd6	2f6b0e14	ret → b main+0x8adc54: the update returns through the game's text setter (x0 null: it returns at once)
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5340bc	3fed0171	3fed0271	cmp w9, #0x7b → #0xbb: the track ID check lets the extra tracks through
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5340c4	080d098b	1f2003d5	add x8, x8, x9, lsl #3 → nop: track → cup map entry (race); an extra track's is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5340d0	1f5d0071	1fa10071	cmp w8, #0x17 → #0x28: the cup a Grand Prix's trophy is saved for goes up to the extra cups (it was held at 23: their trophies went to the last Booster cup)
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5340d4	e9028052	09058052	mov w9, #0x17 → #0x28: the same limit
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5473a8	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5473c0	2a7d0a9b	0b010b9b	mul x10, x9, x10 → madd x11, x8, x11, x0: the base first
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5473c4	0b010b9b	1f2003d5	madd x11, x8, x11, x0 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5473c8	6a696ab8	4a0140b9	ldr w10, [x11, x10] → [x10]: the address is whole already
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5473e0	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5473fc	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x547418	28210a9b	1f2003d5	madd x8, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x5474b0	28210c9b	1f2003d5	madd x8, x9, x12, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x552e04	28210a9b	1f2003d5	madd x8, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x552ef4	0801099b	1f2003d5	madd x8, x8, x9, x0 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x553018	1ac440f9	1f2003d5	ldr x26, [x0, #0x188] → nop: the save's block of the trophy a Grand Prix won: an extra cup's is the host's, not the game's save
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dc44	2a291a9b	1f2003d5	madd x10, x9, x26, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dc54	2a7d1a9b	0b011b9b	mul x10, x9, x26 → madd x11, x8, x27, x0: the base first
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dc58	0b011b9b	1f2003d5	madd x11, x8, x27, x0 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dc5c	6a696ab8	4a0140b9	ldr w10, [x11, x10] → [x10]: the address is whole already
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dc6c	2a291a9b	1f2003d5	madd x10, x9, x26, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dc80	2a291a9b	1f2003d5	madd x10, x9, x26, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dc94	28211a9b	1f2003d5	madd x8, x9, x26, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dd54	28211a9b	1f2003d5	madd x8, x9, x26, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dde8	28211a9b	1f2003d5	madd x8, x9, x26, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83de9c	2a291a9b	1f2003d5	madd x10, x9, x26, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83deac	2a7d1a9b	0b011b9b	mul x10, x9, x26 → madd x11, x8, x27, x0: the base first
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83deb0	0b011b9b	1f2003d5	madd x11, x8, x27, x0 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83deb4	6a696ab8	4a0140b9	ldr w10, [x11, x10] → [x10]: the address is whole already
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dec4	2a291a9b	1f2003d5	madd x10, x9, x26, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83ded8	2a291a9b	1f2003d5	madd x10, x9, x26, x10 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83deec	28211a9b	1f2003d5	madd x8, x9, x26, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83dfac	28211a9b	1f2003d5	madd x8, x9, x26, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x83e044	28211a9b	1f2003d5	madd x8, x9, x26, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8636ac	e9070032	1f2003d5	mov w9, #3 → nop: pass check of cup [x1] for cups beyond 23: an extra cup is available
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8670e4	08c440f9	1f2003d5	ldr x8, [x0, #0x188] → nop: the save's block of the trophy the cup select shows: an extra cup's is the host's, not the game's save
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8671c8	08c440f9	1f2003d5	ldr x8, [x0, #0x188] → nop: the save's block of the trophy the cup select shows: an extra cup's is the host's, not the game's save
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x870150	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x870168	2a7d0a9b	0b010b9b	mul x10, x9, x10 → madd x11, x8, x11, x0: the base first
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x87016c	0b010b9b	1f2003d5	madd x11, x8, x11, x0 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x870170	6a696ab8	4a0140b9	ldr w10, [x11, x10] → [x10]: the address is whole already
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x870188	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8701a4	2a2d0a9b	1f2003d5	madd x10, x9, x10, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8701c0	28210a9b	1f2003d5	madd x8, x9, x10, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x87031c	28210c9b	1f2003d5	madd x8, x9, x12, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8a17e8	4821099b	1f2003d5	madd x8, x10, x9, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8a5024	4821099b	1f2003d5	madd x8, x10, x9, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8a5444	4b2d0c9b	1f2003d5	madd x11, x10, x12, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8a546c	4b2d0c9b	1f2003d5	madd x11, x10, x12, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8a5494	4b2d0c9b	1f2003d5	madd x11, x10, x12, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8a54bc	4b2d0c9b	1f2003d5	madd x11, x10, x12, x11 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8a54e4	4821099b	1f2003d5	madd x8, x10, x9, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8a5574	4821099b	1f2003d5	madd x8, x10, x9, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8a9864	1fed0171	1fed0271	cmp w8, #0x7b → #0xbb: a ghost file's track ID (two hex digits of its name) is valid for the extra tracks too
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8dc290	1fed0171	1fed0271	cmp w8, #0x7b → #0xbb: a ghost file's track ID (two hex digits of its name) is valid for the extra tracks too
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8deb80	17252a9b	1f2003d5	smaddl x23, w8, w10, x9 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8defd8	a022349b	1f2003d5	smaddl x0, w21, w20, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+cut	158c0c7399aabd7bf83795c2ef3484c7	0x8defec	a822349b	1f2003d5	smaddl x8, w21, w20, x8 → nop: track record address (position x pos, stride, base); an extra track's entry is the host's
+# 4.0.1 main: extra cups (above). Gate 35 = OBS_MK8_CUPS (dm/host/dm.h); bits 8-11 of the number are the site's kind, then 5 bits per register (hle_mk8_cups.c); gate 36 = OBS_MK8_HUD (hle_mk8_hud.c), its kind in bits 8-11
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x1b4d0	0x423	d503201f	mov x0, xzr: track name for enum index w19 above 123: an extra track's folder
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x7f5c0	0x2bbc524	6b0b015f	cmp w10, w11: the race music's row read (sound parameters +0x78, by track ID): an extra track reads its sound bank track's row (its own music is then served in that row's stream's place)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x7fd10	0x2bac524	6b0b015f	cmp w10, w11: the race music's row read (sound parameters +0x78, by track ID): an extra track reads its sound bank track's row (its own music is then served in that row's stream's place)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x857cc	0xa98c524	6b0b015f	cmp w10, w11: the race music's row read (sound parameters +0x78, by track ID): an extra track reads its sound bank track's row (its own music is then served in that row's stream's place)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x86344	0xac0c524	6b0c017f	cmp w11, w12: the race music's row read (sound parameters +0x78, by track ID): an extra track reads its sound bank track's row (its own music is then served in that row's stream's place)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8ecd8	0x269d23	d503201f	ldr w9, [x19, #0x494]: course sound's track ID for its per-track sound rows: an extra track reads its sound bank track's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8ee08	0x269d23	d503201f	ldr w9, [x19, #0x494]: course sound's track ID for its per-track sound rows: an extra track reads its sound bank track's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8fa14	0x269d23	d503201f	ldr w9, [x19, #0x494]: course sound's track ID for its per-track sound rows: an extra track reads its sound bank track's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8fa88	0xe23	d503201f	str x0, [x19, #0x1e0]: course sound object of the track's sound row: an extra track without one (its bank lacks the row's sound) also drops the row, which main+0x93114 checks
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x9d0a4	0xa804524	6b0b015f	cmp w10, w11: the race music's row read (sound parameters +0x78, by track ID): an extra track reads its sound bank track's row (its own music is then served in that row's stream's place)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x9e158	0x624	aa0003f3	mov x19, x0: race music controller's update (every frame): the controller (its music manager at +0x880), for the update's end
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x9e2b4	0x724	a9427bfd	ldp x29, x30, [sp, #0x20]: race music controller's update, its epilogue: the music manager's play it returns through: a switch's other race music, then the one playing; else a muted manager
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x388e68	0x2508223	d503201f	add x8, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x390a64	0x1423	d503201f	mov x0, xzr: cup enum name for index w19 (cup + 1) above 24, the Grand Prix report's "Cup": the game's answer is null; an extra cup's is its icon name
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3f96b0	0x23	a9ba6ffc	stp x28, x27, [sp, #-0x60]!: the course object's constructor: x0 = the object (the host fills its extra cups)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb1c8	0x36ad123	d503201f	add x13, x21, x13, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb320	0x26a9123	d503201f	add x9, x21, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb3bc	0x22aa123	d503201f	add x10, x21, x8, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb400	0x2aaa123	d503201f	add x10, x21, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb438	0x2aaa123	d503201f	add x10, x21, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb470	0x2aaa123	d503201f	add x10, x21, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb54c	0x36ad123	d503201f	add x13, x21, x13, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb660	0x2c0b123	d503201f	add x11, x0, x11, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb6fc	0x2008123	d503201f	add x8, x0, x8, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb744	0x280a123	d503201f	add x10, x0, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb780	0x2c0b123	d503201f	add x11, x0, x11, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb7b8	0x280a123	d503201f	add x10, x0, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb7f4	0x2c0b123	d503201f	add x11, x0, x11, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb82c	0x280a123	d503201f	add x10, x0, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb868	0x2c0b123	d503201f	add x11, x0, x11, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fb8a0	0x280a123	d503201f	add x10, x0, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fc0e8	0x2c0b123	d503201f	add x11, x0, x11, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fc19c	0x280a123	d503201f	add x10, x0, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fc1cc	0x280a123	d503201f	add x10, x0, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fc200	0x280a123	d503201f	add x10, x0, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fc22c	0x2c0c123	d503201f	add x12, x0, x11, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fc27c	0x2c0b123	d503201f	add x11, x0, x11, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fc334	0x280a123	d503201f	add x10, x0, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fc364	0x280a123	d503201f	add x10, x0, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fc398	0x280a123	d503201f	add x10, x0, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x3fc3c4	0x2c0c123	d503201f	add x12, x0, x11, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x418ea0	0x14b23	d503201f	cmp w20, #0x7b: course pictures loaded at the menu start: the loop also takes the extra tracks
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x419064	0x723	d503201f	ldr x20, [x8]: course picture name of track [x21]: an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x41fd8c	0x623	d503201f	ldr w0, [x8, x9, lsl #2]: cup name label of cup x9: an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x439168	0x839824	52810720	mov w0, #0x839: main menu's big buttons' set-up, the Online Play button's label (2105): the host keeps it for the shared text tail
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x43949c	0x83c824	52810780	mov w0, #0x83c: main menu's big buttons' set-up, the Wireless Play button's label (2108): the host keeps it for the shared text tail
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x43951c	0x924	aa0003e1	mov x1, x0: main menu's big buttons' text tail after the text of the label: Online Play and Wireless Play get Peanuts' names (Peanuts Online, Peanuts Local)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x43bb30	0x2923	d503201f	add x8, x8, #0xead: cup select's button keeps its pane N_CupIcon_00 (icon and cursor), which it always shows: N_Btn_00, the icon alone
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x43bba8	0x3923	d503201f	mov w1, #1: cup select's button shows that pane: not for a button without a cup (the empty places of the last page)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x446124	0x2509223	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x446148	0x2908123	d503201f	add x8, x8, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x45b650	0x2509223	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x45b674	0x2908123	d503201f	add x8, x8, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x471638	0x2509223	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x471770	0x2509323	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (arena); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x471790	0x2908123	d503201f	add x8, x8, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x479e38	0xa24	0b090529	add w9, w9, w9, lsl #1: cup select's trophy picture of cup w9: the pictures are the 24 cups', an extra cup's is one of theirs
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x489718	0x2501123	d503201f	add x1, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4897a8	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x489840	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4898d0	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x48a6a0	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x48a728	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x48ba70	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x48bd34	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x48cfd8	0x2509223	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x48d094	0x2509323	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (arena); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x48d0b4	0x2908123	d503201f	add x8, x8, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x48e748	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x494bd8	0x1923	b9003bf8	str w24, [sp, #0x38]: cup select fills its first page: the host's page is the first
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4950dc	0x2501123	d503201f	add x1, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x49516c	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x495204	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x495294	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x49532c	0x2501123	d503201f	add x1, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4953bc	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x495454	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4954e4	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4955fc	0x923	b9003bf9	str w25, [sp, #0x38]: second page's button cup w25: an extra cup when it shows them
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x496868	0x823	39168e68	strb w8, [x19, #0x5a3]: cup select turns its page from the first: the host picks the page by the shoulder button (w20), the pass's or one of the extra cups'
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4968d8	0x1823	39168e7f	strb wzr, [x19, #0x5a3]: cup select turns its page from the second (the pass's or the extra cups'): the host picks the next
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x496b8c	0x2823	d503201f	mov w1, #5: cup select's state for that turn: 5 turns back to the first page, 3 (the one that turns to the second) to another page of its
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x496b98	0x4823	d503201f	ldr x8, [x19, #0x1b0]: cup select's update, its end: a cursor on a button without a cup goes to a cup of its page (the cursor setter for the blr); else a function that returns at once
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x496ba0	0x5823	d503201f	str w8, [x19, #0x5a8]: cup select's update, its end: the replaced ldr x8, ldr w8 and str w8 (the cursor's button is kept)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x497208	0x3823	aa1303e0	mov x0, x19: cup select looks for the chosen cup [sp+8], which the page it shows does not have: the page to fill (w8 12: the first)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4983ec	0x62c8123	d503201f	add x8, x22, x24, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4989bc	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x498fbc	0x6708123	d503201f	add x8, x24, x25, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a14b0	0x2509323	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (arena); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a1578	0x2509223	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a3a60	0x2509223	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a3a80	0x2908123	d503201f	add x8, x8, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b28	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b44	0x5a92aa23	d503201f	record address from mul x10, x9, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b60	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b7c	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a3b98	0x42928a23	d503201f	madd x8, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a43c0	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a43dc	0x5a92aa23	d503201f	record address from mul x10, x9, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a43f8	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a4414	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a4430	0x42928a23	d503201f	madd x8, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a44fc	0x42928a23	d503201f	madd x8, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a55c0	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a55e0	0x5a92aa23	d503201f	record address from mul x10, x9, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a55fc	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a5618	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a5634	0x42928a23	d503201f	madd x8, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a6630	0x249aea23	d503201f	madd x14, x13, x18, x4: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a6650	0x8c9ada23	d503201f	madd x13, x13, x18, x17: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a667c	0x53d6aa23	d503201f	madd x10, x11, x15, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a6680	0x7418ba23	d503201f	madd x11, x12, x16, x14: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a66c8	0x4a908a23	d503201f	madd x8, x8, x10, x9: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a6770	0x42708a23	d503201f	madd x8, x24, x9, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a69e4	0xb8d6ba23	d503201f	madd x11, x11, x3, x23: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a69e8	0x691cda23	d503201f	madd x13, x14, x4, x13: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a69ec	0x815eea23	d503201f	madd x14, x15, x5, x16: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a69f8	0x91a2fa23	d503201f	madd x15, x17, x6, x18: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a6a04	0x38830a23	d503201f	madd x16, x1, x2, x7: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a6a4c	0x5316aa23	d503201f	madd x10, x11, x12, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a6ab8	0x4a908a23	d503201f	madd x8, x8, x10, x9: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a70ec	0x5316ca23	d503201f	madd x12, x11, x12, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7100	0x5316ca23	d503201f	mul x12, x11, x12 with the base of the next load: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7114	0x5316ca23	d503201f	madd x12, x11, x12, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7128	0x5316ca23	d503201f	madd x12, x11, x12, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a713c	0x5316aa23	d503201f	madd x10, x11, x12, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7298	0x641ada23	d503201f	madd x13, x13, x16, x12: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a72a4	0x745eea23	d503201f	madd x14, x15, x17, x14: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a72ac	0x3d8ca23	d503201f	madd x12, x12, x15, x0: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7318	0x4b108a23	d503201f	madd x8, x8, x12, x9: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a737c	0xa2268a23	d503201f	madd x8, x19, x8, x20: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7454	0x42937a23	d503201f	madd x23, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7578	0x62d4aa23	d503201f	madd x10, x10, x11, x12: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a75c4	0x62d4aa23	d503201f	madd x10, x10, x11, x12: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7608	0x62d4aa23	d503201f	madd x10, x10, x11, x12: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7654	0x62d4aa23	d503201f	madd x10, x10, x11, x12: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7698	0x6b16ba23	d503201f	madd x11, x11, x12, x13: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a76e4	0x6b16ba23	d503201f	madd x11, x11, x12, x13: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7728	0x7358ca23	d503201f	madd x12, x12, x13, x14: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7774	0x7358ca23	d503201f	madd x12, x12, x13, x14: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a77b8	0x7b9ada23	d503201f	madd x13, x13, x14, x15: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7800	0x7b9ada23	d503201f	madd x13, x13, x14, x15: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7854	0x62d4aa23	d503201f	madd x10, x10, x11, x12: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a78a4	0x62d4aa23	d503201f	madd x10, x10, x11, x12: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a78ec	0x52508a23	d503201f	madd x8, x8, x9, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a7934	0x52508a23	d503201f	madd x8, x8, x9, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a86c0	0x4923	b909f788	str w8, [x28, #0x9f4]: ghost menu's chosen ghost (w8): the first place when the track has none at all (-1 read a button that is not there)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a88c4	0x4ad49a23	d503201f	madd x9, x10, x11, x9: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a0c	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a28	0x5a92aa23	d503201f	record address from mul x10, x9, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a44	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a60	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a9a7c	0x42928a23	d503201f	madd x8, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a9c68	0x42928a23	d503201f	madd x8, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a9d4c	0x42928a23	d503201f	madd x8, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a9e34	0x42d48a23	d503201f	madd x8, x10, x11, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4a9e64	0x42d28a23	d503201f	madd x8, x9, x11, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4aa7f8	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4d7c48	0x224	91276908	add x8, x8, #0x9da: main menu set-up after it registers its own layout (bl main+0x8bbf04): x20 is the layout's handle, which the host keeps for the port's line
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4d829c	0x324	d503201f	mov w0, #0x894: main menu set-up, its last button text block's label: the port's line's label on the second pass
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4d82b0	0x424	d503201f	add x1, x19, #0x3f0: main menu set-up after its last button text block: once more for the port's line (its pane in the menu's own layout), then the replaced add and on
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4d8bc8	0x1924	aa0003e1	mov x1, x0: main menu's Wireless Play button update (2108, or 2109 LAN Play) after the text of its label in w19: Wireless Play gets Peanuts Local
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4e5e2c	0x2509323	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (arena); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4e5eac	0x2509223	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4e5ecc	0x2908123	d503201f	add x8, x8, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4fb618	0x2508123	d503201f	add x8, x8, x9, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4fc944	0x62a8223	d503201f	add x8, x21, x24, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x4fd668	0x62a8323	d503201f	add x8, x21, x24, lsl #3: track → cup map entry (arena); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x50196c	0x2509323	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (arena); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x5019fc	0x2509223	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x501a1c	0x2908123	d503201f	add x8, x8, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x502270	0x2508223	d503201f	add x8, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x50cca0	0xf23	d503201f	mov x1, sp: race HUD icon preload's last call made a loop: each pass's file (the game's last, then the extra cups' icons) and its arguments, Z when none is left
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x50d2f4	0x2518223	d503201f	add x24, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x50d32c	0x59fc23	d503201f	ldr x2, [x8, x9, lsl #3]: in-race cup icon name for cup [sp+0x2c]: an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x50dd20	0x2509223	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x50dd48	0x2908123	d503201f	add x8, x8, x10, lsl #7: cup entry address; an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x50ddf8	0x2509323	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (arena); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x50e5fc	0x2509223	d503201f	add x9, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x50e64c	0x759dc23	d503201f	ldr x2, [x8, x9, lsl #3]: Mario Kart TV's cup icon name for cup [x29-0x54]: an extra cup's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x5129c8	0x24	d503201f	ldr x8, [x19, #0x70]: lap and coin part's set-up after its lookup of T_Molec_00: further passes look T_SOM_00 (CTGP's speedometer) and the song's two lines up, then the game's value and its ldr x8 / str x0
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x512f8c	0x124	a9477bfd	ldp x29, x30, [sp, #0x70]: lap and coin part's update (every frame), its epilogue: a song line's or the speedometer's pane and text for the text setter it returns through (none: no pane, or what is shown is right)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x533434	0x1a80c524	6b0b015f	cmp w10, w11: the map's part: its place and size row (UI parameters, by track ID and view): an extra track reads the usual row (without one it was big, in the middle)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x5340c4	0x2508223	d503201f	add x8, x8, x9, lsl #3: track → cup map entry (race); an extra track's is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x5473a8	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x5473c4	0x5a92aa23	d503201f	record address from mul x10, x9, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x5473e0	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x5473fc	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x547418	0x42928a23	d503201f	madd x8, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x5474b0	0x43128a23	d503201f	madd x8, x9, x12, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x54cb08	0x1a824524	6b0b015f	cmp w10, w11: the race HUD's map: its place and size row (UI parameters, by track ID and view): an extra track reads the usual row (without one it was big, in the middle)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x552e04	0x42928a23	d503201f	madd x8, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x552ef4	0x2508a23	d503201f	madd x8, x8, x9, x0: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x553018	0x3ab24	d503201f	ldr x26, [x0, #0x188]: the save's block of the trophy a Grand Prix won: an extra cup's is the host's, not the game's save
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x7ddc70	0xa808524	6b0b015f	cmp w10, w11: the tire surface colours' slice read (Common/Mush/Course.bin's PTSC, 123 tracks of 176 entries of 0x24 bytes, by track ID, main+0x7ddbe8): an extra track reads its sound bank track's slice (the game's default for an ID past the table is one entry, which main+0x7ddcbc reads as a slice, up to 6 KB past it)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83dc44	0x5692aa23	d503201f	madd x10, x9, x26, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83dc58	0x5e92aa23	d503201f	record address from mul x10, x9, x26: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83dc6c	0x5692aa23	d503201f	madd x10, x9, x26, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83dc80	0x5692aa23	d503201f	madd x10, x9, x26, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83dc94	0x46928a23	d503201f	madd x8, x9, x26, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83dd54	0x46928a23	d503201f	madd x8, x9, x26, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83dde8	0x46928a23	d503201f	madd x8, x9, x26, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83de9c	0x5692aa23	d503201f	madd x10, x9, x26, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83deb0	0x5e92aa23	d503201f	record address from mul x10, x9, x26: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83dec4	0x5692aa23	d503201f	madd x10, x9, x26, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83ded8	0x5692aa23	d503201f	madd x10, x9, x26, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83deec	0x46928a23	d503201f	madd x8, x9, x26, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83dfac	0x46928a23	d503201f	madd x8, x9, x26, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x83e044	0x46928a23	d503201f	madd x8, x9, x26, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8636ac	0x523	d503201f	mov w9, #3: pass check of cup [x1] for cups beyond 23: an extra cup is available
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8670e4	0x8b24	d503201f	ldr x8, [x0, #0x188]: the save's block of the trophy the cup select shows: an extra cup's is the host's, not the game's save
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8671c8	0x8b24	d503201f	ldr x8, [x0, #0x188]: the save's block of the trophy the cup select shows: an extra cup's is the host's, not the game's save
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x870150	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x87016c	0x5a92aa23	d503201f	record address from mul x10, x9, x10: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x870188	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8701a4	0x5a92aa23	d503201f	madd x10, x9, x10, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8701c0	0x42928a23	d503201f	madd x8, x9, x10, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x87031c	0x43128a23	d503201f	madd x8, x9, x12, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8a17e8	0x42548a23	d503201f	madd x8, x10, x9, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8a5024	0x42548a23	d503201f	madd x8, x10, x9, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8a5444	0x5b14ba23	d503201f	madd x11, x10, x12, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8a546c	0x5b14ba23	d503201f	madd x11, x10, x12, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8a5494	0x5b14ba23	d503201f	madd x11, x10, x12, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8a54bc	0x5b14ba23	d503201f	madd x11, x10, x12, x11: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8a54e4	0x42548a23	d503201f	madd x8, x10, x9, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8a5574	0x42548a23	d503201f	madd x8, x10, x9, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8ddaec	0x5923	52a00028	mov w8, #0x10000: a user's record tables (x19) emptied before they are filled from the ghost list: the extra tracks' records too
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8ddf80	0x6923	9101735a	add x26, x26, #0x5c: the loop that fills the records from the ghost list goes on over the extra tracks' entries (the game's own ends at 96)
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8deb80	0x4a917a23	d503201f	smaddl x23, w8, w10, x9: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8defd8	0x452a0a23	d503201f	smaddl x0, w21, w20, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+obs	158c0c7399aabd7bf83795c2ef3484c7	0x8defec	0x452a8a23	d503201f	smaddl x8, w21, w20, x8: track record address (position x pos, stride, base); an extra track's entry is the host's
+binding	what=extra cups: cup table, track maps, names, pictures, pass check, cup select page 2, track records	now=build	goal=game	purpose=runtime	why=the game's own cup and track tables, read in many functions of this build; function fingerprints of those readers would carry the rows to 4.0.0

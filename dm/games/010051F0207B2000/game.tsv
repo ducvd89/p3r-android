@@ -1,0 +1,44 @@
+# PEANUTS: Tomodachi Life: Living the Dream 1.0.4, SDK 20, NVN.
+
+# ---- Identity ----
+title_id	010051F0207B2000
+program_id	010051F0207B2000
+
+# ---- App ----
+name	Tomodachi Life: Living the Dream
+ipa	010051f0207b2000.ipa
+app_category	public.app-category.games
+# PEANUTS: the game's own 30 fps timing only (GitHub issue #182). The game steps its logic once a frame, so the display-paced caps (fps_limit_present with
+# fps_limit_max 120, opt-in before) ran it at double speed at 60; they are no longer offered. A cap above 30 needs a reviewed frame-step plan first
+
+# ---- Versions ----
+build	v262144	1.0.4	main=b39fef373fb12154385d012aab3bc99e	sdk=651781821e2c2e0b2bdfe905e8676f56
+package	v262144
+shader_versions	v262144
+
+# ---- Files ----
+# every module main imports from
+modules	main sdk
+romfs_marker	Font/Font_CNzh.Nin_NX_NVN.bfarc.zs
+zip_store	.bwav:.vtdb2:.zs:.metallib
+
+# ---- Memory ----
+# The SDK sizes its heap from the reported pool and used memory.
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+mem_used	0x6200000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
+sys_resource	0x0
+
+# ---- Shader split ----
+shader_groups	/Tex/=tex /Icon/=icon /Pack/=pack /Model/=model /Sound/=sound /Parameter/=parameter /Effect/=effect /Layout/=layout /Data/=data /Phive/=phive /MiiNewsParam/=miinewsparam /AnimationEvent/=animationevent /RSDB/=rsdb /FocusLeading/=focusleading /UI/=ui /MapFile/=mapfile /AS/=as /VoiceText/=voicetext /Mii/=mii /MiiTouchCameraParam/=miitouchcamerapa /SoundLeakOutParam/=soundleakoutpara /Mals/=mals /WalkingGrid/=walkinggrid /Editor/=editor
+shader_note	Tomodachi Life: Living the Dream shaders (provisional profile)
+# PEANUTS begin: picture shapes, untested candidates (aspect_plan, dm/host/aspect_plan.h): Game settings > Display > Fill
+# NOT SEEN ON A DEVICE. Every place the 1.0.4 pack's main has the packed 1920x1080 sizes in code and the 16/9 float words (a scan of the code on 2026-11-21, no community patch behind them):
+# the 3D view may follow the screen, the 2D layer may not, or the game may draw wrongly or not start with Fill. Fit is unchanged. Take out the
+# rows that prove wrong, and list the game in peanuts/aspect-tested.tsv once a device has shown the rest right (the note says what was seen).
+aspect_plan	b39fef373fb12154385d012aab3bc99e	width_movz	m0x8df6b0	08f080d2
+aspect_plan	b39fef373fb12154385d012aab3bc99e	ratio_f32	m0x298a594	398ee33f
+# PEANUTS end

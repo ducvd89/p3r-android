@@ -1,0 +1,58 @@
+# Outer Wilds (Mobius Digital, Unity 2019.4.40f1 IL2CPP, FMOD, SDK 14.3.0, NVN); see README.md
+
+# ---- Identity ----
+title_id	01003DC0144B6000
+program_id	01003DC0144B6000
+
+# ---- App ----
+name	Outer Wilds
+ipa	OuterWilds.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v65536	1.1.14	main=30daeef64b06974ca04d63e78e587766	subsdk0=c781dd63daf0ddcdb9975da50a198f93	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
+package	v65536
+shader_versions	v65536
+
+# ---- Files ----
+modules	main subsdk0 sdk
+romfs_marker	Data/sharedassets1.resource
+zip_store	.assets:.bundle:.dat:.mp4:.png:.resource:.ress
+
+# ---- Memory ----
+# the NPDM declares 16 MB of system resource (virtual address memory) and main sets a heap: a 5 GB block with a large alias region; the heap check sizes the heap region from the heap the game asks for
+mem_reserve	0x140000000
+mem_alias	0x118000000
+# the NPDM's 39-bit address space: the Switch's own 64 GB alias region (StandardAllocator takes the 3.2 GB pool as one region and Unity's own regions
+# come after it; in the 4.38 GB region they reached +3.76 GB and the menu drew black; README.md, Memory)
+address_space	39
+# the NPDM declares 16 MB of system resource
+sys_resource	0x1000000
+
+# ---- Shader split ----
+shader_groups	/Data/=data
+shader_note	Outer Wilds shaders (Unity assets and main)
+
+# ---- Frame rate ----
+# The game runs at 30 on the Switch: its one quality level ("Switch") has vSyncCount 2, and it sets Time.fixedDeltaTime to 1/30 at run time (the TimeManager in
+# globalgamemanagers has 1/60), so physics, the player and the camera step 30 times a second. Read live with DM_CTL memdump (2026-12-06): targetFrameRate -1,
+# vSyncCount 2, fixedDeltaTime 0.0333. The fps_lock rows keep both at the cap: Unity's managers are a table at main+0x4c83608 (GetManagerFromContext, main+0x5c6fb0),
+# QualitySettings index 11 (levels at +0x30, 0xa8 bytes each, vSyncCount at +0x68; set_vSyncCount main+0xe48d70), TimeManager index 7 (SetFixedDeltaTime
+# main+0x643ce4 writes the step at +0x48 and +0x50 and its rate at +0x58). Display pacing presents each frame at the cap. Caps offered 30 (the default), 40, 60
+present_interval	display
+fps_limit	30
+fps_modes	30,40,60
+fps_lock	30daeef64b06974ca04d63e78e587766	vsyncs_i32	0x4c83660/0x30/0x68	1	0	Unity vSyncCount (quality level 0)
+fps_lock	30daeef64b06974ca04d63e78e587766	secs_f32	0x4c83640/0x48	1	0	Unity fixedDeltaTime
+fps_lock	30daeef64b06974ca04d63e78e587766	secs_f32	0x4c83640/0x50	1	0	Unity fixedDeltaTime (second copy)
+fps_lock	30daeef64b06974ca04d63e78e587766	fps_f32	0x4c83640/0x58	1	0	Unity fixed rate
+
+# ---- Depth ----
+# The game calls nvnDeviceSetDepthMode with near = 0 (log: [nvn] depth mode near=0)
+depth_mode	zero
+
+# ---- Recommended settings ----
+# The colour grading LUT (1024x32 RGBA16F, Unity Post Processing v1's Lut Generator) is drawn once at scene load. With background pipelines its draw was
+# skipped while its pipeline was made, the LUT stayed all zeros (DM_VK_IMG_DUMP) and every graded colour came out black for the session (Qualcomm's
+# driver, a cold pipeline cache); with DM_VK_PSO_ASYNC=0 the title drew right. README.md, Rendering
+recommend	any	pso_async=off

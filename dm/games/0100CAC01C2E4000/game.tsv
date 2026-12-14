@@ -1,0 +1,22 @@
+# PEANUTS: Mighty Morphin Power Rangers: Rita's Rewind, update 1.0.7.
+# PEANUTS: The memory layout is provisional. The NPDM declares zero system resource.
+title_id	0100CAC01C2E4000
+program_id	0100CAC01C2E4000
+name	Mighty Morphin Power Rangers: Rita's Rewind
+ipa	0100cac01c2e4000.ipa
+app_category	public.app-category.games
+build	v458752	1.0.7	main=853cdb15aeb823f102f8a456570597aa	subsdk1=d0c48eef6dc2f1e7ac8b8dd5b5b03a60	subsdk2=46f74e1a8d0dace12740c1f58025a9ac	sdk=1ea0b9fe6cd6867b18e374a5d53d7950
+package	v458752
+shader_versions	v458752
+modules	main subsdk1 subsdk2 sdk
+romfs_marker	assets/sprites/megazord.sprite
+zip_store	.ogg:.pie:.png:.sprite:.waves:.webm
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# PEANUTS: The Thor log accounts for 82 MiB of loaded modules.
+mem_used	0x5200000
+sys_resource	0x0
+shader_groups	/assets/=assets /glslc_capture/=runtime
+shader_note	Rita’s Rewind NVN shaders compiled by GLSLC at runtime

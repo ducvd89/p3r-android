@@ -1,0 +1,3 @@
+# PC builder facts for this game (peanuts/scripts/peanuts_build.py). Not part of the game's kit. decode: oodle (its shaders have Oodle streams the
+# unoodle worker decodes), unreal (Unreal archives without Oodle), refuse (the PC builder has no checked decoder; the reason follows)
+decode	oodle	Hogwarts Legacy 1.0.5 (Unreal pak, Oodle Kraken): a PC build's split had all 65,047 of the profile's keys, its tables the profile's byte for byte (2026-11-22)

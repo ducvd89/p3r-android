@@ -1,0 +1,19 @@
+format	1
+# Origami King 1.0.1: use the host step at the base-clock store, as in The Thousand-Year Door.
+# x16 and x17 are dead at the store. Until the host decides a step, keep the original value.
+step_site	e74395f066fd8ccb51ec17b39b3da2c8	0x43eb04	604600bd
+step_label	e74395f066fd8ccb51ec17b39b3da2c8	at_43eb04
+step_adrp	e74395f066fd8ccb51ec17b39b3da2c8	x16	state	the frame step state page
+step_word	e74395f066fd8ccb51ec17b39b3da2c8	b9400211	ldr w17,[x16]          target fps (float bits; 0 = off)
+step_word	e74395f066fd8ccb51ec17b39b3da2c8	34000111	cbz w17,orig (+8)
+step_word	e74395f066fd8ccb51ec17b39b3da2c8	b9402211	ldr w17,[x16,#0x20]    step in vsyncs
+step_word	e74395f066fd8ccb51ec17b39b3da2c8	340000d1	cbz w17,orig (+6)      not decided yet
+step_word	e74395f066fd8ccb51ec17b39b3da2c8	1e230220	ucvtf s0,w17           the base clock's step
+step_word	e74395f066fd8ccb51ec17b39b3da2c8	f9401a10	ldr x16,[x16,#0x30]
+step_word	e74395f066fd8ccb51ec17b39b3da2c8	8b110210	add x16,x16,x17
+step_adrp	e74395f066fd8ccb51ec17b39b3da2c8	x17	state	the frame step state page
+step_word	e74395f066fd8ccb51ec17b39b3da2c8	f9001a30	str x16,[x17,#0x30]    vsyncs stepped
+step_word	e74395f066fd8ccb51ec17b39b3da2c8	bd004660	orig: str s0,[x19,#0x44]; back
+step_b	e74395f066fd8ccb51ec17b39b3da2c8	0x43eb08	back
+step_put	e74395f066fd8ccb51ec17b39b3da2c8	0x43eb04	b:at_43eb04	frame step: the base clock steps by the host's vsyncs (state page target fps; 0 = the game's measured step)
+binding	what=the base clock uses the host frame step	now=build	goal=game	purpose=frame rate	why=the native clock clamps the step to at least two vsyncs	blocked=frame-step stubs have no function-matched form yet

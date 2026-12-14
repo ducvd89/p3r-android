@@ -1,0 +1,68 @@
+# Mario & Luigi: Brothership: Acquire's game on Unreal Engine 4.27 (project Vermillion; IoStore, MallocBinned3), SDK 12.3.2, NVN, Wwise, Bink movies through a material; the base game, 1.0.0 (v0).
+# The same sdk and movie builds as OCTOPATH TRAVELER II and TRIANGLE STRATEGY.
+# Started from the NSP script's provisional profile (dm/games/profile_guess.py) and brought up on the Mac (docs/agents)
+# Format: see dm/games/README.md
+
+# ---- Identity ----
+title_id	01006D0017F7A000
+program_id	01006D0017F7A000
+
+# ---- App ----
+# Game name: only a label for profile listings and the Mac window title; the iOS app name is the game name in the base NSP, and the bundle ID comes from the base game title ID (build_ipa.sh / NSP script)
+name	Mario & Luigi: Brothership
+ipa	MarioLuigiBrothership.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+# PEANUTS: Android targets update 1.0.1. The shader tables were generated from that build.
+build	v65536	1.0.1	main=bf0607ac795b593a3f685934c249147c	subsdk0=dade22cfe6f24efe62d76409522c850b	sdk=5bcf525f24eb28658a8d67ac27800d9b
+android_builds	v65536
+package	v65536
+shader_versions	v65536
+
+# ---- Files ----
+# load order as on Horizon: main, subsdk*, sdk (subsdk0 = NintendoSDK_movie)
+modules	main subsdk0 sdk
+romfs_marker	Vermillion/Content/Paks/Vermillion-Switch.ucas
+zip_store	.bk2:.pak:.ucas:.utoc
+
+# ---- Graphics ----
+# The game sets near-zero NVN depth (nvnDeviceSetDepthMode); offline pipeline bases use main0_z.
+depth_mode	zero
+# With frame generation (30 fps x2 on a 60 Hz panel), generated frames and the game frame after them on the panel's refresh grid (fg_grid, PR #961; README.md, Frame rate)
+fg_grid	on
+# With frame generation the compositor turns the picture to the panel (fg_compositor_rotate, PR #961; README.md, Frame rate): drawn pre-rotated, a black bar flashed
+# along the picture's left edge on an AYN Thor
+fg_compositor_rotate	on
+
+# ---- Frame rate ----
+# Unreal Engine: where no reviewed rows apply, the shared Unreal rule writes t.MaxFPS and rhi.SyncInterval for this target; DM_FPS_TARGET=30 keeps the Switch rate.
+fps_target	60
+# Reviewed FPSLocker Warehouse memory writes for this exact main. Use the Unreal limiter with display pacing.
+# FPSLocker Warehouse, 01006D0017F7A000/BF0607AC795B593A.yaml, update 1.0.1 only.
+present_interval	display
+fps_limit	60
+fps_modes	20,30,40,45,60
+fpslocker	bf0607ac795b593a3f685934c249147c	zero_i32	0x651f708	2	0
+fpslocker	bf0607ac795b593a3f685934c249147c	target_f32	0x6d1a498	2	0
+
+# ---- Memory ----
+# Unreal Engine 4.27: as OCTOPATH TRAVELER II (0100A3501946E000/game.tsv), nninitStartup needs virtual address memory and reserves a 62 GB region for the engine. The rewriter's engine-wide rules cut the
+# FMallocBinned3 constructor call (the host runs Unreal's heap on a malloc zone outside the guest block; dm/tools/ue_malloc.py, hle_uemalloc.c) and give the region what the alias region has room for,
+# 2.81 GB (dm/tools/ue_region.py, hle_svc.c); the SDK's node area is cut to 62 MB (dm/tools/sdk_patches.py, the SDK-wide rules on this sdk build). Alias region = node area + the region + 256 MB for
+# regions made later; 256 MB stacks, 384 MB heap region
+mem_reserve	0xF0000000
+mem_alias	0xC8000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 80 MB of system resource
+sys_resource	0x5000000
+
+# ---- Shader split ----
+# Each material's shaders inline in its cooked package, the packages in the IoStore container (Vermillion-Switch.utoc), the global shaders in the pak: shader_split.py ue_legacy_jobs
+shader_groups	GlobalShaderCache=global #Engine/=engine #Vermillion/=game
+shader_note	Mario & Luigi: Brothership shaders
+
+# ---- Graphics ----
+# PEANUTS: Qualcomm's own driver crashes or draws this game wrong (README.md); the launcher suggests Turnip there
+recommend	driver.id=8	driver=18

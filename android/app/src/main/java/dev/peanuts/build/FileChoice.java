@@ -1,0 +1,71 @@
+package dev.peanuts.build;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.TreeSet;
+
+/**
+ * What a build takes in from the game's files (GitHub issue #867): which update, and which add-on contents (DLC) stay out, whatever else the files hold. One
+ * file can hold the game, its update and its DLC, so a file left out is not enough: the importer takes it from here (nximport.h NxTake). No Android class:
+ * FileChoiceJvmTest drives it.
+ */
+public final class FileChoice {
+    /** Every update the files hold (its version is not known: no keys yet, a file the probe could not read), and none. Else only the update of that version */
+    public static final long ANY = -1, NONE = 0;
+    /** Everything the files hold */
+    public static final FileChoice ALL = new FileChoice(ANY, Collections.<String>emptyList());
+
+    public final long update;
+    /** The title IDs of the DLC left out, in capitals, sorted */
+    public final List<String> without;
+
+    public FileChoice(long update, Collection<String> without) {
+        this.update = update < 0 ? ANY : update;
+        TreeSet<String> w = new TreeSet<>();
+        for (String id : without) if (id != null && !id.isEmpty()) w.add(id.toUpperCase(Locale.ROOT));
+        this.without = Collections.unmodifiableList(new ArrayList<>(w));
+    }
+
+    public boolean all() { return update == ANY && without.isEmpty(); }
+    /** Whether the update of this version goes in */
+    public boolean update(long version) { return update == ANY || update != NONE && version == update; }
+    /** Whether this DLC goes in */
+    public boolean dlc(String titleId) { return titleId == null || !without.contains(titleId.toUpperCase(Locale.ROOT)); }
+
+    /** "all", or "<update>:<title ID>,<title ID>": the queue's file */
+    @Override public String toString() { return all() ? "all" : update + ":" + String.join(",", without); }
+
+    /** What {@link #toString} wrote; null or anything else: ALL */
+    public static FileChoice parse(String s) {
+        int at = s == null ? -1 : s.indexOf(':');
+        if (at < 0) return ALL;
+        try { return new FileChoice(Long.parseLong(s.substring(0, at)), java.util.Arrays.asList(s.substring(at + 1).split(","))); } catch (NumberFormatException e) { return ALL; }
+    }
+
+    /**
+     * Whether a build that takes everything in these files (direct NSP/XCI, NspDirect: the newest update, every DLC) gives what this choice takes: nothing
+     * picked, or the newest update (none when the files hold none) with no DLC of the files left out. The files not read (empty): false, so the build imports a
+     * .nup that honours the choice
+     */
+    public boolean asAll(Collection<Reimport.Part> files) { return all() || !files.isEmpty() && holds(files, files); }
+
+    /**
+     * Whether the .nup that is there holds what a build of these files takes in: the same update (the newest inside, which the game starts with), no DLC that is
+     * left out, and every DLC the files give. nup: its packages; files: the titles the files hold. The files not read (empty): true, as before there was a choice
+     */
+    public boolean holds(Collection<Reimport.Part> nup, Collection<Reimport.Part> files) {
+        if (files.isEmpty() || nup.isEmpty()) return true;
+        long in = NONE, want = NONE;
+        TreeSet<String> dlc = new TreeSet<>();
+        for (Reimport.Part p : nup) if (p.kind == Reimport.UPDATE) in = Math.max(in, p.version); else if (p.kind == Reimport.DLC) dlc.add(p.titleId);
+        for (Reimport.Part p : files) if (p.kind == Reimport.UPDATE && update(p.version)) want = Math.max(want, p.version);
+        for (String id : dlc) if (!dlc(id)) return false;
+        for (Reimport.Part p : files) if (p.kind == Reimport.DLC && !p.titleId.isEmpty() && dlc(p.titleId) && !dlc.contains(p.titleId)) return false;
+        // nothing picked (ANY): a .nup with a newer update than the files give stays (its file moved or deleted since), never a downgrade the
+        // player did not choose; only a newer update in the files imports again. A picked version or No update must match
+        return update == ANY ? want <= in : in == want;
+    }
+}

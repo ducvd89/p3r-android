@@ -1,0 +1,8 @@
+# Android: start from a setup-complete save with empty slots, create BAN, and roll up items in the tutorial.
+# Frame steps halved by peanuts/scripts/smoke_halve.py: written on a phone against the doubled frame count before GitHub issue #2462 was fixed.
+android_save	tutorial-start
+android_keys	f627:Plus~.27,f864:Plus~2.0,f1179:A~.22,f1888:A~.22,f2156:Left~.2,f2171:A~.22,f2238:Plus~2.5,f2544:A~.22,f2611:Plus~2.5,f2716:A~.22,f2954:Plus~2.5,f3244:A~.22,f3466:Plus~2.5,f3773:Right~.2,f3786:A~.22,f3811:A~.2,f4068:LUp~1.7,f4132:LDown~1,f4174:LLeft~1,f4216:LRight~1,f4450:LDown~2.1,f4771:L-.8/.75~2.2,f4857:L.8/.75~2.2,f5144:LLeft~2.1,f5226:LRight~2.1,f5549:RDown~2.2,f5636:RUp~2.2,f5957:RLeft~1,f6008:RRight~1,f6059:A~.2,f6306:A~.16,f6319:A~.16,f6333:A~.16,f6347:A~.16,f6361:A~.16,f6375:A~.16,f6388:A~.16,f6624:Plus~.24,f6869:LLeft~1.2,f6911:LUp~3.4,f7298:LUp~3.5,f7409:L.55/.84~1.6,f7463:LUp~2
+android_secs	295
+android_reach	7500@285
+android_window	250	30
+android_shots	275

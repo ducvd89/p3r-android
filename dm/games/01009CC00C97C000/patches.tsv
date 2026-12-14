@@ -1,0 +1,11 @@
+format	1
+# 1.0.6 (v393216) main: KTGL's render thread (main+0x2bebd0, priority 34, core 1) loops on two nn::os events, A (main+0xd43480, auto-clear: draw a frame) and B (main+0xd434b0,
+# manual-clear: the frame is done), with its state at main+0xd434f4: wait A, state 1, draw, state 2, SignalEvent(B), state 3, wait A again. The main thread waits B (main+0x2becf0),
+# clears it, and about 0.7 ms later asks for the next frame: it sets the request flag (main+0xd434e0, main+0x2bec40), and the request (main+0x2bec70) clears the flag and signals A
+# only while the state is 3, else it returns with the flag still set. Between SignalEvent(B) and state 3 the woken main thread could reach that check first: on the Switch the render
+# thread runs on alone at the higher priority, on Android its host thread can be descheduled there for longer. The request is then dropped, main waits B and the render thread waits A
+# for good: the picture stops, the sound plays on (GitHub issue #1547; both DM_STALL_DUMP dumps show the flag 1, the state 3 and both events clear). The state is now 3 before
+# SignalEvent(B), so the woken main thread always reads 3; the store of 3 after it stays and writes the same value. The other readers of the state are unaffected: the waits for a frame
+# in flight (main+0xfa3d4, main+0x10cb5c, main+0x2de070) take states 1 and 2, and the drawing has ended before the store; the shutdown (main+0x2bed50) waits for 4
+cut	71102550c57d57db950d16f3eb5af72e	0x2bec14	b60600b9	b70600b9	render thread: str w22,[x21,#4] → str w23,[x21,#4] (state 3, not 2, before SignalEvent(B): a frame request never finds state 2)
+binding	what=render thread state set before its done event	now=build	goal=game	purpose=race	why=the game's own race: its render thread stores the state its frame request checks after the done event, not before

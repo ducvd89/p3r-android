@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Peanuts: a glass note comes down from the top edge and settles a little past its place (Toasts) -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:shareInterpolator="false">
+    <translate android:fromYDelta="-140%" android:toYDelta="0" android:duration="460" android:interpolator="@android:anim/overshoot_interpolator" />
+    <alpha android:fromAlpha="0" android:toAlpha="1" android:duration="200" android:interpolator="@android:anim/decelerate_interpolator" />
+</set>

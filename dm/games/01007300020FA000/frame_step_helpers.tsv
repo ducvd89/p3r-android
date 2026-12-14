@@ -1,0 +1,557 @@
+# ASTRAL CHAIN (01007300020FA000) 1.0.1 main 4b159f0f7a360669738390ee8657b4f0: the timer and camera helpers of the frame step (patches.tsv step_reloc_block),
+# adapted from the MIT-licensed AstralChain-Dynamic-FPS v1.1.1:
+# https://github.com/yogesh1239/AstralChain-Dynamic-FPS/tree/79965b4df077f64b27b74456d0db88c6afac5bbe
+# Each row: the address in main where the mod placed the word (in upstream's padding and empty-function caves), the instruction word, its assembly. The
+# rewriter moves them into its patch area in this order (nso_asm.py relocate), so the caves stay the game's own: a branch or adr to a word of this file goes to
+# where that word is placed, one to any other address stays in main. The format: dm/games/README.md, patches.tsv (step_reloc_block)
+#
+# MIT License
+# Copyright (c) 2026 yogesh1239
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+#
+# <address>	<word>	<assembly and purpose>
+0x5763e4	1e2a5800	fmin s0,s0,s10: entry1 (eye): a = min(w*rate, 1)
+0x5763e8	140ee8d5	b 0x93073C [relocated]
+0x5763ec	1e2a5820	fmin s0,s1,s10: entry2 (look-at): a = min(w*rate, 1)
+0x5763f0	140ee8d3	b 0x93073C [relocated]
+0x5763f4	a9bf7bfd	stp x29,x30,[sp,#-0x10]!: entry3 (up + scalar blend)
+0x5763f8	910003fd	mov x29,sp
+0x5763fc	1e204120	fmov s0,s9
+0x576400	940ee8cf	bl 0x93073C [relocated]
+0x576404	1e204109	fmov s9,s8: w for +0x100/+0x108 blend (0x3A2E04/0x3A2E0C)
+0x576408	bd421660	ldr s0,[x19,0x214]: re-test [cam+0x214] > 0
+0x57640c	1e202008	fcmp s0,#0.0
+0x576410	1e29cd48	fcsel s8,s10,s9,gt
+0x576414	a8c17bfd	ldp x29,x30,[sp],0x10
+0x576418	d65f03c0	ret
+0x93073c	1e204008	fmov s8,s0: common: s8 = 1-powf(1-a, clamp(step,0,4))
+0x930740	a9bd7bfd	stp x29,x30,[sp,#-0x30]!
+0x930744	910003fd	mov x29,sp
+0x930748	a90107e0	stp x0,x1,[sp,0x10]
+0x93074c	f90013e2	str x2,[sp,0x20]
+0x930750	90002450	adrp x16,0xdb8000: timer object via GOT 0xDB89A0 [relocated]
+0x930754	f944d210	ldr x16,[x16,0x9a0]
+0x930758	b4000230	cbz x16,0x93079c
+0x93075c	bd40d201	ldr s1,[x16,0xd0]: v2 step [timer+0xD0]
+0x930760	1e2e1002	fmov s2,#1.00000000
+0x930764	1e222020	fcmp s1,s2
+0x930768	540001a0	b.eq 0x93079c: step == 1.0: exact passthrough
+0x93076c	1e202008	fcmp s0,#0.0
+0x930770	5400016d	b.le 0x93079c: a <= 0 or NaN: passthrough
+0x930774	1e222000	fcmp s0,s2
+0x930778	5400012a	b.ge 0x93079c: a >= 1: passthrough
+0x93077c	2f00e403	movi d3,#0000000000000000
+0x930780	1e236821	fmaxnm s1,s1,s3
+0x930784	1e221003	fmov s3,#4.00000000
+0x930788	1e237821	fminnm s1,s1,s3
+0x93078c	1e203840	fsub s0,s2,s0
+0x930790	940373a0	bl 0xa0d610: powf PLT [relocated]
+0x930794	1e2e1002	fmov s2,#1.00000000
+0x930798	1e203848	fsub s8,s2,s0
+0x93079c	a94107e0	ldp x0,x1,[sp,0x10]
+0x9307a0	f94013e2	ldr x2,[sp,0x20]
+0x9307a4	a8c37bfd	ldp x29,x30,[sp],0x30
+0x9307a8	d65f03c0	ret
+0xa0e830	d0001d49	r2 cave 0x308a9c: adrp x9, #0xdb8000
+0xa0e834	f944d129	r2 cave 0x308a9c: ldr x9, [x9, #0x9a0]
+0xa0e838	b940d929	r2 cave 0x308a9c: ldr w9, [x9, #0xd8]
+0xa0e83c	340000c9	r2 cave 0x308a9c: cbz w9, #0xa0e854
+0xa0e840	7100051f	r2 cave 0x308a9c: cmp w8, #1
+0xa0e844	7a49a100	r2 cave 0x308a9c: ccmp w8, w9, #0, ge
+0xa0e848	1a89b109	r2 cave 0x308a9c: csel w9, w8, w9, lt
+0xa0e84c	6b090108	r2 cave 0x308a9c: subs w8, w8, w9
+0xa0e850	17e3e894	r2 cave 0x308a9c: b #0x308aa0
+0xa0e854	7100011f	r2 cave 0x308a9c: cmp w8, #0
+0xa0e858	7a40c908	r2 cave 0x308a9c: ccmp w8, #0, #8, gt
+0xa0e85c	17e3e891	r2 cave 0x308a9c: b #0x308aa0
+0xa0e860	d0001d4a	r2 cave 0xf8720: adrp x10, #0xdb8000
+0xa0e864	f944d14a	r2 cave 0xf8720: ldr x10, [x10, #0x9a0]
+0xa0e868	b940d94a	r2 cave 0xf8720: ldr w10, [x10, #0xd8]
+0xa0e86c	340000ca	r2 cave 0xf8720: cbz w10, #0xa0e884
+0xa0e870	7100051f	r2 cave 0xf8720: cmp w8, #1
+0xa0e874	7a4aa100	r2 cave 0xf8720: ccmp w8, w10, #0, ge
+0xa0e878	1a8ab10a	r2 cave 0xf8720: csel w10, w8, w10, lt
+0xa0e87c	6b0a0108	r2 cave 0xf8720: subs w8, w8, w10
+0xa0e880	17dba7a9	r2 cave 0xf8720: b #0xf8724
+0xa0e884	7100011f	r2 cave 0xf8720: cmp w8, #0
+0xa0e888	7a40c908	r2 cave 0xf8720: ccmp w8, #0, #8, gt
+0xa0e88c	17dba7a6	r2 cave 0xf8720: b #0xf8724
+0xa0e890	d0001d4a	r2 cave 0xe7f64: adrp x10, #0xdb8000
+0xa0e894	f944d14a	r2 cave 0xe7f64: ldr x10, [x10, #0x9a0]
+0xa0e898	b940d94a	r2 cave 0xe7f64: ldr w10, [x10, #0xd8]
+0xa0e89c	340000ca	r2 cave 0xe7f64: cbz w10, #0xa0e8b4
+0xa0e8a0	7100051f	r2 cave 0xe7f64: cmp w8, #1
+0xa0e8a4	7a4aa100	r2 cave 0xe7f64: ccmp w8, w10, #0, ge
+0xa0e8a8	1a8ab10a	r2 cave 0xe7f64: csel w10, w8, w10, lt
+0xa0e8ac	6b0a0108	r2 cave 0xe7f64: subs w8, w8, w10
+0xa0e8b0	17db65ae	r2 cave 0xe7f64: b #0xe7f68
+0xa0e8b4	7100011f	r2 cave 0xe7f64: cmp w8, #0
+0xa0e8b8	7a40c908	r2 cave 0xe7f64: ccmp w8, #0, #8, gt
+0xa0e8bc	17db65ab	r2 cave 0xe7f64: b #0xe7f68
+0xa0e8c0	d0001d49	r2 cave 0xf7ce8: adrp x9, #0xdb8000
+0xa0e8c4	f944d129	r2 cave 0xf7ce8: ldr x9, [x9, #0x9a0]
+0xa0e8c8	b940d929	r2 cave 0xf7ce8: ldr w9, [x9, #0xd8]
+0xa0e8cc	340000c9	r2 cave 0xf7ce8: cbz w9, #0xa0e8e4
+0xa0e8d0	7100051f	r2 cave 0xf7ce8: cmp w8, #1
+0xa0e8d4	7a49a100	r2 cave 0xf7ce8: ccmp w8, w9, #0, ge
+0xa0e8d8	1a89b109	r2 cave 0xf7ce8: csel w9, w8, w9, lt
+0xa0e8dc	6b090108	r2 cave 0xf7ce8: subs w8, w8, w9
+0xa0e8e0	17dba503	r2 cave 0xf7ce8: b #0xf7cec
+0xa0e8e4	7100011f	r2 cave 0xf7ce8: cmp w8, #0
+0xa0e8e8	7a40c908	r2 cave 0xf7ce8: ccmp w8, #0, #8, gt
+0xa0e8ec	17dba500	r2 cave 0xf7ce8: b #0xf7cec
+0xa0e8f0	d0001d4a	r2 cave 0xd5e28: adrp x10, #0xdb8000
+0xa0e8f4	f944d14a	r2 cave 0xd5e28: ldr x10, [x10, #0x9a0]
+0xa0e8f8	b940d94a	r2 cave 0xd5e28: ldr w10, [x10, #0xd8]
+0xa0e8fc	340000ca	r2 cave 0xd5e28: cbz w10, #0xa0e914
+0xa0e900	7100051f	r2 cave 0xd5e28: cmp w8, #1
+0xa0e904	7a4aa100	r2 cave 0xd5e28: ccmp w8, w10, #0, ge
+0xa0e908	1a8ab10a	r2 cave 0xd5e28: csel w10, w8, w10, lt
+0xa0e90c	6b0a0108	r2 cave 0xd5e28: subs w8, w8, w10
+0xa0e910	17db1d47	r2 cave 0xd5e28: b #0xd5e2c
+0xa0e914	7100011f	r2 cave 0xd5e28: cmp w8, #0
+0xa0e918	7a40c908	r2 cave 0xd5e28: ccmp w8, #0, #8, gt
+0xa0e91c	17db1d44	r2 cave 0xd5e28: b #0xd5e2c
+0xa0e920	d0001d4a	r2 cave 0x2828ac: adrp x10, #0xdb8000
+0xa0e924	f944d14a	r2 cave 0x2828ac: ldr x10, [x10, #0x9a0]
+0xa0e928	b940d94a	r2 cave 0x2828ac: ldr w10, [x10, #0xd8]
+0xa0e92c	340000ca	r2 cave 0x2828ac: cbz w10, #0xa0e944
+0xa0e930	7100051f	r2 cave 0x2828ac: cmp w8, #1
+0xa0e934	7a4aa100	r2 cave 0x2828ac: ccmp w8, w10, #0, ge
+0xa0e938	1a8ab10a	r2 cave 0x2828ac: csel w10, w8, w10, lt
+0xa0e93c	6b0a0108	r2 cave 0x2828ac: subs w8, w8, w10
+0xa0e940	17e1cfdc	r2 cave 0x2828ac: b #0x2828b0
+0xa0e944	7100011f	r2 cave 0x2828ac: cmp w8, #0
+0xa0e948	7a40c908	r2 cave 0x2828ac: ccmp w8, #0, #8, gt
+0xa0e94c	17e1cfd9	r2 cave 0x2828ac: b #0x2828b0
+0xa0e950	d0001d4a	r2 cave 0x283100: adrp x10, #0xdb8000
+0xa0e954	f944d14a	r2 cave 0x283100: ldr x10, [x10, #0x9a0]
+0xa0e958	b940d94a	r2 cave 0x283100: ldr w10, [x10, #0xd8]
+0xa0e95c	340000ca	r2 cave 0x283100: cbz w10, #0xa0e974
+0xa0e960	7100051f	r2 cave 0x283100: cmp w8, #1
+0xa0e964	7a4aa100	r2 cave 0x283100: ccmp w8, w10, #0, ge
+0xa0e968	1a8ab10a	r2 cave 0x283100: csel w10, w8, w10, lt
+0xa0e96c	6b0a0108	r2 cave 0x283100: subs w8, w8, w10
+0xa0e970	17e1d1e5	r2 cave 0x283100: b #0x283104
+0xa0e974	7100011f	r2 cave 0x283100: cmp w8, #0
+0xa0e978	7a40c908	r2 cave 0x283100: ccmp w8, #0, #8, gt
+0xa0e97c	17e1d1e2	r2 cave 0x283100: b #0x283104
+0xa0e980	d0001d4a	r2 cave 0x28311c: adrp x10, #0xdb8000
+0xa0e984	f944d14a	r2 cave 0x28311c: ldr x10, [x10, #0x9a0]
+0xa0e988	b940d94a	r2 cave 0x28311c: ldr w10, [x10, #0xd8]
+0xa0e98c	340000ca	r2 cave 0x28311c: cbz w10, #0xa0e9a4
+0xa0e990	7100051f	r2 cave 0x28311c: cmp w8, #1
+0xa0e994	7a4aa100	r2 cave 0x28311c: ccmp w8, w10, #0, ge
+0xa0e998	1a8ab10a	r2 cave 0x28311c: csel w10, w8, w10, lt
+0xa0e99c	6b0a0108	r2 cave 0x28311c: subs w8, w8, w10
+0xa0e9a0	17e1d1e0	r2 cave 0x28311c: b #0x283120
+0xa0e9a4	7100011f	r2 cave 0x28311c: cmp w8, #0
+0xa0e9a8	7a40c908	r2 cave 0x28311c: ccmp w8, #0, #8, gt
+0xa0e9ac	17e1d1dd	r2 cave 0x28311c: b #0x283120
+0xa0e9b0	d0001d4a	r2 cave 0x28759c: adrp x10, #0xdb8000
+0xa0e9b4	f944d14a	r2 cave 0x28759c: ldr x10, [x10, #0x9a0]
+0xa0e9b8	b940d94a	r2 cave 0x28759c: ldr w10, [x10, #0xd8]
+0xa0e9bc	340000ca	r2 cave 0x28759c: cbz w10, #0xa0e9d4
+0xa0e9c0	7100051f	r2 cave 0x28759c: cmp w8, #1
+0xa0e9c4	7a4aa100	r2 cave 0x28759c: ccmp w8, w10, #0, ge
+0xa0e9c8	1a8ab10a	r2 cave 0x28759c: csel w10, w8, w10, lt
+0xa0e9cc	6b0a0108	r2 cave 0x28759c: subs w8, w8, w10
+0xa0e9d0	17e1e2f4	r2 cave 0x28759c: b #0x2875a0
+0xa0e9d4	7100011f	r2 cave 0x28759c: cmp w8, #0
+0xa0e9d8	7a40c908	r2 cave 0x28759c: ccmp w8, #0, #8, gt
+0xa0e9dc	17e1e2f1	r2 cave 0x28759c: b #0x2875a0
+0xa0e9e0	d0001d4a	r2 cave 0x2875ac: adrp x10, #0xdb8000
+0xa0e9e4	f944d14a	r2 cave 0x2875ac: ldr x10, [x10, #0x9a0]
+0xa0e9e8	b940d94a	r2 cave 0x2875ac: ldr w10, [x10, #0xd8]
+0xa0e9ec	340000ca	r2 cave 0x2875ac: cbz w10, #0xa0ea04
+0xa0e9f0	7100051f	r2 cave 0x2875ac: cmp w8, #1
+0xa0e9f4	7a4aa100	r2 cave 0x2875ac: ccmp w8, w10, #0, ge
+0xa0e9f8	1a8ab10a	r2 cave 0x2875ac: csel w10, w8, w10, lt
+0xa0e9fc	6b0a0108	r2 cave 0x2875ac: subs w8, w8, w10
+0xa0ea00	17e1e2ec	r2 cave 0x2875ac: b #0x2875b0
+0xa0ea04	7100011f	r2 cave 0x2875ac: cmp w8, #0
+0xa0ea08	7a40c908	r2 cave 0x2875ac: ccmp w8, #0, #8, gt
+0xa0ea0c	17e1e2e9	r2 cave 0x2875ac: b #0x2875b0
+0xa0ea10	d0001d4a	r2 cave 0x2875bc: adrp x10, #0xdb8000
+0xa0ea14	f944d14a	r2 cave 0x2875bc: ldr x10, [x10, #0x9a0]
+0xa0ea18	b940d94a	r2 cave 0x2875bc: ldr w10, [x10, #0xd8]
+0xa0ea1c	340000ca	r2 cave 0x2875bc: cbz w10, #0xa0ea34
+0xa0ea20	7100051f	r2 cave 0x2875bc: cmp w8, #1
+0xa0ea24	7a4aa100	r2 cave 0x2875bc: ccmp w8, w10, #0, ge
+0xa0ea28	1a8ab10a	r2 cave 0x2875bc: csel w10, w8, w10, lt
+0xa0ea2c	6b0a0108	r2 cave 0x2875bc: subs w8, w8, w10
+0xa0ea30	17e1e2e4	r2 cave 0x2875bc: b #0x2875c0
+0xa0ea34	7100011f	r2 cave 0x2875bc: cmp w8, #0
+0xa0ea38	7a40c908	r2 cave 0x2875bc: ccmp w8, #0, #8, gt
+0xa0ea3c	17e1e2e1	r2 cave 0x2875bc: b #0x2875c0
+0xa0ea40	d0001d4a	r2 cave 0x2875cc: adrp x10, #0xdb8000
+0xa0ea44	f944d14a	r2 cave 0x2875cc: ldr x10, [x10, #0x9a0]
+0xa0ea48	b940d94a	r2 cave 0x2875cc: ldr w10, [x10, #0xd8]
+0xa0ea4c	340000ca	r2 cave 0x2875cc: cbz w10, #0xa0ea64
+0xa0ea50	7100051f	r2 cave 0x2875cc: cmp w8, #1
+0xa0ea54	7a4aa100	r2 cave 0x2875cc: ccmp w8, w10, #0, ge
+0xa0ea58	1a8ab10a	r2 cave 0x2875cc: csel w10, w8, w10, lt
+0xa0ea5c	6b0a0108	r2 cave 0x2875cc: subs w8, w8, w10
+0xa0ea60	17e1e2dc	r2 cave 0x2875cc: b #0x2875d0
+0xa0ea64	7100011f	r2 cave 0x2875cc: cmp w8, #0
+0xa0ea68	7a40c908	r2 cave 0x2875cc: ccmp w8, #0, #8, gt
+0xa0ea6c	17e1e2d9	r2 cave 0x2875cc: b #0x2875d0
+0xa0ea70	d0001d4a	r2 cave 0x2875dc: adrp x10, #0xdb8000
+0xa0ea74	f944d14a	r2 cave 0x2875dc: ldr x10, [x10, #0x9a0]
+0xa0ea78	b940d94a	r2 cave 0x2875dc: ldr w10, [x10, #0xd8]
+0xa0ea7c	340000ca	r2 cave 0x2875dc: cbz w10, #0xa0ea94
+0xa0ea80	7100051f	r2 cave 0x2875dc: cmp w8, #1
+0xa0ea84	7a4aa100	r2 cave 0x2875dc: ccmp w8, w10, #0, ge
+0xa0ea88	1a8ab10a	r2 cave 0x2875dc: csel w10, w8, w10, lt
+0xa0ea8c	6b0a0108	r2 cave 0x2875dc: subs w8, w8, w10
+0xa0ea90	17e1e2d4	r2 cave 0x2875dc: b #0x2875e0
+0xa0ea94	7100011f	r2 cave 0x2875dc: cmp w8, #0
+0xa0ea98	7a40c908	r2 cave 0x2875dc: ccmp w8, #0, #8, gt
+0xa0ea9c	17e1e2d1	r2 cave 0x2875dc: b #0x2875e0
+0xa0eaa0	d0001d4b	r2 cave 0x283044: adrp x11, #0xdb8000
+0xa0eaa4	f944d16b	r2 cave 0x283044: ldr x11, [x11, #0x9a0]
+0xa0eaa8	b940d96b	r2 cave 0x283044: ldr w11, [x11, #0xd8]
+0xa0eaac	6b0b010b	r2 cave 0x283044: subs w11, w8, w11
+0xa0eab0	1a9f816b	r2 cave 0x283044: csel w11, w11, wzr, hi
+0xa0eab4	7100011f	r2 cave 0x283044: cmp w8, #0
+0xa0eab8	1a88c168	r2 cave 0x283044: csel w8, w11, w8, gt
+0xa0eabc	17e1d163	r2 cave 0x283044: b #0x283048
+0xa0eac0	d0001d4b	r2 cave 0x283054: adrp x11, #0xdb8000
+0xa0eac4	f944d16b	r2 cave 0x283054: ldr x11, [x11, #0x9a0]
+0xa0eac8	b940d96b	r2 cave 0x283054: ldr w11, [x11, #0xd8]
+0xa0eacc	6b0b010b	r2 cave 0x283054: subs w11, w8, w11
+0xa0ead0	1a9f816b	r2 cave 0x283054: csel w11, w11, wzr, hi
+0xa0ead4	7100011f	r2 cave 0x283054: cmp w8, #0
+0xa0ead8	1a88c168	r2 cave 0x283054: csel w8, w11, w8, gt
+0xa0eadc	17e1d15f	r2 cave 0x283054: b #0x283058
+0xa0eae0	d0001d4b	r2 cave 0x283064: adrp x11, #0xdb8000
+0xa0eae4	f944d16b	r2 cave 0x283064: ldr x11, [x11, #0x9a0]
+0xa0eae8	b940d96b	r2 cave 0x283064: ldr w11, [x11, #0xd8]
+0xa0eaec	6b0b010b	r2 cave 0x283064: subs w11, w8, w11
+0xa0eaf0	1a9f816b	r2 cave 0x283064: csel w11, w11, wzr, hi
+0xa0eaf4	7100011f	r2 cave 0x283064: cmp w8, #0
+0xa0eaf8	1a88c168	r2 cave 0x283064: csel w8, w11, w8, gt
+0xa0eafc	17e1d15b	r2 cave 0x283064: b #0x283068
+0xa0eb00	d0001d4b	r2 cave 0x283074: adrp x11, #0xdb8000
+0xa0eb04	f944d16b	r2 cave 0x283074: ldr x11, [x11, #0x9a0]
+0xa0eb08	b940d96b	r2 cave 0x283074: ldr w11, [x11, #0xd8]
+0xa0eb0c	6b0b010b	r2 cave 0x283074: subs w11, w8, w11
+0xa0eb10	1a9f816b	r2 cave 0x283074: csel w11, w11, wzr, hi
+0xa0eb14	7100011f	r2 cave 0x283074: cmp w8, #0
+0xa0eb18	1a88c168	r2 cave 0x283074: csel w8, w11, w8, gt
+0xa0eb1c	17e1d157	r2 cave 0x283074: b #0x283078
+0xa0eb20	d0001d4b	r2 cave 0x283084: adrp x11, #0xdb8000
+0xa0eb24	f944d16b	r2 cave 0x283084: ldr x11, [x11, #0x9a0]
+0xa0eb28	b940d96b	r2 cave 0x283084: ldr w11, [x11, #0xd8]
+0xa0eb2c	6b0b010b	r2 cave 0x283084: subs w11, w8, w11
+0xa0eb30	1a9f816b	r2 cave 0x283084: csel w11, w11, wzr, hi
+0xa0eb34	7100011f	r2 cave 0x283084: cmp w8, #0
+0xa0eb38	1a88c168	r2 cave 0x283084: csel w8, w11, w8, gt
+0xa0eb3c	17e1d153	r2 cave 0x283084: b #0x283088
+0xa0eb40	d0001d4b	r2 cave 0x283094: adrp x11, #0xdb8000
+0xa0eb44	f944d16b	r2 cave 0x283094: ldr x11, [x11, #0x9a0]
+0xa0eb48	b940d96b	r2 cave 0x283094: ldr w11, [x11, #0xd8]
+0xa0eb4c	6b0b010b	r2 cave 0x283094: subs w11, w8, w11
+0xa0eb50	1a9f816b	r2 cave 0x283094: csel w11, w11, wzr, hi
+0xa0eb54	7100011f	r2 cave 0x283094: cmp w8, #0
+0xa0eb58	1a88c168	r2 cave 0x283094: csel w8, w11, w8, gt
+0xa0eb5c	17e1d14f	r2 cave 0x283094: b #0x283098
+0xa0eb60	d0001d4b	r2 cave 0x2830a4: adrp x11, #0xdb8000
+0xa0eb64	f944d16b	r2 cave 0x2830a4: ldr x11, [x11, #0x9a0]
+0xa0eb68	b940d96b	r2 cave 0x2830a4: ldr w11, [x11, #0xd8]
+0xa0eb6c	6b0b010b	r2 cave 0x2830a4: subs w11, w8, w11
+0xa0eb70	1a9f816b	r2 cave 0x2830a4: csel w11, w11, wzr, hi
+0xa0eb74	7100011f	r2 cave 0x2830a4: cmp w8, #0
+0xa0eb78	1a88c168	r2 cave 0x2830a4: csel w8, w11, w8, gt
+0xa0eb7c	17e1d14b	r2 cave 0x2830a4: b #0x2830a8
+0xa0eb80	d0001d4b	r2 cave 0x2830b4: adrp x11, #0xdb8000
+0xa0eb84	f944d16b	r2 cave 0x2830b4: ldr x11, [x11, #0x9a0]
+0xa0eb88	b940d96b	r2 cave 0x2830b4: ldr w11, [x11, #0xd8]
+0xa0eb8c	6b0b010b	r2 cave 0x2830b4: subs w11, w8, w11
+0xa0eb90	1a9f816b	r2 cave 0x2830b4: csel w11, w11, wzr, hi
+0xa0eb94	7100011f	r2 cave 0x2830b4: cmp w8, #0
+0xa0eb98	1a88c168	r2 cave 0x2830b4: csel w8, w11, w8, gt
+0xa0eb9c	17e1d147	r2 cave 0x2830b4: b #0x2830b8
+0xa0eba0	d0001d4b	r2 cave 0x2830c4: adrp x11, #0xdb8000
+0xa0eba4	f944d16b	r2 cave 0x2830c4: ldr x11, [x11, #0x9a0]
+0xa0eba8	b940d96b	r2 cave 0x2830c4: ldr w11, [x11, #0xd8]
+0xa0ebac	6b0b010b	r2 cave 0x2830c4: subs w11, w8, w11
+0xa0ebb0	1a9f816b	r2 cave 0x2830c4: csel w11, w11, wzr, hi
+0xa0ebb4	7100011f	r2 cave 0x2830c4: cmp w8, #0
+0xa0ebb8	1a88c168	r2 cave 0x2830c4: csel w8, w11, w8, gt
+0xa0ebbc	17e1d143	r2 cave 0x2830c4: b #0x2830c8
+0xa0ebc0	d0001d4b	r2 cave 0x2830d4: adrp x11, #0xdb8000
+0xa0ebc4	f944d16b	r2 cave 0x2830d4: ldr x11, [x11, #0x9a0]
+0xa0ebc8	b940d96b	r2 cave 0x2830d4: ldr w11, [x11, #0xd8]
+0xa0ebcc	6b0b010b	r2 cave 0x2830d4: subs w11, w8, w11
+0xa0ebd0	1a9f816b	r2 cave 0x2830d4: csel w11, w11, wzr, hi
+0xa0ebd4	7100011f	r2 cave 0x2830d4: cmp w8, #0
+0xa0ebd8	1a88c168	r2 cave 0x2830d4: csel w8, w11, w8, gt
+0xa0ebdc	17e1d13f	r2 cave 0x2830d4: b #0x2830d8
+0xa0ebe0	d0001d4b	r2 cave 0x2830e4: adrp x11, #0xdb8000
+0xa0ebe4	f944d16b	r2 cave 0x2830e4: ldr x11, [x11, #0x9a0]
+0xa0ebe8	b940d96b	r2 cave 0x2830e4: ldr w11, [x11, #0xd8]
+0xa0ebec	6b0b010b	r2 cave 0x2830e4: subs w11, w8, w11
+0xa0ebf0	1a9f816b	r2 cave 0x2830e4: csel w11, w11, wzr, hi
+0xa0ebf4	7100011f	r2 cave 0x2830e4: cmp w8, #0
+0xa0ebf8	1a88c168	r2 cave 0x2830e4: csel w8, w11, w8, gt
+0xa0ebfc	17e1d13b	r2 cave 0x2830e4: b #0x2830e8
+0xa0ec00	d0001d4b	r2 cave 0x2830f4: adrp x11, #0xdb8000
+0xa0ec04	f944d16b	r2 cave 0x2830f4: ldr x11, [x11, #0x9a0]
+0xa0ec08	b940d96b	r2 cave 0x2830f4: ldr w11, [x11, #0xd8]
+0xa0ec0c	6b0b010b	r2 cave 0x2830f4: subs w11, w8, w11
+0xa0ec10	1a9f816b	r2 cave 0x2830f4: csel w11, w11, wzr, hi
+0xa0ec14	7100011f	r2 cave 0x2830f4: cmp w8, #0
+0xa0ec18	1a88c168	r2 cave 0x2830f4: csel w8, w11, w8, gt
+0xa0ec1c	17e1d137	r2 cave 0x2830f4: b #0x2830f8
+0xa0ec20	d0001d4b	r2 cave 0x283138: adrp x11, #0xdb8000
+0xa0ec24	f944d16b	r2 cave 0x283138: ldr x11, [x11, #0x9a0]
+0xa0ec28	b940d96b	r2 cave 0x283138: ldr w11, [x11, #0xd8]
+0xa0ec2c	6b0b010b	r2 cave 0x283138: subs w11, w8, w11
+0xa0ec30	1a9f816b	r2 cave 0x283138: csel w11, w11, wzr, hi
+0xa0ec34	7100011f	r2 cave 0x283138: cmp w8, #0
+0xa0ec38	1a88c168	r2 cave 0x283138: csel w8, w11, w8, gt
+0xa0ec3c	17e1d140	r2 cave 0x283138: b #0x28313c
+0xa0ec40	d0001d4b	r2 cave 0x283148: adrp x11, #0xdb8000
+0xa0ec44	f944d16b	r2 cave 0x283148: ldr x11, [x11, #0x9a0]
+0xa0ec48	b940d96b	r2 cave 0x283148: ldr w11, [x11, #0xd8]
+0xa0ec4c	6b0b010b	r2 cave 0x283148: subs w11, w8, w11
+0xa0ec50	1a9f816b	r2 cave 0x283148: csel w11, w11, wzr, hi
+0xa0ec54	7100011f	r2 cave 0x283148: cmp w8, #0
+0xa0ec58	1a88c168	r2 cave 0x283148: csel w8, w11, w8, gt
+0xa0ec5c	17e1d13c	r2 cave 0x283148: b #0x28314c
+0xa0ec60	d0001d4b	r2 cave 0x283158: adrp x11, #0xdb8000
+0xa0ec64	f944d16b	r2 cave 0x283158: ldr x11, [x11, #0x9a0]
+0xa0ec68	b940d96b	r2 cave 0x283158: ldr w11, [x11, #0xd8]
+0xa0ec6c	6b0b010b	r2 cave 0x283158: subs w11, w8, w11
+0xa0ec70	1a9f816b	r2 cave 0x283158: csel w11, w11, wzr, hi
+0xa0ec74	7100011f	r2 cave 0x283158: cmp w8, #0
+0xa0ec78	1a88c168	r2 cave 0x283158: csel w8, w11, w8, gt
+0xa0ec7c	17e1d138	r2 cave 0x283158: b #0x28315c
+0xa0ec80	d0001d4b	r2 cave 0x283168: adrp x11, #0xdb8000
+0xa0ec84	f944d16b	r2 cave 0x283168: ldr x11, [x11, #0x9a0]
+0xa0ec88	b940d96b	r2 cave 0x283168: ldr w11, [x11, #0xd8]
+0xa0ec8c	6b0b010b	r2 cave 0x283168: subs w11, w8, w11
+0xa0ec90	1a9f816b	r2 cave 0x283168: csel w11, w11, wzr, hi
+0xa0ec94	7100011f	r2 cave 0x283168: cmp w8, #0
+0xa0ec98	1a88c168	r2 cave 0x283168: csel w8, w11, w8, gt
+0xa0ec9c	17e1d134	r2 cave 0x283168: b #0x28316c
+0xa0eca0	d0001d4b	r2 cave 0x283178: adrp x11, #0xdb8000
+0xa0eca4	f944d16b	r2 cave 0x283178: ldr x11, [x11, #0x9a0]
+0xa0eca8	b940d96b	r2 cave 0x283178: ldr w11, [x11, #0xd8]
+0xa0ecac	6b0b010b	r2 cave 0x283178: subs w11, w8, w11
+0xa0ecb0	1a9f816b	r2 cave 0x283178: csel w11, w11, wzr, hi
+0xa0ecb4	7100011f	r2 cave 0x283178: cmp w8, #0
+0xa0ecb8	1a88c168	r2 cave 0x283178: csel w8, w11, w8, gt
+0xa0ecbc	17e1d130	r2 cave 0x283178: b #0x28317c
+0xa0ecc0	d0001d4b	r2 cave 0x283188: adrp x11, #0xdb8000
+0xa0ecc4	f944d16b	r2 cave 0x283188: ldr x11, [x11, #0x9a0]
+0xa0ecc8	b940d96b	r2 cave 0x283188: ldr w11, [x11, #0xd8]
+0xa0eccc	6b0b010b	r2 cave 0x283188: subs w11, w8, w11
+0xa0ecd0	1a9f816b	r2 cave 0x283188: csel w11, w11, wzr, hi
+0xa0ecd4	7100011f	r2 cave 0x283188: cmp w8, #0
+0xa0ecd8	1a88c168	r2 cave 0x283188: csel w8, w11, w8, gt
+0xa0ecdc	17e1d12c	r2 cave 0x283188: b #0x28318c
+0xa0ece0	d0001d4b	r2 cave 0x283198: adrp x11, #0xdb8000
+0xa0ece4	f944d16b	r2 cave 0x283198: ldr x11, [x11, #0x9a0]
+0xa0ece8	b940d96b	r2 cave 0x283198: ldr w11, [x11, #0xd8]
+0xa0ecec	6b0b010b	r2 cave 0x283198: subs w11, w8, w11
+0xa0ecf0	1a9f816b	r2 cave 0x283198: csel w11, w11, wzr, hi
+0xa0ecf4	7100011f	r2 cave 0x283198: cmp w8, #0
+0xa0ecf8	1a88c168	r2 cave 0x283198: csel w8, w11, w8, gt
+0xa0ecfc	17e1d128	r2 cave 0x283198: b #0x28319c
+0xa0ed00	d0001d4b	r2 cave 0x2831a8: adrp x11, #0xdb8000
+0xa0ed04	f944d16b	r2 cave 0x2831a8: ldr x11, [x11, #0x9a0]
+0xa0ed08	b940d96b	r2 cave 0x2831a8: ldr w11, [x11, #0xd8]
+0xa0ed0c	6b0b010b	r2 cave 0x2831a8: subs w11, w8, w11
+0xa0ed10	1a9f816b	r2 cave 0x2831a8: csel w11, w11, wzr, hi
+0xa0ed14	7100011f	r2 cave 0x2831a8: cmp w8, #0
+0xa0ed18	1a88c168	r2 cave 0x2831a8: csel w8, w11, w8, gt
+0xa0ed1c	17e1d124	r2 cave 0x2831a8: b #0x2831ac
+0xa0ed20	d0001d4b	r2 cave 0x2831b8: adrp x11, #0xdb8000
+0xa0ed24	f944d16b	r2 cave 0x2831b8: ldr x11, [x11, #0x9a0]
+0xa0ed28	b940d96b	r2 cave 0x2831b8: ldr w11, [x11, #0xd8]
+0xa0ed2c	6b0b010b	r2 cave 0x2831b8: subs w11, w8, w11
+0xa0ed30	1a9f816b	r2 cave 0x2831b8: csel w11, w11, wzr, hi
+0xa0ed34	7100011f	r2 cave 0x2831b8: cmp w8, #0
+0xa0ed38	1a88c168	r2 cave 0x2831b8: csel w8, w11, w8, gt
+0xa0ed3c	17e1d120	r2 cave 0x2831b8: b #0x2831bc
+0xa0ed40	d0001d4b	r2 cave 0x2831c8: adrp x11, #0xdb8000
+0xa0ed44	f944d16b	r2 cave 0x2831c8: ldr x11, [x11, #0x9a0]
+0xa0ed48	b940d96b	r2 cave 0x2831c8: ldr w11, [x11, #0xd8]
+0xa0ed4c	6b0b010b	r2 cave 0x2831c8: subs w11, w8, w11
+0xa0ed50	1a9f816b	r2 cave 0x2831c8: csel w11, w11, wzr, hi
+0xa0ed54	7100011f	r2 cave 0x2831c8: cmp w8, #0
+0xa0ed58	1a88c168	r2 cave 0x2831c8: csel w8, w11, w8, gt
+0xa0ed5c	17e1d11c	r2 cave 0x2831c8: b #0x2831cc
+0xa0ed60	d0001d4b	r2 cave 0x2831dc: adrp x11, #0xdb8000
+0xa0ed64	f944d16b	r2 cave 0x2831dc: ldr x11, [x11, #0x9a0]
+0xa0ed68	b940d96b	r2 cave 0x2831dc: ldr w11, [x11, #0xd8]
+0xa0ed6c	6b0b010b	r2 cave 0x2831dc: subs w11, w8, w11
+0xa0ed70	1a9f816b	r2 cave 0x2831dc: csel w11, w11, wzr, hi
+0xa0ed74	7100011f	r2 cave 0x2831dc: cmp w8, #0
+0xa0ed78	1a88c168	r2 cave 0x2831dc: csel w8, w11, w8, gt
+0xa0ed7c	17e1d119	r2 cave 0x2831dc: b #0x2831e0
+0xa0ed80	f81f0fe9	r3 hs_w8: str x9, [sp, #-0x10]!
+0xa0ed84	d0001d49	r3 hs_w8: adrp x9, #0xdb8000
+0xa0ed88	f944d129	r3 hs_w8: ldr x9, [x9, #0x9a0]
+0xa0ed8c	b940d929	r3 hs_w8: ldr w9, [x9, #0xd8]
+0xa0ed90	340000e9	r3 hs_w8: cbz w9, #0xa0edac
+0xa0ed94	7100051f	r3 hs_w8: cmp w8, #1
+0xa0ed98	7a49a100	r3 hs_w8: ccmp w8, w9, #0, ge
+0xa0ed9c	1a89b109	r3 hs_w8: csel w9, w8, w9, lt
+0xa0eda0	6b090108	r3 hs_w8: subs w8, w8, w9
+0xa0eda4	f84107e9	r3 hs_w8: ldr x9, [sp], #0x10
+0xa0eda8	d65f03c0	r3 hs_w8: ret
+0xa0edac	7100011f	r3 hs_w8: cmp w8, #0
+0xa0edb0	7a40c908	r3 hs_w8: ccmp w8, #0, #8, gt
+0xa0edb4	f84107e9	r3 hs_w8: ldr x9, [sp], #0x10
+0xa0edb8	d65f03c0	r3 hs_w8: ret
+0xa0edbc	f81f0fea	r3 hs_w9: str x10, [sp, #-0x10]!
+0xa0edc0	d0001d4a	r3 hs_w9: adrp x10, #0xdb8000
+0xa0edc4	f944d14a	r3 hs_w9: ldr x10, [x10, #0x9a0]
+0xa0edc8	b940d94a	r3 hs_w9: ldr w10, [x10, #0xd8]
+0xa0edcc	340000ea	r3 hs_w9: cbz w10, #0xa0ede8
+0xa0edd0	7100053f	r3 hs_w9: cmp w9, #1
+0xa0edd4	7a4aa120	r3 hs_w9: ccmp w9, w10, #0, ge
+0xa0edd8	1a8ab12a	r3 hs_w9: csel w10, w9, w10, lt
+0xa0eddc	6b0a0129	r3 hs_w9: subs w9, w9, w10
+0xa0ede0	f84107ea	r3 hs_w9: ldr x10, [sp], #0x10
+0xa0ede4	d65f03c0	r3 hs_w9: ret
+0xa0ede8	7100013f	r3 hs_w9: cmp w9, #0
+0xa0edec	7a40c928	r3 hs_w9: ccmp w9, #0, #8, gt
+0xa0edf0	f84107ea	r3 hs_w9: ldr x10, [sp], #0x10
+0xa0edf4	d65f03c0	r3 hs_w9: ret
+0xa0edf8	d0001d4c	r3 rh_w8: adrp x12, #0xdb8000
+0xa0edfc	f944d18c	r3 rh_w8: ldr x12, [x12, #0x9a0]
+0xa0ee00	b940d98c	r3 rh_w8: ldr w12, [x12, #0xd8]
+0xa0ee04	7100051f	r3 rh_w8: cmp w8, #1
+0xa0ee08	1a9f158c	r3 rh_w8: csinc w12, w12, wzr, ne
+0xa0ee0c	340000cc	r3 rh_w8: cbz w12, #0xa0ee24
+0xa0ee10	7100051f	r3 rh_w8: cmp w8, #1
+0xa0ee14	7a4ca100	r3 rh_w8: ccmp w8, w12, #0, ge
+0xa0ee18	1a8cb10c	r3 rh_w8: csel w12, w8, w12, lt
+0xa0ee1c	6b0c0109	r3 rh_w8: subs w9, w8, w12
+0xa0ee20	d61f0160	r3 rh_w8: br x11
+0xa0ee24	2a0803e9	r3 rh_w8: mov w9, w8
+0xa0ee28	7100011f	r3 rh_w8: cmp w8, #0
+0xa0ee2c	7a40c908	r3 rh_w8: ccmp w8, #0, #8, gt
+0xa0ee30	d61f0160	r3 rh_w8: br x11
+0xa0ee34	d0001d4c	r3 rh_w9: adrp x12, #0xdb8000
+0xa0ee38	f944d18c	r3 rh_w9: ldr x12, [x12, #0x9a0]
+0xa0ee3c	b940d98c	r3 rh_w9: ldr w12, [x12, #0xd8]
+0xa0ee40	7100053f	r3 rh_w9: cmp w9, #1
+0xa0ee44	1a9f158c	r3 rh_w9: csinc w12, w12, wzr, ne
+0xa0ee48	340000cc	r3 rh_w9: cbz w12, #0xa0ee60
+0xa0ee4c	7100053f	r3 rh_w9: cmp w9, #1
+0xa0ee50	7a4ca120	r3 rh_w9: ccmp w9, w12, #0, ge
+0xa0ee54	1a8cb12c	r3 rh_w9: csel w12, w9, w12, lt
+0xa0ee58	6b0c012a	r3 rh_w9: subs w10, w9, w12
+0xa0ee5c	d61f0160	r3 rh_w9: br x11
+0xa0ee60	2a0903ea	r3 rh_w9: mov w10, w9
+0xa0ee64	7100013f	r3 rh_w9: cmp w9, #0
+0xa0ee68	7a40c928	r3 rh_w9: ccmp w9, #0, #8, gt
+0xa0ee6c	d61f0160	r3 rh_w9: br x11
+0xa0ee70	d0001d4a	r3 cave_4f4010: adrp x10, #0xdb8000
+0xa0ee74	f944d14a	r3 cave_4f4010: ldr x10, [x10, #0x9a0]
+0xa0ee78	b940d94a	r3 cave_4f4010: ldr w10, [x10, #0xd8]
+0xa0ee7c	4b0a0129	r3 cave_4f4010: sub w9, w9, w10
+0xa0ee80	7100053f	r3 cave_4f4010: cmp w9, #1
+0xa0ee84	1a9fa529	r3 cave_4f4010: csinc w9, w9, wzr, ge
+0xa0ee88	17eb9463	r3 cave_4f4010: b #0x4f4014
+0xa0ee8c	d0001d49	r3 cave_4f4018: adrp x9, #0xdb8000
+0xa0ee90	f944d129	r3 cave_4f4018: ldr x9, [x9, #0x9a0]
+0xa0ee94	b940d929	r3 cave_4f4018: ldr w9, [x9, #0xd8]
+0xa0ee98	0b090108	r3 cave_4f4018: add w8, w8, w9
+0xa0ee9c	17eb9460	r3 cave_4f4018: b #0x4f401c
+0xa0eea0	d0001d4b	r3 cave_283a94: adrp x11, #0xdb8000
+0xa0eea4	f944d16b	r3 cave_283a94: ldr x11, [x11, #0x9a0]
+0xa0eea8	b940d96b	r3 cave_283a94: ldr w11, [x11, #0xd8]
+0xa0eeac	340000cb	r3 cave_283a94: cbz w11, #0xa0eec4
+0xa0eeb0	7100055f	r3 cave_283a94: cmp w10, #1
+0xa0eeb4	7a4ba140	r3 cave_283a94: ccmp w10, w11, #0, ge
+0xa0eeb8	1a8bb14b	r3 cave_283a94: csel w11, w10, w11, lt
+0xa0eebc	6b0b014a	r3 cave_283a94: subs w10, w10, w11
+0xa0eec0	17e1d2f6	r3 cave_283a94: b #0x283a98
+0xa0eec4	7100015f	r3 cave_283a94: cmp w10, #0
+0xa0eec8	7a40c948	r3 cave_283a94: ccmp w10, #0, #8, gt
+0xa0eecc	17e1d2f3	r3 cave_283a94: b #0x283a98
+0xa0eed0	d0001d4a	r3 cave_2846f0: adrp x10, #0xdb8000
+0xa0eed4	f944d14a	r3 cave_2846f0: ldr x10, [x10, #0x9a0]
+0xa0eed8	b940d94a	r3 cave_2846f0: ldr w10, [x10, #0xd8]
+0xa0eedc	0b0a012a	r3 cave_2846f0: add w10, w9, w10
+0xa0eee0	17e1d605	r3 cave_2846f0: b #0x2846f4
+0xa0eee4	d0001d4a	r3 cave_286c2c: adrp x10, #0xdb8000
+0xa0eee8	f944d14a	r3 cave_286c2c: ldr x10, [x10, #0x9a0]
+0xa0eeec	b940d94a	r3 cave_286c2c: ldr w10, [x10, #0xd8]
+0xa0eef0	7100013f	r3 cave_286c2c: cmp w9, #0
+0xa0eef4	7a400940	r3 cave_286c2c: ccmp w10, #0, #0, eq
+0xa0eef8	1a9f154a	r3 cave_286c2c: csinc w10, w10, wzr, ne
+0xa0eefc	0b0a0129	r3 cave_286c2c: add w9, w9, w10
+0xa0ef00	17e1df4c	r3 cave_286c2c: b #0x286c30
+0xa0ef04	d0001d51	r3 cave_91de50: adrp x17, #0xdb8000
+0xa0ef08	f944d231	r3 cave_91de50: ldr x17, [x17, #0x9a0]
+0xa0ef0c	b940da31	r3 cave_91de50: ldr w17, [x17, #0xd8]
+0xa0ef10	340000d1	r3 cave_91de50: cbz w17, #0xa0ef28
+0xa0ef14	7100061f	r3 cave_91de50: cmp w16, #1
+0xa0ef18	7a51a200	r3 cave_91de50: ccmp w16, w17, #0, ge
+0xa0ef1c	1a91b211	r3 cave_91de50: csel w17, w16, w17, lt
+0xa0ef20	6b110210	r3 cave_91de50: subs w16, w16, w17
+0xa0ef24	17fc3bcc	r3 cave_91de50: b #0x91de54
+0xa0ef28	7100021f	r3 cave_91de50: cmp w16, #0
+0xa0ef2c	7a40ca08	r3 cave_91de50: ccmp w16, #0, #8, gt
+0xa0ef30	17fc3bc9	r3 cave_91de50: b #0x91de54
+0xa0ef34	d0001d51	r3 cave_91dee8: adrp x17, #0xdb8000
+0xa0ef38	f944d231	r3 cave_91dee8: ldr x17, [x17, #0x9a0]
+0xa0ef3c	b940da31	r3 cave_91dee8: ldr w17, [x17, #0xd8]
+0xa0ef40	6b110210	r3 cave_91dee8: subs w16, w16, w17
+0xa0ef44	17fc3bea	r3 cave_91dee8: b #0x91deec
+0xa0ef48	d0001d4b	r3 cave_9abf40: adrp x11, #0xdb8000
+0xa0ef4c	f944d16b	r3 cave_9abf40: ldr x11, [x11, #0x9a0]
+0xa0ef50	b940d96b	r3 cave_9abf40: ldr w11, [x11, #0xd8]
+0xa0ef54	0b0b0129	r3 cave_9abf40: add w9, w9, w11
+0xa0ef58	17fe73fb	r3 cave_9abf40: b #0x9abf44
+0xa0ef5c	10ce688b	r3 stub_9abc68: adr x11, #0x9abc6c
+0xa0ef60	17ffffa6	r3 stub_9abc68: b #0xa0edf8
+0xa0ef64	10ce68eb	r3 stub_9abc7c: adr x11, #0x9abc80
+0xa0ef68	17ffffb3	r3 stub_9abc7c: b #0xa0ee34
+0xa0ef6c	10ce6acb	r3 stub_9abcc0: adr x11, #0x9abcc4
+0xa0ef70	17ffffb1	r3 stub_9abcc0: b #0xa0ee34
+0xa0ef74	10ce6e2b	r3 stub_9abd34: adr x11, #0x9abd38
+0xa0ef78	17ffffaf	r3 stub_9abd34: b #0xa0ee34
+0xa0ef7c	10ce6b2b	r3 stub_9abcdc: adr x11, #0x9abce0
+0xa0ef80	17ffffad	r3 stub_9abcdc: b #0xa0ee34
+0xa0ef84	10ce6e8b	r3 stub_9abd50: adr x11, #0x9abd54
+0xa0ef88	17ffffab	r3 stub_9abd50: b #0xa0ee34
+0xa0ef8c	10ce724b	r3 stub_9abdd0: adr x11, #0x9abdd4
+0xa0ef90	17ffffa9	r3 stub_9abdd0: b #0xa0ee34
+0xa0ef94	10ce6eeb	r3 stub_9abd6c: adr x11, #0x9abd70
+0xa0ef98	17ffffa7	r3 stub_9abd6c: b #0xa0ee34
+0xa0ef9c	10ce72ab	r3 stub_9abdec: adr x11, #0x9abdf0
+0xa0efa0	17ffffa5	r3 stub_9abdec: b #0xa0ee34
+0xa0efa4	10ce776b	r3 stub_9abe8c: adr x11, #0x9abe90
+0xa0efa8	17ffffa3	r3 stub_9abe8c: b #0xa0ee34
+0xa0efac	bd4e1d00	r4 cave_4f406c: ldr s0, [x8, #0xe1c]
+0xa0efb0	d0001d48	r4 cave_4f406c: adrp x8, #0xdb8000
+0xa0efb4	f944d108	r4 cave_4f406c: ldr x8, [x8, #0x9a0]
+0xa0efb8	b940d908	r4 cave_4f406c: ldr w8, [x8, #0xd8]
+0xa0efbc	1e220101	r4 cave_4f406c: scvtf s1, w8
+0xa0efc0	1e210801	r4 cave_4f406c: fmul s1, s0, s1
+0xa0efc4	bd407e60	r4 cave_4f406c: ldr s0, [x19, #0x7c]
+0xa0efc8	17eb942b	r4 cave_4f406c: b #0x4f4074
+0xa0efcc	2a0a03e9	r5 stub_w10w9: mov w9, w10
+0xa0efd0	17ffff7b	r5 stub_w10w9: b #0xa0edbc

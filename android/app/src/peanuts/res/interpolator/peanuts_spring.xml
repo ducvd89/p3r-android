@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Theme parts' spring for window animations (pages, dialogs): passes its end a little and settles, as ThemeParts.SPRING does in code -->
+<overshootInterpolator xmlns:android="http://schemas.android.com/apk/res/android" android:tension="1.1" />

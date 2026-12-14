@@ -1,0 +1,10 @@
+# kit notes	format 1
+version	1.1.1	2026-12-07	0.2.0	05495735360baf9c0684e6fb0c717d0c1bd4654ca087623f340802da619d1e10
+changed	The fix for the white overworld on Qualcomm's own older drivers is part of the app for every game now, so this kit no longer sets it. Turnip drivers are not affected.	igawa6
+version	1.1.0	2026-11-29	0.1.10	2ff008011f55898e90efb330f45bdbafe0dbd810a1d17350a4ad215aee8f6c24
+new	Frame rate caps from 30 to 120 fps. 60 fps is the default.	Alliance-Sky	937
+version	1.0.1	2026-11-28	0.1.10
+fixed	Qualcomm drivers before 512.800 draw without broken graphics.	Alliance-Sky,igawa6	907
+version	1.0.0	2026-11-27	0.1.9
+about	The profile comes from Banana Native.
+new	Builds the base game 1.0.45861 and the updates 2.0.59001 and 3.0.60151, at 60 fps. Play it with a Turnip driver on Qualcomm drivers before 512.800.	Alliance-Sky	659,767

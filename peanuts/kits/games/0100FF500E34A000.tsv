@@ -1,0 +1,6 @@
+# kit notes	format 1
+version	1.1.0	2026-12-07	0.2.0	d520b5b8f816cb2866d4f084f110c2f95f31e7c0d6b227df04bc67526cef7c34
+new	A 60 fps cap with update 1.1.2. 30 fps stays the default.	tapionallanaire	1539
+version	1.0.0	2026-11-29	0.1.10	ecf874086a6c4b421bf4d0498bdb58b59826b5b119067ae263ceaa04582f4cc6
+about	The profile comes from Banana Native.
+new	Builds update 1.1.2, at an even 30 fps. Roads in Colony 9 draw right and a crash at the start is gone.	tapionallanaire	640,641,642

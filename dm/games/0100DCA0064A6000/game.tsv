@@ -1,0 +1,92 @@
+# Game profile of Luigi's Mansion 3 (Switch, update 1.4.0 = v327680).
+# Format: see dm/games/README.md
+# Next Level Games' engine on NVN, SDK 7.3.2 (the sdk build of Super Mario Odyssey and DRAGON QUEST XI S), Havok physics and cloth, Wwise sound (wwiseaudio/*.pck), NEX / Pia online.
+# Every RomFS file but the Wwise banks is an archive of the engine's own: '<name>.dict' indexes zlib chunks in '<name>.data', and update 1.4.0 ships '<name>.patch' beside the unchanged base
+# files (shader_split.py nlg_shaders). All 5,317 shaders are in init (5,149 in the base game), one NVN program per stage.
+
+# ---- Identity ----
+title_id	0100DCA0064A6000
+program_id	0100DCA0064A6000
+
+# ---- App ----
+# Game name: only a label for profile listings and the Mac window title; the iOS app name is the game name in the base NSP, and the bundle ID comes from the base game title ID (build_ipa.sh / NSP script)
+name	Luigi's Mansion 3
+ipa	LuigisMansion3.ipa
+app_category	public.app-category.action-games
+
+# ---- Versions ----
+# only the merged 1.4.0 copy is extracted
+build	v327680	1.4.0	main=79e5950ffa85acf63e28c9aec051eac2	subsdk0=dbb54b5ab0b60136e02025ddbab05f69	subsdk1=95501e203c3f39918fcc7c25fee7cc84	sdk=fcf93a41b08c5193a1410d262602dc62
+package	v327680
+shader_versions	v327680
+
+# ---- Files ----
+# load order as on Horizon: main, subsdk*, sdk. subsdk0 ('nnSdkEn') is a second copy of the SDK: its code is byte for byte sdk's, only its module name and build ID differ; it comes first,
+# so main's imports bind to it. subsdk1 = NintendoSDK_movie
+modules	main subsdk0 subsdk1 sdk
+romfs_marker	wwiseaudio/streamedfiles.pck
+zip_store	.data:.patch:.pck:.metallib
+
+# ---- Memory ----
+# no virtual address memory (the NPDM declares no system resource): main sets a heap
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+sys_resource	0x0
+# the rewritten modules are larger than the default 64 MB of used memory
+mem_used	0x4600000
+
+# ---- Frame rate ----
+# 60 fps (30 on the Switch): the frame limiter waits until 33.333 ms have passed since the frame started, a constant the host sets to 1000 / fps_target (the fps_lock row below), and the game
+# steps by the time that really passed (the same walk in the lobby ends at the same spot at 30 and 60 fps). The game asks for present interval 2 as well, which display ignores
+fps_target	60
+present_interval	display
+# fps_lock <main build> <kind> <place> <copies> <scale> <name>: an engine frame limit the host sets to the frame rate cap (hle_fpslock.c; README.md, Engine frame-limit row)
+fps_lock	79e5950ffa85acf63e28c9aec051eac2	ms_f32	@0x13c94dc	1	0	NLG frame limiter target
+# PEANUTS: PC-staged Android caps. The Android host paces presents and updates this build's NLG limiter.
+fps_limit	30
+fps_limit_max	120
+fpslocker	79e5950ffa85acf63e28c9aec051eac2	frame_ms_f32	@0x13c94dc	1	0
+
+# PEANUTS: Docked resolution changes keep several GPU-written images at one pool offset on Vulkan.
+# Use the full-resolution value at the six references to the docked scale constant in this build.
+# PEANUTS: built in from theboy181's "Disable Dynamic Resolution" (yuzu-mod-archive, files/Luigis Mansion 3/Disable-Dynamic-Resolution.zip, exeFS/1.4.0.pchtxt for
+# nsobid 79E5950F…, Unlicense: DYNRES-LICENSE.txt). The mod writes 1.0 over the docked scale cap main+0x13c95a8 (0.8333 = 1600/1920, read-only data); option_patch
+# writes only main's code, so the rows below make its only six readers (adrp page 0x13c9000 + ldr s #0x5a8; no other load, pair load or pointer reaches it) load 1.0
+# PEANUTS: plus our pin of the live scale (#398, the doubled picture): the mod lifts only the cap, and the game's resolution controller (main+0x45d430) still lowers
+# the scale it renders at, the global main+0x17cec88 (1.0 in .data). Its only writer is main+0x45df54, str of min(max(target, floor), 1.0): the fmaxnm at 0x45df48
+# becomes fmov s0,#1.0, so the scale is 1.0 on every frame. The cap at obj+0xc134 (the controller's min at 0x45df04, the mode clamps at 0x867468 and 0x8674d4)
+# becomes 1.0 too. Nothing else writes either (adrp/ldr/str/add scan of main; the 12 readers compare the scale with 1.0 or size targets by it)
+option	DM_LM3_FIXED_RES	Fixed docked resolution	Always renders at full resolution: the game never lowers its resolution. Meant to stop the doubled picture after a lift or room change. Uses more GPU time and less memory.	restart
+option_patch	DM_LM3_FIXED_RES	79e5950ffa85acf63e28c9aec051eac2	0x1d0cec	03a945bd	03102e1e
+option_patch	DM_LM3_FIXED_RES	79e5950ffa85acf63e28c9aec051eac2	0x1d1968	03a945bd	03102e1e
+option_patch	DM_LM3_FIXED_RES	79e5950ffa85acf63e28c9aec051eac2	0x86745c	41a945bd	01102e1e
+option_patch	DM_LM3_FIXED_RES	79e5950ffa85acf63e28c9aec051eac2	0x8674c0	61a945bd	01102e1e
+option_patch	DM_LM3_FIXED_RES	79e5950ffa85acf63e28c9aec051eac2	0xb81884	21a945bd	01102e1e
+option_patch	DM_LM3_FIXED_RES	79e5950ffa85acf63e28c9aec051eac2	0xb81bf8	00a945bd	00102e1e
+option_patch	DM_LM3_FIXED_RES	79e5950ffa85acf63e28c9aec051eac2	0x45df04	2179211e	01102e1e
+option_patch	DM_LM3_FIXED_RES	79e5950ffa85acf63e28c9aec051eac2	0x45df48	20692d1e	00102e1e
+option_patch	DM_LM3_FIXED_RES	79e5950ffa85acf63e28c9aec051eac2	0x867468	0078211e	00102e1e
+option_patch	DM_LM3_FIXED_RES	79e5950ffa85acf63e28c9aec051eac2	0x8674d4	0078211e	00102e1e
+# PEANUTS: on by default on every phone again (it was until 2026-12-08, #2177): without it 0.2.0 players' Vulkan images grew with each render size until Android
+# closed the game (#2573: 436 to 4,710 MiB in about two minutes on an Adreno 660, no image family made; #2599: 15 fps after 5-8 minutes). Image families cover
+# colour images with VK_EXT_image_compression_control only, never the depth targets, and no phone run showed them holding this game (README.md, Texture memory)
+recommend	any	option.DM_LM3_FIXED_RES=on
+
+
+# ---- Input ----
+# Luigi moves with the left stick and aims with the right; the D-pad calls up the Virtual Boo: the iPhone pad starts in the 3D layout, which has both
+pad_layout	full
+
+# ---- Shader split ----
+shader_groups	/init.dict=init
+shader_note	Luigi's Mansion 3 shaders
+# the NVN depth mode the game sets (nvnDeviceSetDepthMode near = 0): the pipeline archive made offline holds the main0_z vertex entries (dm/gfx/tools/pso_offline.py)
+depth_mode	zero
+# PEANUTS begin: picture shapes, untested candidates (aspect_plan, dm/host/aspect_plan.h): Game settings > Display > Fill
+# NOT SEEN ON A DEVICE. Every place the 1.4.0 pack's main has the packed 1920x1080 sizes in code and the 16/9 float words (a scan of the code on 2026-11-21, no community patch behind them):
+# the 3D view may follow the screen, the 2D layer may not, or the game may draw wrongly or not start with Fill. Fit is unchanged. Take out the
+# rows that prove wrong, and list the game in peanuts/aspect-tested.tsv once a device has shown the rest right (the note says what was seen).
+aspect_plan	79e5950ffa85acf63e28c9aec051eac2	ratio_f32	m0x13c96fc	398ee33f
+# PEANUTS end

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Theme parts: a dialog's glass, the card's colour over what the device blurs behind it -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/pnCard" android:alpha="0.86" />
+</selector>

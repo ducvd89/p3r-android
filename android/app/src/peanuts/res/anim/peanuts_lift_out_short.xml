@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- peanuts_lift_out with Smooth Experience's start screen off: Home stays over the game's window until the cover has grown (510 ms), then fades over it
+     (Motion.EXIT, 120 ms) into the game's window as it was: black, with the log's lines -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@interpolator/peanuts_in" android:zAdjustment="top" android:fromAlpha="1" android:toAlpha="0" android:startOffset="510" android:duration="120" />

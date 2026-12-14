@@ -1,0 +1,9 @@
+# Fresh save: the game goes into the opening cutscene by itself (the throne room by 20 s, Blue Diamond's first line by 40 s) and waits there; no presses.
+# Measured on Android only (AYN Thor, Turnip 27.0.0-R2, fresh save, 2026-12-06): frame 618 at 11.8 s, then 60 fps, so frame 2400 near 41.5 s. Not run on the Mac host.
+save	new
+secs	75
+quick	60
+reach	2400@60
+window	45	15
+shots	30,50
+hang	20

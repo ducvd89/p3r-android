@@ -1,0 +1,39 @@
+# PEANUTS: Trails in the Sky 2nd Chapter, Switch update 1.0.3; SDK 21.4.4, NVN.
+title_id	01007A2027548000
+program_id	01007A2027548000
+name	Trails in the Sky 2nd Chapter
+ipa	Trails-in-the-Sky-2nd-Chapter.ipa
+app_category	public.app-category.role-playing-games
+
+build	v327680	1.0.3	main=5ea394e096752ee3d04debfcea6bf911	subsdk0=fc537f0b21c880e89d6f247d22a150ca	sdk=148394139d9d26ca8afd5c9ba5d30601
+package	v327680
+shader_versions	v327680
+
+# main imports NintendoSDK_movie from subsdk0; the host supplies rtld.
+modules	main subsdk0 sdk
+romfs_marker	multilang_resource_list.json
+zip_store	.mp4:.nxopus:.metallib
+
+# The NPDM declares 16 MiB of system resources; main calls SetMemoryHeapSize.
+# PEANUTS: Start-up requests 0x81200000 bytes of heap and reserves an 11.27 GiB sparse allocator region after the SDK's 1 GiB node area.
+mem_reserve	0x4b0000000
+mem_alias	0x400000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+sys_resource	0x1000000
+
+shader_groups	/asset/=asset /scene/=scene /system_nx/=systemnx
+shader_note	Trails in the Sky 2nd Chapter shaders
+
+# PEANUTS: frame rate choices from 20 to 120 fps, with Game owned (its own pacing). The game starts at 60 fps (0.1.8; Game owned before); a cap paces the display and is
+# marked experimental (fps_limit_present), since no run has yet checked that the game's speed follows elapsed time above its own rate
+fps_limit_max	120
+fps_limit_present	1
+
+
+# PEANUTS: presenting without the present thread's CPU wait (README.md, "Present without the CPU wait")
+option	DM_VK_PRESENT_TL_NO_PREWAIT	Present without CPU wait	Hands each frame to the screen without waiting on the CPU for it first, when the host signals the GPU's timelines. Faster on the tested Adreno 650 Turnip build. Restart the game to apply.	restart
+# PEANUTS: recommended where it was measured (README.md, "Present without the CPU wait"): on the measured Retroid Pocket Flip 2 (Adreno 650, Turnip T30, driverVersion
+# 0x06802063) the game ran faster with host-signalled timelines and no wait before the queue lock (about 35 -> 48.4 displayed fps at the Rolent gate). Recommended
+# on that driver build and GPU only (gpu.device: the Adreno chip ID, 6.5.0.x = Adreno 650)
+recommend	driver.id=18,driver.version=0x06802063,gpu.vendor=0x5143,gpu.device&0xffffff00=0x06050000	option.DM_VK_PRESENT_TL_NO_PREWAIT=on

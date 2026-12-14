@@ -1,0 +1,21 @@
+# kit notes	format 1
+version	2.2.1	2026-12-10	0.2.0	417464223d654610e268d078068e411c2b0abe963f6cca374d1ecae77daaf3a0
+changed	Its settings use the app's newer names. Nothing changes in play.	igawa6	2349
+version	2.2.0	2026-12-06	0.2.0
+game	Builds update 1.2.0 as well as 1.2.1.	Kyss007	1964
+version	2.1.1	2026-11-25	0.1.8	4b27951bb6d7e143f0b4480ead6e7900bbe857a836df85b690481f57b1f77c08
+shaders	The first start prepares more of the shaders the game needs.	igawa6
+version	2.1.0	2026-11-21	0.1.6
+new	Display Fill: the picture takes the shape of your screen. Not tested on this game.	igawa6
+version	2.0.1	2026-11-19	0.1.5
+shaders	Builds read only the files that hold shaders, so the shader step is faster.	igawa6
+version	2.0.0	2026-11-18	0.1.4
+not	The base game 1.0.0 and update 1.0.1 are no longer offered, update 1.2.1 is.	igawa6
+version	1.1.0	2026-11-18	0.1.4
+about	The frame rate clock is made from MacNativeGames' for Wonder.
+new	Frame rate caps from 20 to 120 fps. 60 fps is the default.	igawa6
+version	1.0.1	2026-11-16	0.1.2
+shaders	The first start stutters less, shaders of this game are prepared before you play.	igawa6
+version	1.0.0	2026-11-15	0.1.1
+about	The profile comes from Banana Native.
+new	Builds the base game 1.0.0 and the updates 1.0.1 and 1.2.1. Not tested on a device yet.	igawa6

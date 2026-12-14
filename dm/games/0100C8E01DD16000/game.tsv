@@ -1,0 +1,57 @@
+# Game profile of Europa (Switch, update 1.4.0 = v262144)
+# Format: see dm/games/README.md
+# PEANUTS: a Peanuts Native profile (Banana Native has none for this title); whole file Peanuts' own
+# Unreal Engine 4, SDK 17.5.3, NVN; subsdk0 is the movie module; main imports nn::ro but the RomFS has no NRO. One Unreal pak (EuropaSwitch-Switch.pak) with Oodle-compressed entries.
+# The shaders are 11,537 inline in the pak's cooked packages and Engine/GlobalShaderCache-SF_GLSL_SWITCH.bin, read by shader_split.py with the Oodle streams decoded by the ooz worker (DM_OODLE_OOZ), as DRAGON BALL Z: KAKAROT.
+# Status: provisional (2026-11-30): packed on the PC; plays on the AYN Thor (Turnip) at 59 fps with the survey's memory keys and Background pipelines off (README.md).
+
+# ---- Identity ----
+title_id	0100C8E01DD16000
+program_id	0100C8E01DD16000
+
+# ---- App ----
+name	Europa
+ipa	Europa.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v262144	1.4.0	main=3f2e96a4396944a1c60d83e9127e4b6e	subsdk0=2f9e7f4ec017bb00e214af7c2fd70f4b	sdk=311deab1f062b504f3d646a49ddcd4e8
+package	v262144
+shader_versions	v262144
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	EuropaSwitch/Content/Paks/EuropaSwitch-Switch.pak
+# PEANUTS: no .metallib: Android reads none (peanuts/docs/CONTRIBUTING.md, "The profile")
+zip_store	.pak
+
+# ---- Memory ----
+# Unreal: nninitStartup reserves a 62 GB address region and its FMallocBinned3 takes 37 GB of it, so a 64 GB alias region for the bring-up on the Mac. The rewriter cuts the allocator in any Unreal 4 / 5 main (dm/tools/ue_malloc.py) and gives the region what the alias region has room for (dm/tools/ue_region.py), so an iPhone takes a smaller guest block, as Octopath Traveler 0's profile (docs/reference/memory.md)
+mem_reserve	0x1028000000
+mem_alias	0x1000000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 80 MB of system resource
+sys_resource	0x5000000
+
+# ---- Shader split ----
+# the decoded shader code archives: the engine's global shaders and the game's material shaders
+shader_groups	ShaderArchive-Global-=global ShaderArchive-=game
+shader_note	Europa shaders (Unreal Engine 4 pak, update 1.4.0)
+# ---- Recommended settings ----
+# PEANUTS: Background pipelines off (AYN Thor, Turnip 27.0.0-R2, 2026-11-30): on a first run with them on, the draws skipped while their pipelines were made
+# left the level's lighting bright green and white for the whole level (from the intro's island scene on; 1211 draws skipped), right on every later run;
+# a cold run with DM_VK_PSO_ASYNC=0 drew it right from the start (first-run stalls of up to 3.4 s instead). README.md, Status
+recommend	any	pso_async=off
+# ---- Frame rate ----
+# PEANUTS: Unreal steps the game by elapsed time; the game's config holds 30 with rhi.SyncInterval 2 and leaves t.MaxFPS 0 (AYN Thor log 2026-11-30). fps_target writes rhi.SyncInterval 1 by name
+# (ue_cvar.py, any build); on 1.4.0 the FPSLocker Warehouse rows (0100C8E01DD16000/3F2E96A4396944A1.yaml) take over: t.MaxFPS follows the cap, r.VSync off, as DRAGON QUEST III HD-2D.
+# Both addresses checked offline as the +0x10 value slots of t.MaxFPS (main+0x5ff83f8) and r.VSync (main+0x57f8eb8). 90 / 120 experimental
+fps_target	60
+present_interval	display
+fps_limit	60
+fps_limit_max	120
+# PEANUTS: reviewed FPSLocker Warehouse v4 memory writes for this exact main; no executable patch
+fpslocker	3f2e96a4396944a1c60d83e9127e4b6e	target_f32	0x5ff8408	2	0
+fpslocker	3f2e96a4396944a1c60d83e9127e4b6e	zero_i32	0x57f8ec8	2	0

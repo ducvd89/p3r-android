@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Theme parts (frost and glass looks, values/peanuts_parts.xml): the tint of a frosted control, see-through -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/pnTint" android:alpha="0.72" />
+</selector>

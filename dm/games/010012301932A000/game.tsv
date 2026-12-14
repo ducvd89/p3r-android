@@ -1,0 +1,36 @@
+# Game profile of Melatonin (Switch, update v720896, display version 231013_2). Provisional: written by scripts/build_ipa_from_nsp.py from the survey
+# Format: see dm/games/README.md; bring-up and measurements in README.md beside this file
+# Unity 2021.3.8f1 (IL2CPP) with FMOD, SDK 14.3.1, NVN; subsdk0 is the movie module. The shaders are Unity's Shader and ComputeShader objects under Data/, plus the player's GLSLC outputs in main
+
+# ---- Identity ----
+title_id	010012301932A000
+program_id	010012301932A000
+
+# ---- App ----
+name	Melatonin
+ipa	Melatonin.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v720896	231013_2	main=d98bd80670184d3c16d36e5862cf277a	subsdk0=75c83c09e25f9a4e60bd960815722e86	sdk=2587a39ac2547a780ec0e4b77e22afab
+package	v720896
+shader_versions	v720896
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	Data/sharedassets48.assets.resS
+zip_store	.dat:.resource:.ress
+
+# ---- Memory ----
+# 8 GiB reserved, 7.375 GiB alias (STAR OCEAN THE SECOND STORY R's): with the survey's 4.375 GiB alias, nninitStartup takes a 3.14 GB region
+# (returning to main+0x61c440), Unity's 16 MB blocks fill the rest (mapped up to +4.25 GB), and after about 3 minutes Unity got an empty
+# region and wrote at NULL + 0xffffe0 (main+0x20807c, ALLOC_DEFAULT_MAIN in x19)
+mem_reserve	0x200000000
+mem_alias	0x1d8000000
+# the NPDM declares 16 MB of system resource
+sys_resource	0x1000000
+
+# ---- Shader split ----
+shader_groups	/Data/=data
+shader_note	Melatonin shaders

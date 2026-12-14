@@ -1,0 +1,66 @@
+# Xenoblade Chronicles 3 2.2.1 (SDK 12.3.9, Monolith engine, NVN). Opening gameplay tested on Mac.
+# See README.md for measured status and the build-gated allocator changes.
+
+# ---- Identity ----
+title_id	010074F013262000
+program_id	010074F013262000
+
+# ---- App ----
+name	Xenoblade Chronicles 3
+ipa	XenobladeChronicles3.ipa
+app_category	public.app-category.role-playing-games
+pad_layout	full
+
+# ---- Versions ----
+build	v720896	2.2.1	main=82d187fe9ef9be921b8e1b1cddf7bd28	subsdk0=be1ee79a9968a35a6b63fc8f1036a6d4	sdk=e8cdceb1e77a8465fe20f21928e8d296
+package	v720896
+shader_versions	v720896
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	bf3.ard
+zip_store	.ard:.arh:.pck:.webm:.metallib
+
+# ---- Memory ----
+# the NPDM declares 32 MB of system resource (virtual address memory) and main never sets a heap: a 5 GB block with a 4.375 GB alias region, where the game maps its memory itself
+mem_reserve	0x140000000
+mem_alias	0x118000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 32 MB of system resource
+sys_resource	0x2000000
+# the NPDM's address space type, 39-bit: its own 60 GB malloc region holds only in a 39-bit layout's alias region. The Switch's 64 GB alias region, reserved without commit, holds the game's own reservations without a cut (dm/host/guest_layout.h)
+address_space	39
+
+# ---- Shader split ----
+shader_groups	/movie/=movie /sound/=sound
+shader_note	Xenoblade Chronicles 3 shaders
+
+# The allocator probes the physical-memory budget by mapping until failure.
+
+# ---- Frame rate ----
+# Reviewed FPSLocker Warehouse 2.2.1 (82D187FE9EF9BE92) 60 fps support
+# Whole 60 Hz divisors only (vsync_u32): default 30 fps for handheld thermals, 60 fps selectable, Game owned skips the code plan.
+# Cutscene flag main+0x1ba1a98 (strict boolean 0/1: set at main+0xd15450, cleared at main+0xd15698) drops cutscenes back to 30 fps.
+# Code plan patches dynamic-resolution base frame time (main+0x124f518) and ether-gathering frametime clamp (main+0x67360, with cbz x21 null guard).
+present_interval	display
+fps_limit	30
+fps_limit_min	30
+fps_modes	30,60
+# vsync_u32 writes 60 / fps to both vsync interval slots (read by presentation and the engine wait loop at main+0x124fab0); inverse_f32 sets the UI timestep to 1 / fps.
+fpslocker	82d187fe9ef9be921b8e1b1cddf7bd28	vsync_u32	@0x1b42db0	2	0
+fpslocker	82d187fe9ef9be921b8e1b1cddf7bd28	inverse_f32	0x1ba1a90/0x80	1	1:1
+fpslocker	82d187fe9ef9be921b8e1b1cddf7bd28	flag_cap_u8	@0x1ba1a98	1	1:30
+# etherFix code cave (main+0x67360), clamps [x21,#0x214] to 1/30 s (0x3d088889): ldr x21,[x0]; cbz x21,+0x10; mov w8,#0x8889; movk w8,#0x3d08,lsl #16; str w8,[x21,#0x214]; ret
+fpslocker_plan	82d187fe9ef9be921b8e1b1cddf7bd28	c0x0	-	150040f9
+fpslocker_plan	82d187fe9ef9be921b8e1b1cddf7bd28	c0x4	-	950000b4
+fpslocker_plan	82d187fe9ef9be921b8e1b1cddf7bd28	c0x8	-	28119152
+fpslocker_plan	82d187fe9ef9be921b8e1b1cddf7bd28	c0xc	-	08a1a772
+fpslocker_plan	82d187fe9ef9be921b8e1b1cddf7bd28	c0x10	-	a81602b9
+fpslocker_plan	82d187fe9ef9be921b8e1b1cddf7bd28	c0x14	-	c0035fd6
+fpslocker_plan	82d187fe9ef9be921b8e1b1cddf7bd28	m0x67360	150040f9	l0x0
+# Dynamic resolution base frame time (main+0x124f518): adrp x8, aux+0x0; ldr s0, [x8] (1/60 s = 0x3c888889; multiplied by vsync at main+0x124f544)
+fpslocker_plan	82d187fe9ef9be921b8e1b1cddf7bd28	m0x124f518	086540f9	p8:0x0
+fpslocker_plan	82d187fe9ef9be921b8e1b1cddf7bd28	m0x124f51c	00013fd6	000140bd
+fpslocker_plan	82d187fe9ef9be921b8e1b1cddf7bd28	d0x0	-	8988883c

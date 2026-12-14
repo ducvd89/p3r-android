@@ -1,0 +1,41 @@
+# first app versions	format 1
+# What a kit may hold that an app reads only from some version on, and the first app version that reads it (BUILD-KITS.md, "Minimum app version"):
+# patch_format, patch_row, binding_key and patch_rule for what the patch table reader takes (dm/tools/nso_match.py read_patch_table), profile_schema for the first 8
+# bytes of a profile.bin (its magic and schema: the host reads one schema only, profile_rt.c). A kit's min_app is the highest of its line's X.Y.0 and these
+# for what it holds. A new row kind, binding key, rule or table format, or a new profile schema, gets a row here with the first app version that reads it:
+# kits.py verify fails without one. Until a line's first release, a new profile schema replaces its line's row: no app of the line reads the old one.
+patch_format	1	0.2.0
+patch_row	binding	0.2.0
+patch_row	capability	0.2.0
+patch_row	cut	0.2.0
+patch_row	match	0.2.0
+patch_row	match_cut	0.2.0
+patch_row	match_function	0.2.0
+patch_row	obs	0.2.0
+patch_row	rule	0.2.0
+patch_row	step_adrp	0.2.0
+patch_row	step_b	0.2.0
+patch_row	step_bl	0.2.0
+patch_row	step_label	0.2.0
+patch_row	step_put	0.2.0
+patch_row	step_reloc_alias	0.2.0
+patch_row	step_reloc_block	0.2.0
+patch_row	step_reloc_site	0.2.0
+patch_row	step_render_scale	0.2.0
+patch_row	step_site	0.2.0
+patch_row	step_word	0.2.0
+patch_row	variant_cut	0.2.0
+patch_row	variant_pin	0.2.0
+patch_row	variant_rows	0.2.0
+binding_key	blocked	0.2.0
+binding_key	checked	0.2.0
+binding_key	goal	0.2.0
+binding_key	kept	0.2.0
+binding_key	now	0.2.0
+binding_key	purpose	0.2.0
+binding_key	what	0.2.0
+binding_key	why	0.2.0
+patch_rule	unity_tsb	0.2.0
+patch_rule	ue3_task_ring	0.2.0
+patch_rule	ue3_gmalloc	0.2.0
+profile_schema	52504e50828b4e5c	0.2.0

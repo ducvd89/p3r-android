@@ -1,0 +1,218 @@
+format	1
+# ASTRAL CHAIN (01007300020FA000): the rewriter's patches of this game's own builds, as rows (dm/games/README.md, patches.tsv), which dm/tools/patch_nso.py loads
+# ("Registered patches"). Patches of Nintendo SDK module builds are in dm/tools/sdk_patches.py
+# 1.0.1 main 4b159f0f7a360669738390ee8657b4f0: host-paced gameplay; fixed-step cinematics retain 30 fps for audio sync. Target 0 runs the original instructions at
+# every hook. The Android host paces the elapsed-time clock; other hosts use whole vsyncs. Every game-code hook is asserted below (step_reloc_site checks the
+# original word); the NSO build ID gates the entire set. Its frame step stubs as step_* rows (patch_nso.py "Frame step in whole vsyncs"): the clock is this
+# profile's own words; the integer timer and camera helpers are adapted from the MIT-licensed AstralChain-Dynamic-FPS v1.1.1
+# (https://github.com/yogesh1239/AstralChain-Dynamic-FPS/tree/79965b4df077f64b27b74456d0db88c6afac5bbe), in frame_step_helpers.tsv, which the rewriter moves
+# into its patch area (step_reloc_block; nso_asm.py relocate), never into upstream's padding or empty-function caves; the hooks' words in step_reloc_site rows
+# come from the same mod. Its license, for both:
+#
+# MIT License
+# Copyright (c) 2026 yogesh1239
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+#
+# At main+0x91dc10 x19 is the clock, w21 selects elapsed-time gameplay (0 is fixed-step cinematics), x20 is this frame's timestamp. The ordinary
+# epilogue restores d8/x19/x20/x21. s0/s1/s2 and x8/x16/x17 are scratch here.
+step_label	4b159f0f7a360669738390ee8657b4f0	core
+step_adrp	4b159f0f7a360669738390ee8657b4f0	x16	state	adrp x16, the frame step state page (the elapsed-time branch and the clock use it)
+# The Android host enables elapsed-time pacing at state +0x3c. Cinematics
+# still use the original fixed 30 Hz step. At game clock entry s0 holds the
+# elapsed milliseconds and +0xdc gives the number of 30 Hz ticks per ms.
+# The first sample uses 30 / target until the game has a timestamp pair.
+step_word	4b159f0f7a360669738390ee8657b4f0	b9403e11	ldr w17,[x16,#0x3c]
+step_word	4b159f0f7a360669738390ee8657b4f0	34000191	cbz w17, clock_start
+step_word	4b159f0f7a360669738390ee8657b4f0	34000175	cbz w21, clock_start
+step_word	4b159f0f7a360669738390ee8657b4f0	b900061f	str wzr,[x16,#4]
+step_word	4b159f0f7a360669738390ee8657b4f0	b900261f	str wzr,[x16,#0x24]
+step_word	4b159f0f7a360669738390ee8657b4f0	1e27d001	fmov s1,#30.0
+step_word	4b159f0f7a360669738390ee8657b4f0	bd400208	ldr s8,[x16]
+step_word	4b159f0f7a360669738390ee8657b4f0	1e281828	fdiv s8,s1,s8
+step_word	4b159f0f7a360669738390ee8657b4f0	1e202008	fcmp s0,#0.0
+step_word	4b159f0f7a360669738390ee8657b4f0	5400006d	b.le speed_override
+step_word	4b159f0f7a360669738390ee8657b4f0	bd40de61	ldr s1,[x19,#0xdc]
+step_word	4b159f0f7a360669738390ee8657b4f0	1e210808	fmul s8,s0,s1
+step_word	4b159f0f7a360669738390ee8657b4f0	14000017	b clock+0x58: the game's positive speed override (the clock's bl below)
+# Core: frame-state +4 marks a 30 fps cinematic; +0x24 fixes its step at two
+# vsyncs. Gameplay takes the host's step (+0x20), or 60 / target before the first
+# present. Game clock +0xd0 is the floating 30 Hz step, +0xd4 retains fractional
+# ticks, +0xd8 publishes whole ticks. Integer consumers therefore advance 30
+# ticks per second at both 30 and 60 fps instead of truncating every half tick.
+step_word	4b159f0f7a360669738390ee8657b4f0	350000d5	cbnz w21, #0x18
+step_word	4b159f0f7a360669738390ee8657b4f0	52800031	mov w17, #1
+step_word	4b159f0f7a360669738390ee8657b4f0	b9000611	str w17, [x16, #4]
+step_word	4b159f0f7a360669738390ee8657b4f0	52800051	mov w17, #2
+step_word	4b159f0f7a360669738390ee8657b4f0	b9002611	str w17, [x16, #0x24]
+step_word	4b159f0f7a360669738390ee8657b4f0	1400000a	b #0x3c
+step_word	4b159f0f7a360669738390ee8657b4f0	b900061f	str wzr, [x16, #4]
+step_word	4b159f0f7a360669738390ee8657b4f0	b900261f	str wzr, [x16, #0x24]
+step_word	4b159f0f7a360669738390ee8657b4f0	b9402211	ldr w17, [x16, #0x20]
+step_word	4b159f0f7a360669738390ee8657b4f0	350000d1	cbnz w17, #0x3c
+step_word	4b159f0f7a360669738390ee8657b4f0	bd400200	ldr s0, [x16]
+step_word	4b159f0f7a360669738390ee8657b4f0	1e27d001	fmov s1, #30.00000000
+step_word	4b159f0f7a360669738390ee8657b4f0	1e212821	fadd s1, s1, s1
+step_word	4b159f0f7a360669738390ee8657b4f0	1e201820	fdiv s0, s1, s0
+step_word	4b159f0f7a360669738390ee8657b4f0	1e390011	fcvtzu w17, s0
+step_word	4b159f0f7a360669738390ee8657b4f0	1e230228	ucvtf s8, w17
+step_word	4b159f0f7a360669738390ee8657b4f0	1e2c1001	fmov s1, #0.50000000
+step_word	4b159f0f7a360669738390ee8657b4f0	1e210908	fmul s8, s8, s1
+step_word	4b159f0f7a360669738390ee8657b4f0	34000115	cbz w21, #0x68
+step_word	4b159f0f7a360669738390ee8657b4f0	f9401a08	ldr x8, [x16, #0x30]
+step_word	4b159f0f7a360669738390ee8657b4f0	8b314108	add x8, x8, w17, uxtw
+step_word	4b159f0f7a360669738390ee8657b4f0	f9001a08	str x8, [x16, #0x30]
+step_bl	4b159f0f7a360669738390ee8657b4f0	0x8a9570	bl: the game's positive speed override
+step_word	4b159f0f7a360669738390ee8657b4f0	1e202008	fcmp s0, #0.0
+step_word	4b159f0f7a360669738390ee8657b4f0	5400004d	b.le #0x68
+step_word	4b159f0f7a360669738390ee8657b4f0	1e200908	fmul s8, s8, s0
+step_word	4b159f0f7a360669738390ee8657b4f0	1e201001	fmov s1, #2.00000000
+step_word	4b159f0f7a360669738390ee8657b4f0	1e217900	fminnm s0, s8, s1
+step_word	4b159f0f7a360669738390ee8657b4f0	bd00d260	str s0, [x19, #0xd0]
+step_word	4b159f0f7a360669738390ee8657b4f0	bd40d661	ldr s1, [x19, #0xd4]
+step_word	4b159f0f7a360669738390ee8657b4f0	1e202821	fadd s1, s1, s0
+step_word	4b159f0f7a360669738390ee8657b4f0	1e390028	fcvtzu w8, s1
+step_word	4b159f0f7a360669738390ee8657b4f0	1e230102	ucvtf s2, w8
+step_word	4b159f0f7a360669738390ee8657b4f0	1e223821	fsub s1, s1, s2
+step_word	4b159f0f7a360669738390ee8657b4f0	bd00d661	str s1, [x19, #0xd4]
+step_word	4b159f0f7a360669738390ee8657b4f0	b900da68	str w8, [x19, #0xd8]
+step_word	4b159f0f7a360669738390ee8657b4f0	b900e67f	str wzr, [x19, #0xe4]
+step_b	4b159f0f7a360669738390ee8657b4f0	0x91dcb4	b: the timestamp and the epilogue
+# Initialize the clock before the first elapsed sample
+step_label	4b159f0f7a360669738390ee8657b4f0	first
+step_word	4b159f0f7a360669738390ee8657b4f0	1e2703e0	fmov s0,wzr: no previous time sample
+step_b	4b159f0f7a360669738390ee8657b4f0	core	b core
+# The mod's own measured-time clock entry (main+0xa0e7d0) and its first-sample entry (main+0xa0e828) are this clock: a helper or hook word branching
+# there goes to it. Its helpers follow, moved into the patch area in their order (step_reloc_block)
+step_reloc_alias	4b159f0f7a360669738390ee8657b4f0	0xa0e7d0	core
+step_reloc_alias	4b159f0f7a360669738390ee8657b4f0	0xa0e828	first
+step_reloc_block	4b159f0f7a360669738390ee8657b4f0	frame_step_helpers.tsv	74bcc158fb2605367a9a27c61644cd520b7fd427f2701cad744cf32f4271e179	AstralChain-Dynamic-FPS v1.1.1 (yogesh1239, MIT)
+# The hooks: each checks the original word and puts a branch to a stub that runs the mod's word there when the frame step is on (target fps not 0) and the
+# original when it is off, both moved to the stub (step_reloc_site). cbz changes no flags: every original flag and x16/x17 are kept, also at decrement sites
+# whose caller reads the resulting flags. <offset> <original bytes> <the mod's word> <purpose>
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0xd5dd4	08050071	9424e3eb	[hs] +0x2024 sibling path: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0xd5e28	08050071	1424e2b2	S3 +0x2024 exact-zero (D1 handler 0xD3380) +0x2024: b 0xa0e8f0 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0xe7f64	08050071	14249a4b	15-count (v1 site 3) +0x2020: b 0xa0e890 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0xf7ce8	08050071	14245af6	chain bind (v1 site 4) +0x2024: b 0xa0e8c0 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0xf8720	08050071	14245850	S3 15-count in site-4 routine +0x2020: b 0xa0e860 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2828ac	08050071	141e301d	+0xF64 short latch +0xf64: b 0xa0e920 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283044	08050051	141e2e97	bank +0x1364 buffer +0x1364: b 0xa0eaa0 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283054	08050051	141e2e9b	bank +0x1368 buffer +0x1368: b 0xa0eac0 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283064	08050051	141e2e9f	bank +0x136c buffer +0x136c: b 0xa0eae0 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283074	08050051	141e2ea3	bank +0x138c buffer +0x138c: b 0xa0eb00 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283084	08050051	141e2ea7	bank +0x1378 buffer +0x1378: b 0xa0eb20 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283094	08050051	141e2eab	bank +0x137c buffer +0x137c: b 0xa0eb40 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2830a4	08050051	141e2eaf	bank +0x1390 buffer +0x1390: b 0xa0eb60 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2830b4	08050051	141e2eb3	bank +0x1370 buffer +0x1370: b 0xa0eb80 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2830c4	08050051	141e2eb7	bank +0x1374 buffer +0x1374: b 0xa0eba0 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2830d4	08050051	141e2ebb	bank +0x13a4 buffer +0x13a4: b 0xa0ebc0 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2830e4	08050051	141e2ebf	bank +0x13a8 buffer +0x13a8: b 0xa0ebe0 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2830f4	08050051	141e2ec3	bank +0x13cc buffer +0x13cc: b 0xa0ec00 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283100	08050071	141e2e14	+0x14B8 buffer +0x14b8: b 0xa0e950 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x28311c	08050071	141e2e19	+0x46AEF0 tap buffer +0x46aef0: b 0xa0e980 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283138	08050051	141e2eba	bank +0x1470 buffer +0x1470: b 0xa0ec20 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283148	08050051	141e2ebe	bank +0x1474 buffer +0x1474: b 0xa0ec40 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283158	08050051	141e2ec2	bank +0x1478 buffer +0x1478: b 0xa0ec60 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283168	08050051	141e2ec6	bank +0x147c buffer +0x147c: b 0xa0ec80 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283178	08050051	141e2eca	bank +0x1480 buffer +0x1480: b 0xa0eca0 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283188	08050051	141e2ece	bank +0x1484 buffer +0x1484: b 0xa0ecc0 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283198	08050051	141e2ed2	bank +0x1488 buffer +0x1488: b 0xa0ece0 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2831a8	08050051	141e2ed6	bank +0x148c buffer +0x148c: b 0xa0ed00 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2831b8	08050051	141e2eda	bank +0x1490 buffer +0x1490: b 0xa0ed20 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2831c8	08050051	141e2ede	bank +0x1450 buffer +0x1450: b 0xa0ed40 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2831dc	08050051	141e2ee1	bank +0x1454 buffer +0x1454: b 0xa0ed60 (was sub w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283294	29050071	941e2eca	[hs] +0x46AE28 window: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283360	08050071	941e2e88	[hs] +0x46ADAC exact-zero: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x283a94	4a050071	141e2d03	[isubs] +0x46B4C4 lockout: b cave 0xa0eea0 (was subs w10, w10, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2846f0	2a050011	141e29f8	[up] +0x46B62C up-counter: b cave 0xa0eed0 (was add w10, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x284ad4	08050071	941e28ab	[hs] +0x14E0 window: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x284af0	08050071	941e28a4	[hs] +0x46AEF8 window: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x284b00	08050071	941e28a0	[hs] +0xDA4 window (set 15 at 0x325300; next to r3 0x284AD4/0x284AF0): bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x284bb8	08050071	941e2872	[hs] +0x46AF00 window: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x284bf4	08050071	941e2863	[hs] +0x46AF04 window: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x285464	08050071	941e2647	[hs] +0x46AE10 queue window: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2856f8	29050071	941e25b1	[hs] +0x46AE14 re-injected press window: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x286c2c	29050011	141e20ae	[upmin1] +0xC50 tap/hold count-up: b cave 0xa0eee4 (was add w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x286e38	08050071	941e1fd2	[hs] +0x14E0 window: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x286f98	08050071	941e1f7a	[hs] +0x14E0 window: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x287044	08050071	941e1f4f	[hs] +0x14E0 window: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x28759c	08050071	141e1d05	+0x14D4 buffer +0x14d4: b 0xa0e9b0 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2875ac	08050071	141e1d0d	+0x14D8 buffer +0x14d8: b 0xa0e9e0 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2875bc	08050071	141e1d15	+0x1414 buffer +0x1414: b 0xa0ea10 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2875cc	08050071	141e1d1d	+0x149C buffer +0x149c: b 0xa0ea40 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2875dc	08050071	141e1d25	+0x14DC buffer +0x14dc: b 0xa0ea70 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x287694	49050071	941e1e4e	[hs] +0x13A0 second-tap window, path A (b.ge -> 0x28772C mov w10,w9; str): bl stub_w10w9 0xa0efcc (was subs w9, w10, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x2876d4	08050071	941e1dab	[hs] +0x14D4 r2-sibling path (shares store 0x2875A4 with r2 0x28759C): bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x287724	49050071	941e1e2a	[hs] +0x13A0 second-tap window, path B (b.lt -> 0x287734): bl stub_w10w9 0xa0efcc (was subs w9, w10, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x287738	29050071	941e1da1	[hs] +0x139C window (set 15 with bank +0x137C at 0x287764/0x287790): bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x28783c	29050071	941e1d60	[hs] +0x13B0 window (set 15 at 0x287830 next to bank +0x13A8 = 15): bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x288f40	29050071	941e179f	[hs] lockout bank +0x46a8b0: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x288f5c	29050071	941e1798	[hs] lockout bank +0x46a8c4: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x288f78	29050071	941e1791	[hs] lockout bank +0x46b3a8: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x288f94	29050071	941e178a	[hs] lockout bank +0x46b3ac: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x288fb0	29050071	941e1783	[hs] lockout bank +0x46b460: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x288fcc	29050071	941e177c	[hs] lockout bank +0x46b464: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x288fe8	29050071	941e1775	[hs] lockout bank +0x46b490: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x289004	29050071	941e176e	[hs] lockout bank +0x46b49c: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x289020	29050071	941e1767	[hs] lockout bank +0x46b638: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x28903c	29050071	941e1760	[hs] lockout bank +0x46b640: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x289244	29050071	941e16de	[hs] lockout bank +0x46b658: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x289260	29050071	941e16d7	[hs] lockout bank +0x46b664: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x28927c	29050071	941e16d0	[hs] lockout bank +0x46b66c: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x289298	29050071	941e16c9	[hs] lockout bank +0x46b39c: bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x308a9c	08050071	141c1765	combo cue (v1 site 1) +0x1290: b 0xa0e830 (was subs w8,w8,#1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x32cac8	29050071	941b88bd	[hs] player deferred hitstop delay +0x7e88; exact-zero -> 0x91D6A0(w2=0): bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x32cdc0	29050071	941b87ff	[hs] player deferred hitstop delay +0x7e94; exact-zero -> 0x91D6A0(w2=0): bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x32d0b8	29050071	941b8741	[hs] player deferred hitstop delay +0x7e80; exact-zero -> 0x91D6A0(w2=0): bl hs_w9 0xa0edbc (was subs w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x3a2d40	08582a1e	94074da9	was fmin s8,s0,s10 -> bl 0x5763E4
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x3a2d80	28582a1e	94074d9b	was fmin s8,s1,s10 -> bl 0x5763EC
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x3a2dc0	48cd291e	94074d8d	was fcsel s8,s10,s9,gt -> bl 0x5763F4
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x48be14	0800381e	b940d908	Replace FCVTZS: ldr w8,[x8,#0xD8]
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3d30	08050071	94146c14	[hs] +0x38 delay set by 0x4F27A0(w3); exact-zero -> 0x4F27A0(+0x3C,+0x40) issues the scale: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3d5c	08050071	94146c09	[hs] +0x34 duration of scale +0x30; exact-zero -> sound 0x8DD890 + 0x923B90(+0xE8); expiry -> +0x30=1.0: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3d98	08050071	94146bfa	[hs] +0x48 duration of scale +0x44; exact-zero -> +0x14=0; expiry -> +0x44=1.0: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3db0	08050071	94146bf4	[hs] +0x74 duration of scale +0x70; exact-zero -> +0x10=0, 0x923B90(+0x100); expiry -> +0x70=1.0: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3e4c	08050071	94146bcd	[hs] +0xA8 request suppression window: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3e64	08050071	94146bc7	[hs] +0x48 sibling path after +0x34 expiry: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3e78	08050071	94146bc2	[hs] +0x74 sibling path after +0x48 expiry: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3f04	08050071	94146b9f	[hs] +0xA8 request suppression window, b.lt path: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3f14	08050071	94146b9b	[hs] +0xA4 duration of scale +0xA0: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3f3c	08050071	94146b91	[hs] +0x54 duration of scale +0x50: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3f54	08050071	94146b8b	[hs] +0x80 hold-request delay: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3f88	08050071	94146b7e	[hs] +0x54 sibling path after +0xA4 expiry: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f3fb0	08050071	94146b74	[hs] +0x8C cue delay after request release; exact-zero -> sound 0x8DD890: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f4010	29050051	14146b98	[clamp1] +0x8C clamped decrement: b cave 0xa0ee70 (was sub w9, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f4018	08050011	14146b9d	[up] +0x84 freeze-phase count-up: b cave 0xa0ee8c (was add w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f406c	607e40bd	14146bd0	[ramp] manager +0x7C ramp step c*T: b cave 0xa0efac (was ldr s0, [x19, #0x7c]; 0x4F4070 now skipped)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x4f41b0	08050071	94146af4	[hs] +0xB4 window; expiry -> +0xAC=0: bl hs_w8 0xa0ed80 (was subs w8, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x57e7dc	00d340bd	b940db08	Load whole ticks: ldr w8,[x24,#0xD8]
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x57e7e0	0800391e	34000188	Zero ticks: cbz w8,0x57E810
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x91dbdc	c80600b4	b4786268	First sample: cbz x8,0xA0E828
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x91dc10	d5010034	1403c2f0	Measured sample: b 0xA0E7D0
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x91de50	10060071	1403c42d	[isubs] clock +0x34 delay: b cave 0xa0ef04 (was subs w16, w16, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x91dee8	10060071	1403c413	[naive] clock +0x30 duration: b cave 0xa0ef34 (was subs w16, w16, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abc68	09050071	14018cbd	[rumble] rumble channel 0 count +0x48: b stub 0xa0ef5c -> rh_w8 (was subs w9, w8, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abc7c	2a050071	14018cba	[rumble] rumble channel count +0x60: b stub 0xa0ef64 -> rh_w9 (was subs w10, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abcc0	2a050071	14018cab	[rumble] rumble channel count +0x60: b stub 0xa0ef6c -> rh_w9 (was subs w10, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abcdc	2a050071	14018ca8	[rumble] rumble channel count +0x78: b stub 0xa0ef7c -> rh_w9 (was subs w10, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abd34	2a050071	14018c90	[rumble] rumble channel count +0x60: b stub 0xa0ef74 -> rh_w9 (was subs w10, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abd50	2a050071	14018c8d	[rumble] rumble channel count +0x78: b stub 0xa0ef84 -> rh_w9 (was subs w10, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abd6c	2a050071	14018c8a	[rumble] rumble channel count +0x90: b stub 0xa0ef94 -> rh_w9 (was subs w10, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abdd0	2a050071	14018c6f	[rumble] rumble channel count +0x78: b stub 0xa0ef8c -> rh_w9 (was subs w10, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abdec	2a050071	14018c6c	[rumble] rumble channel count +0x90: b stub 0xa0ef9c -> rh_w9 (was subs w10, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abe8c	2a050071	14018c46	[rumble] rumble channel count +0x90: b stub 0xa0efa4 -> rh_w9 (was subs w10, w9, #1)
+step_reloc_site	4b159f0f7a360669738390ee8657b4f0	0x9abf40	29050011	14018c02	[up] pad auto-repeat count +0x30: b cave 0xa0ef48 (was add w9, w9, #1)
+binding	what=60 fps frame step (112 sites)	now=build	goal=game	purpose=frame rate	why=the game's own clock and timers (a community 60 fps mod on the host's frame step)	blocked=frame-step stubs have no function-matched form yet

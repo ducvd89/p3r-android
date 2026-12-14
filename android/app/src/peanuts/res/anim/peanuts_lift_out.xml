@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A game starts from Home's cover (LaunchLift): Home stays over the game's window while its cover grows into the start screen and the start screen waits
+     for the game's window (black until it has drawn), then fades over it (Motion.EXIT, 120 ms). The game's start screen shows the same picture by then -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@interpolator/peanuts_in" android:zAdjustment="top" android:fromAlpha="1" android:toAlpha="0" android:startOffset="1200" android:duration="120" />

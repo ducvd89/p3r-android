@@ -1,0 +1,43 @@
+# PEANUTS: new profile (not in Banana Native). Tiebreak: Official Game of the ATP and WTA (Big Ant Studios' engine on NVN, SDK 19.3.3), update v327680 (the NACP's
+# PEANUTS: display version 1.5.0; the base game's NACP calls it Tiebreak+, the update's Tiebreak: Grand Slam Edition). Started from the NSP script's provisional profile
+# PEANUTS: (survey on Linux: the heap check did not run, so the memory keys are the survey's guess). The ExeFS has main, sdk and subsdk0 (NintendoSDK_movie, not loaded).
+# PEANUTS: The RomFS is 54,867 hashed files under data/ in Big Ant's chunk chains (shader_split.py chained); the shaders are one blob, data/e4/5e4095ee55f1e2 (bigant_shaders).
+
+# ---- Identity ----
+title_id	010008301AA96000
+program_id	010008301AA96000
+
+# ---- App ----
+name	Tiebreak: Official Game of the ATP and WTA
+ipa	Tiebreak.ipa
+app_category	public.app-category.sports-games
+
+# ---- Versions ----
+build	v327680	1.5.0	main=fedcf99fa055b68a0ac25340a0fd7884	sdk=a65883c2863f42f93e0f43f2d7aba0e8
+package	v327680
+shader_versions	v327680
+
+# ---- Files ----
+# not loaded, main takes nothing from them the host does not supply: subsdk0 (NintendoSDK_movie)
+modules	main sdk
+romfs_marker	data/da/855744fca105c3
+zip_store	.log:.nro:.nx
+
+# ---- Graphics ----
+# PEANUTS: display pacing (method A), every cap from 20 to 120, by the owner's decision from the game's behaviour (2026-12-02). Measured on an AYN Thor
+# PEANUTS: (Turnip 27.0.0-R2): the game's own interval 2 renders 29.6 fps; display pacing rendered 20.0 at cap 20 and 29.9 at cap 30. Game speed per cap was not measured.
+present_interval	display
+fps_limit	60
+fps_limit_max	120
+
+# ---- Memory ----
+# main sets a heap of at most the pool − 64 MB: a 3328 MB heap region. The NPDM declares 0 MB of system resource
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+sys_resource	0x0
+
+# ---- Shader split ----
+shader_groups	/data/=data /.nrr/=nrr /nro/=nro
+shader_note	Tiebreak shaders (data/e4/5e4095ee55f1e2, Big Ant's shader blob)

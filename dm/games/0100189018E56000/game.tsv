@@ -1,0 +1,38 @@
+# Game profile of GrimGrimoire OnceMore (Switch, base game v0)
+# Format: see dm/games/README.md
+# PEANUTS: a Peanuts Native profile (Banana Native has none for this title); whole file Peanuts' own
+# Vanillaware's game (NIS America), SDK 13.3.0, NVN, CRIWARE. The whole RomFS is one CRI CPK (GRIM_US.CPK); the shaders are 186 whole GLSLC outputs in main, as on 13 Sentinels: Aegis Rim.
+# Status: provisional profile (dm/games/profile_guess.py from the survey); memory values not measured, the survey's guess. Plays on Android (AYN Thor); see README.md
+
+# ---- Identity ----
+title_id	0100189018E56000
+program_id	0100189018E56000
+
+# ---- App ----
+name	GrimGrimoire OnceMore
+ipa	GrimGrimoireOnceMore.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v0	1.0.0	main=3020d5d465c0c4b77e31cbe7b434d259	sdk=2bf3519216f5b9d3e8ce26863c2e98b6
+package	v0
+shader_versions	v0
+
+# ---- Files ----
+# every module main imports from
+modules	main sdk
+romfs_marker	GRIM_US.CPK
+zip_store	.cpk
+
+# ---- Memory ----
+# main sets a heap of at most the pool − 64 MB: a 3328 MB heap region
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
+sys_resource	0x0
+
+# ---- Shader split ----
+shader_groups	/=romfs
+shader_note	GrimGrimoire OnceMore shaders

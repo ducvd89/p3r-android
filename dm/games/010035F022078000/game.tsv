@@ -1,0 +1,49 @@
+# DRAGON BALL: Sparking! ZERO (Unreal Engine 4/5, SDK 14.3.0)
+# PEANUTS: provisional profile generated on Linux
+
+# ---- Identity ----
+title_id	010035F022078000
+program_id	010035F022078000
+
+# ---- App ----
+name	DRAGON BALL: Sparking! ZERO
+ipa	DragonBallSparkingZero.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v0	1.0.0	main=764daf48e0d3500e369c1baffa5159d6	subsdk0=c781dd63daf0ddcdb9975da50a198f93	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
+# PEANUTS: 2.0.76 bring-up, build IDs from nxnative 2f959ede5f1e08f10fe214e2e61933a051bdd515.
+build	v327680	2.0.76	main=68edafd68c7bc1a1af50b82aac838018	subsdk0=c781dd63daf0ddcdb9975da50a198f93	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
+# PEANUTS: shaders specific to one build carry its version in their source path.
+package	v327680
+shader_versions	v0 v327680
+
+# ---- Files ----
+modules	main subsdk0 sdk
+romfs_marker	SparkingZERO/Content/Paks/pakchunk0-Switch.ucas
+zip_store	.pak:.ttf:.ucas:.usm:.utoc:.metallib
+
+# ---- Graphics ----
+# PEANUTS: 60 fps with patches.py (dnyan007, #302)
+fps_target	60
+fps_modes	60
+# PEANUTS: The 2.0.76 engine reads its fixed rate from GEngine+0x9c8. The GOT slot points to the global that holds GEngine.
+fps_limit	60
+fpslocker	68edafd68c7bc1a1af50b82aac838018	target_f32	0x8dbfb40/0x0/0x9c8	1	0
+# PEANUTS: rhi.SyncInterval is a TAutoConsoleVariable at main+0x99ab2d8. Its value pointer is at +0x10.
+fpslocker	68edafd68c7bc1a1af50b82aac838018	vsync_u32	0x99ab2e8	2	0
+ue_texture_pool	1000
+
+# ---- Memory ----
+mem_reserve	0xF0000000
+mem_alias	0xC8000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+sys_resource	0x1E00000
+
+# ---- Input ----
+pad_layout	full
+
+# ---- Shader split ----
+shader_groups	ShaderArchive-Global-=global ShaderArchive-=game
+shader_note	DRAGON BALL: Sparking! ZERO shaders

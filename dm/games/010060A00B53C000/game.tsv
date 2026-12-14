@@ -1,0 +1,37 @@
+# Broforce (Free Lives / Devolver Digital; Unity 2017.4.7f1, IL2CPP), SDK 5.4, NVN.
+# PEANUTS: started from the NSP script's provisional profile (dm/games/profile_guess.py) on update v327680 (1.1.3167); the shader group is Unity's /Data/.
+
+# ---- Identity ----
+title_id	010060A00B53C000
+program_id	010060A00B53C000
+
+# ---- App ----
+name	Broforce
+ipa	010060a00b53c000.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v327680	1.1.3167	main=e6f75241a0b6a74f83d3e22e48e8e664	subsdk0=41097c438a36afd2e879fa6f5e0f0850	sdk=26ffb122262ca25e4c016c0af2f92a29
+package	v327680
+shader_versions	v327680
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	Data/StreamingAssets/sharedsounds.assetbundle
+zip_store	.assetbundle:.assets:.dat:.png:.resource:.ress
+
+# ---- Memory ----
+# main sets a heap of at most the pool − 64 MB: a 3328 MB heap region
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
+sys_resource	0x0
+# used memory for the current rewritten modules (PEANUTS: from profile_guess.mem_used on the Android pack, since there is no Mac build; without it a game can size its heap over its own code)
+mem_used	0x5a00000
+
+# ---- Shader split ----
+shader_groups	/Data/=data
+shader_note	Broforce shaders

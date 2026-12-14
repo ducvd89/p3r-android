@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Themes (Settings › App › Look › Theme, dev.peanuts.theme): each of Banana's 15 bn_* colours is, in this overlay, a colour list that reads
+         one of these attributes (res/color, res/color-night), and dev.peanuts.theme.Themes puts one PeanutsColors style on every activity's theme,
+         on the application's and on the Peanuts presentations' before their views are made. Every screen that reads bn_* takes the theme that way,
+         without a line in Ui, PUi or MainActivity. Classic is upstream's own two sets (values-night/peanuts_classic_colors.xml): it still follows
+         Android's dark mode -->
+    <attr name="pnBg" format="color" />
+    <attr name="pnCard" format="color" />
+    <attr name="pnCardStroke" format="color" />
+    <attr name="pnTint" format="color" />
+    <attr name="pnBanana" format="color" />
+    <attr name="pnBananaDeep" format="color" />
+    <attr name="pnOnBanana" format="color" />
+    <attr name="pnText" format="color" />
+    <attr name="pnText2" format="color" />
+    <attr name="pnAccent" format="color" />
+    <attr name="pnLeaf" format="color" />
+    <attr name="pnOnLeaf" format="color" />
+    <attr name="pnDanger" format="color" />
+    <attr name="pnDangerTint" format="color" />
+    <attr name="pnWarnTint" format="color" />
+
+    <style name="PeanutsColors.Classic" parent="">
+        <item name="pnBg">@color/pn_classic_bg</item>
+        <item name="pnCard">@color/pn_classic_card</item>
+        <item name="pnCardStroke">@color/pn_classic_card_stroke</item>
+        <item name="pnTint">@color/pn_classic_tint</item>
+        <item name="pnBanana">@color/pn_classic_banana</item>
+        <item name="pnBananaDeep">@color/pn_classic_banana_deep</item>
+        <item name="pnOnBanana">@color/pn_classic_on_banana</item>
+        <item name="pnText">@color/pn_classic_text</item>
+        <item name="pnText2">@color/pn_classic_text_2</item>
+        <item name="pnAccent">@color/pn_classic_accent</item>
+        <item name="pnLeaf">@color/pn_classic_leaf</item>
+        <item name="pnOnLeaf">@color/pn_classic_on_leaf</item>
+        <item name="pnDanger">@color/pn_classic_danger</item>
+        <item name="pnDangerTint">@color/pn_classic_danger_tint</item>
+        <item name="pnWarnTint">@color/pn_classic_warn_tint</item>
+    </style>
+
+    <!-- True black, the cards only just above it -->
+    <style name="PeanutsColors.Black" parent="">
+        <item name="pnBg">#FF000000</item>
+        <item name="pnCard">#FF141210</item>
+        <item name="pnCardStroke">#FF2A2622</item>
+        <item name="pnTint">#FF221F1B</item>
+        <item name="pnBanana">#FFFFD43B</item>
+        <item name="pnBananaDeep">#FFF2B705</item>
+        <item name="pnOnBanana">#FF3B2611</item>
+        <item name="pnText">#FFF7F2EA</item>
+        <item name="pnText2">#FFADA497</item>
+        <item name="pnAccent">#FFFFD43B</item>
+        <item name="pnLeaf">#FF7FC79A</item>
+        <item name="pnOnLeaf">#FF0E2117</item>
+        <item name="pnDanger">#FFFF8A65</item>
+        <item name="pnDangerTint">#FF2B1510</item>
+        <item name="pnWarnTint">#FF2B2311</item>
+    </style>
+
+    <!-- Night teal, violet buttons so Ready's green never reads as the accent -->
+    <style name="PeanutsColors.Aurora" parent="">
+        <item name="pnBg">#FF071219</item>
+        <item name="pnCard">#FF0F1F27</item>
+        <item name="pnCardStroke">#FF1C333D</item>
+        <item name="pnTint">#FF163039</item>
+        <item name="pnBanana">#FFB9A4FF</item>
+        <item name="pnBananaDeep">#FF9A80F5</item>
+        <item name="pnOnBanana">#FF1A0F3D</item>
+        <item name="pnText">#FFE7F3F2</item>
+        <item name="pnText2">#FF9DBAB7</item>
+        <item name="pnAccent">#FFB9A4FF</item>
+        <item name="pnLeaf">#FF74E0AE</item>
+        <item name="pnOnLeaf">#FF05261A</item>
+        <item name="pnDanger">#FFFF8F85</item>
+        <item name="pnDangerTint">#FF3A1A1C</item>
+        <item name="pnWarnTint">#FF2E2A14</item>
+    </style>
+
+    <!-- Slate and a trail orange -->
+    <style name="PeanutsColors.Contours" parent="">
+        <item name="pnBg">#FF12171A</item>
+        <item name="pnCard">#FF1A2125</item>
+        <item name="pnCardStroke">#FF2A3338</item>
+        <item name="pnTint">#FF232C31</item>
+        <item name="pnBanana">#FFFF9F5A</item>
+        <item name="pnBananaDeep">#FFF07F33</item>
+        <item name="pnOnBanana">#FF2E1404</item>
+        <item name="pnText">#FFECEFEA</item>
+        <item name="pnText2">#FFA3AEAA</item>
+        <item name="pnAccent">#FFFF9F5A</item>
+        <item name="pnLeaf">#FF8BD3A4</item>
+        <item name="pnOnLeaf">#FF0F2418</item>
+        <item name="pnDanger">#FFFF8C82</item>
+        <item name="pnDangerTint">#FF3A1D1B</item>
+        <item name="pnWarnTint">#FF352A18</item>
+    </style>
+
+    <!-- Plum night and a sunset amber -->
+    <style name="PeanutsColors.Horizon" parent="">
+        <item name="pnBg">#FF1B1230</item>
+        <item name="pnCard">#FF22172F</item>
+        <item name="pnCardStroke">#FF3A2A4A</item>
+        <item name="pnTint">#FF31233F</item>
+        <item name="pnBanana">#FFFFB36B</item>
+        <item name="pnBananaDeep">#FFF5934A</item>
+        <item name="pnOnBanana">#FF3A1A05</item>
+        <item name="pnText">#FFFBF0F2</item>
+        <item name="pnText2">#FFCDB0C2</item>
+        <item name="pnAccent">#FFFFB36B</item>
+        <item name="pnLeaf">#FF8EDDB0</item>
+        <item name="pnOnLeaf">#FF0E2619</item>
+        <item name="pnDanger">#FFFF8A8A</item>
+        <item name="pnDangerTint">#FF3E1A22</item>
+        <item name="pnWarnTint">#FF3A2A17</item>
+    </style>
+
+    <!-- The light one: warm paper, ink text, ink-blue buttons with white text -->
+    <style name="PeanutsColors.Paper" parent="">
+        <item name="pnBg">#FFF5F2EA</item>
+        <item name="pnCard">#FFFFFDF8</item>
+        <item name="pnCardStroke">#FFE3DDD0</item>
+        <item name="pnTint">#FFECE6DA</item>
+        <item name="pnBanana">#FF2D5BA8</item>
+        <item name="pnBananaDeep">#FF24498A</item>
+        <item name="pnOnBanana">#FFFFFFFF</item>
+        <item name="pnText">#FF1E2226</item>
+        <item name="pnText2">#FF5A616B</item>
+        <item name="pnAccent">#FF2D5BA8</item>
+        <item name="pnLeaf">#FF2E7A4E</item>
+        <item name="pnOnLeaf">#FFFFFFFF</item>
+        <item name="pnDanger">#FFB3261E</item>
+        <item name="pnDangerTint">#FFF8DEDB</item>
+        <item name="pnWarnTint">#FFF4E6C2</item>
+    </style>
+
+    <!-- Monochrome: greys only. Ready, the warnings and the buttons keep their shapes and differ by brightness alone -->
+    <style name="PeanutsColors.Monochrome" parent="">
+        <item name="pnBg">#FF111111</item>
+        <item name="pnCard">#FF1B1B1B</item>
+        <item name="pnCardStroke">#FF2E2E2E</item>
+        <item name="pnTint">#FF262626</item>
+        <item name="pnBanana">#FFEDEDED</item>
+        <item name="pnBananaDeep">#FFCFCFCF</item>
+        <item name="pnOnBanana">#FF111111</item>
+        <item name="pnText">#FFF2F2F2</item>
+        <item name="pnText2">#FFA8A8A8</item>
+        <item name="pnAccent">#FFEDEDED</item>
+        <item name="pnLeaf">#FFD4D4D4</item>
+        <item name="pnOnLeaf">#FF111111</item>
+        <item name="pnDanger">#FFE6E6E6</item>
+        <item name="pnDangerTint">#FF3A3A3A</item>
+        <item name="pnWarnTint">#FF303030</item>
+    </style>
+
+    <!-- Liquid frost, a light one: ice and frosted glass, a deep ice-blue for the buttons -->
+    <style name="PeanutsColors.Frost" parent="">
+        <item name="pnBg">#FFE6EEF5</item>
+        <item name="pnCard">#FFF8FBFD</item>
+        <item name="pnCardStroke">#FFD2DEE8</item>
+        <item name="pnTint">#FFE2EBF2</item>
+        <item name="pnBanana">#FF2C6CAA</item>
+        <item name="pnBananaDeep">#FF235889</item>
+        <item name="pnOnBanana">#FFFFFFFF</item>
+        <item name="pnText">#FF13202D</item>
+        <item name="pnText2">#FF4C5D6E</item>
+        <item name="pnAccent">#FF2C6CAA</item>
+        <item name="pnLeaf">#FF2E7A4E</item>
+        <item name="pnOnLeaf">#FFFFFFFF</item>
+        <item name="pnDanger">#FFB3261E</item>
+        <item name="pnDangerTint">#FFF6DEDC</item>
+        <item name="pnWarnTint">#FFF2E7C6</item>
+    </style>
+
+    <!-- Iridescent: a night ground, lilac buttons and a cyan focus, the two ends of the sheen -->
+    <style name="PeanutsColors.Iridescent" parent="">
+        <item name="pnBg">#FF0E0B16</item>
+        <item name="pnCard">#FF17131F</item>
+        <item name="pnCardStroke">#FF2C2538</item>
+        <item name="pnTint">#FF221C2E</item>
+        <item name="pnBanana">#FFF0A8E8</item>
+        <item name="pnBananaDeep">#FFD985D0</item>
+        <item name="pnOnBanana">#FF2A0A28</item>
+        <item name="pnText">#FFF5F0FA</item>
+        <item name="pnText2">#FFB9AFC8</item>
+        <item name="pnAccent">#FF8FE3E0</item>
+        <item name="pnLeaf">#FF9BE8B4</item>
+        <item name="pnOnLeaf">#FF0B2616</item>
+        <item name="pnDanger">#FFFF8F8F</item>
+        <item name="pnDangerTint">#FF3A1820</item>
+        <item name="pnWarnTint">#FF2F2A16</item>
+    </style>
+
+    <!-- Lens: a deep ink ground with pools of coloured light, clear glass panels (ThemeParts.GLASS), pearl buttons, a sky-blue focus -->
+    <style name="PeanutsColors.Glass" parent="">
+        <item name="pnBg">#FF070A14</item>
+        <item name="pnCard">#FF161C30</item>
+        <item name="pnCardStroke">#FF2E3757</item>
+        <item name="pnTint">#FF222A47</item>
+        <item name="pnBanana">#FFEAF2FF</item>
+        <item name="pnBananaDeep">#FFB9D4FF</item>
+        <item name="pnOnBanana">#FF0B1430</item>
+        <item name="pnText">#FFF5F8FF</item>
+        <item name="pnText2">#FFCDD5EC</item>
+        <item name="pnAccent">#FF9CCFFF</item>
+        <item name="pnLeaf">#FF7FE3B0</item>
+        <item name="pnOnLeaf">#FF06261A</item>
+        <item name="pnDanger">#FFFF8FA0</item>
+        <item name="pnDangerTint">#FF3A1626</item>
+        <item name="pnWarnTint">#FF33291A</item>
+    </style>
+    <!-- Game art: neutral greys under any cover, and the app's yellow (an accent taken from a cover would not be readable on every game) -->
+    <style name="PeanutsColors.GameArt" parent="">
+        <item name="pnBg">#FF0E0D0C</item>
+        <item name="pnCard">#FF191714</item>
+        <item name="pnCardStroke">#FF2C2925</item>
+        <item name="pnTint">#FF242120</item>
+        <item name="pnBanana">#FFFFD43B</item>
+        <item name="pnBananaDeep">#FFF2B705</item>
+        <item name="pnOnBanana">#FF3B2611</item>
+        <item name="pnText">#FFF7F2EA</item>
+        <item name="pnText2">#FFB8AFA3</item>
+        <item name="pnAccent">#FFFFD43B</item>
+        <item name="pnLeaf">#FF7FC79A</item>
+        <item name="pnOnLeaf">#FF0E2117</item>
+        <item name="pnDanger">#FFFF8A65</item>
+        <item name="pnDangerTint">#FF2B1510</item>
+        <item name="pnWarnTint">#FF2B2311</item>
+    </style>
+
+    <!-- Winter, the limited one (unlocked by a file, ThemeUnlock): a snowy night's navy, candlelight gold buttons, an icy focus, fir-green Ready -->
+    <style name="PeanutsColors.Winter" parent="">
+        <item name="pnBg">#FF0B1426</item>
+        <item name="pnCard">#FF13203A</item>
+        <item name="pnCardStroke">#FF26385A</item>
+        <item name="pnTint">#FF1B2B47</item>
+        <item name="pnBanana">#FFF4C866</item>
+        <item name="pnBananaDeep">#FFE3A93F</item>
+        <item name="pnOnBanana">#FF2B1B04</item>
+        <item name="pnText">#FFF2F6FC</item>
+        <item name="pnText2">#FFB7C4DA</item>
+        <item name="pnAccent">#FF8FCBFF</item>
+        <item name="pnLeaf">#FF86DDAA</item>
+        <item name="pnOnLeaf">#FF0B2416</item>
+        <item name="pnDanger">#FFFF8F8F</item>
+        <item name="pnDangerTint">#FF3C1C27</item>
+        <item name="pnWarnTint">#FF3A2F1A</item>
+    </style>
+
+    <!-- Custom (dev.peanuts.ui.CustomTheme) is two styles put on one after the other: a ground (the page, the cards, the text, Ready and the warnings) and
+         an accent (the buttons and the focus), each accent in a version for the dark grounds and one for Light. Every pair keeps the app's contrast
+         (peanuts/tests/test_themes.py checks all of them) -->
+    <style name="PeanutsGround.Charcoal" parent="">
+        <item name="pnBg">#FF0E0D0C</item>
+        <item name="pnCard">#FF191714</item>
+        <item name="pnCardStroke">#FF2C2925</item>
+        <item name="pnTint">#FF242120</item>
+        <item name="pnText">#FFF7F2EA</item>
+        <item name="pnText2">#FFB8AFA3</item>
+        <item name="pnLeaf">#FF7FC79A</item>
+        <item name="pnOnLeaf">#FF0E2117</item>
+        <item name="pnDanger">#FFFF8A65</item>
+        <item name="pnDangerTint">#FF2B1510</item>
+        <item name="pnWarnTint">#FF2B2311</item>
+    </style>
+    <style name="PeanutsGround.Midnight" parent="">
+        <item name="pnBg">#FF0B1020</item>
+        <item name="pnCard">#FF141A2E</item>
+        <item name="pnCardStroke">#FF26304A</item>
+        <item name="pnTint">#FF1C2440</item>
+        <item name="pnText">#FFEEF2F8</item>
+        <item name="pnText2">#FFA9B4C8</item>
+        <item name="pnLeaf">#FF7FD6A6</item>
+        <item name="pnOnLeaf">#FF0B2418</item>
+        <item name="pnDanger">#FFFF8F85</item>
+        <item name="pnDangerTint">#FF34161C</item>
+        <item name="pnWarnTint">#FF2E2914</item>
+    </style>
+    <style name="PeanutsGround.Forest" parent="">
+        <item name="pnBg">#FF0C1511</item>
+        <item name="pnCard">#FF14201A</item>
+        <item name="pnCardStroke">#FF25352C</item>
+        <item name="pnTint">#FF1C2B23</item>
+        <item name="pnText">#FFEDF3EE</item>
+        <item name="pnText2">#FFA6B8AD</item>
+        <item name="pnLeaf">#FF8EDDB0</item>
+        <item name="pnOnLeaf">#FF0E2619</item>
+        <item name="pnDanger">#FFFF8C82</item>
+        <item name="pnDangerTint">#FF36191A</item>
+        <item name="pnWarnTint">#FF2E2A15</item>
+    </style>
+    <style name="PeanutsGround.Light" parent="">
+        <item name="pnBg">#FFF4F1EC</item>
+        <item name="pnCard">#FFFFFFFF</item>
+        <item name="pnCardStroke">#FFE2DDD4</item>
+        <item name="pnTint">#FFECE7DF</item>
+        <item name="pnText">#FF1E2226</item>
+        <item name="pnText2">#FF59606A</item>
+        <item name="pnLeaf">#FF2E7A4E</item>
+        <item name="pnOnLeaf">#FFFFFFFF</item>
+        <item name="pnDanger">#FFB3261E</item>
+        <item name="pnDangerTint">#FFF8DEDB</item>
+        <item name="pnWarnTint">#FFF4E6C2</item>
+    </style>
+
+    <style name="PeanutsAccent.YellowDark" parent=""><item name="pnBanana">#FFFFD43B</item><item name="pnBananaDeep">#FFF2B705</item><item name="pnOnBanana">#FF3B2611</item><item name="pnAccent">#FFFFD43B</item></style>
+    <style name="PeanutsAccent.OrangeDark" parent=""><item name="pnBanana">#FFFF9F5A</item><item name="pnBananaDeep">#FFF07F33</item><item name="pnOnBanana">#FF2E1404</item><item name="pnAccent">#FFFF9F5A</item></style>
+    <style name="PeanutsAccent.CoralDark" parent=""><item name="pnBanana">#FFFF8A7A</item><item name="pnBananaDeep">#FFF0675A</item><item name="pnOnBanana">#FF3A0F0A</item><item name="pnAccent">#FFFF8A7A</item></style>
+    <style name="PeanutsAccent.PinkDark" parent=""><item name="pnBanana">#FFFF8FC8</item><item name="pnBananaDeep">#FFF06AAE</item><item name="pnOnBanana">#FF3A0A24</item><item name="pnAccent">#FFFF8FC8</item></style>
+    <style name="PeanutsAccent.VioletDark" parent=""><item name="pnBanana">#FFB9A4FF</item><item name="pnBananaDeep">#FF9A80F5</item><item name="pnOnBanana">#FF1A0F3D</item><item name="pnAccent">#FFB9A4FF</item></style>
+    <style name="PeanutsAccent.BlueDark" parent=""><item name="pnBanana">#FF8DB8FF</item><item name="pnBananaDeep">#FF6A9CF5</item><item name="pnOnBanana">#FF0A1A3A</item><item name="pnAccent">#FF8DB8FF</item></style>
+    <style name="PeanutsAccent.CyanDark" parent=""><item name="pnBanana">#FF6FD8E8</item><item name="pnBananaDeep">#FF3FC2D6</item><item name="pnOnBanana">#FF062A30</item><item name="pnAccent">#FF6FD8E8</item></style>
+    <style name="PeanutsAccent.GreenDark" parent=""><item name="pnBanana">#FF8EDDB0</item><item name="pnBananaDeep">#FF6ACB94</item><item name="pnOnBanana">#FF0E2619</item><item name="pnAccent">#FF8EDDB0</item></style>
+    <style name="PeanutsAccent.LimeDark" parent=""><item name="pnBanana">#FFCBE36A</item><item name="pnBananaDeep">#FFB3CF45</item><item name="pnOnBanana">#FF1F2A05</item><item name="pnAccent">#FFCBE36A</item></style>
+    <style name="PeanutsAccent.SilverDark" parent=""><item name="pnBanana">#FFE4E0D8</item><item name="pnBananaDeep">#FFC9C4BA</item><item name="pnOnBanana">#FF24211D</item><item name="pnAccent">#FFE4E0D8</item></style>
+    <style name="PeanutsAccent.YellowLight" parent=""><item name="pnBanana">#FF8A6400</item><item name="pnBananaDeep">#FF6E5000</item><item name="pnOnBanana">#FFFFFFFF</item><item name="pnAccent">#FF8A6400</item></style>
+    <style name="PeanutsAccent.OrangeLight" parent=""><item name="pnBanana">#FFB04E18</item><item name="pnBananaDeep">#FF933F0F</item><item name="pnOnBanana">#FFFFFFFF</item><item name="pnAccent">#FFB04E18</item></style>
+    <style name="PeanutsAccent.CoralLight" parent=""><item name="pnBanana">#FFB83A2E</item><item name="pnBananaDeep">#FF962D22</item><item name="pnOnBanana">#FFFFFFFF</item><item name="pnAccent">#FFB83A2E</item></style>
+    <style name="PeanutsAccent.PinkLight" parent=""><item name="pnBanana">#FFA83370</item><item name="pnBananaDeep">#FF8A275B</item><item name="pnOnBanana">#FFFFFFFF</item><item name="pnAccent">#FFA83370</item></style>
+    <style name="PeanutsAccent.VioletLight" parent=""><item name="pnBanana">#FF5B45B8</item><item name="pnBananaDeep">#FF4A3797</item><item name="pnOnBanana">#FFFFFFFF</item><item name="pnAccent">#FF5B45B8</item></style>
+    <style name="PeanutsAccent.BlueLight" parent=""><item name="pnBanana">#FF2D5BA8</item><item name="pnBananaDeep">#FF24498A</item><item name="pnOnBanana">#FFFFFFFF</item><item name="pnAccent">#FF2D5BA8</item></style>
+    <style name="PeanutsAccent.CyanLight" parent=""><item name="pnBanana">#FF0B6E80</item><item name="pnBananaDeep">#FF085A69</item><item name="pnOnBanana">#FFFFFFFF</item><item name="pnAccent">#FF0B6E80</item></style>
+    <style name="PeanutsAccent.GreenLight" parent=""><item name="pnBanana">#FF2E7A4E</item><item name="pnBananaDeep">#FF24633F</item><item name="pnOnBanana">#FFFFFFFF</item><item name="pnAccent">#FF2E7A4E</item></style>
+    <style name="PeanutsAccent.LimeLight" parent=""><item name="pnBanana">#FF4F6B0E</item><item name="pnBananaDeep">#FF3F560A</item><item name="pnOnBanana">#FFFFFFFF</item><item name="pnAccent">#FF4F6B0E</item></style>
+    <style name="PeanutsAccent.SilverLight" parent=""><item name="pnBanana">#FF4A4F57</item><item name="pnBananaDeep">#FF3A3E45</item><item name="pnOnBanana">#FFFFFFFF</item><item name="pnAccent">#FF4A4F57</item></style>
+
+    <!-- The system bars' icons for a theme whose ground does not follow Android's dark mode (Classic keeps Theme.Banana's own) -->
+    <style name="PeanutsBars.Dark" parent="">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="PeanutsBars.Light" parent="">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

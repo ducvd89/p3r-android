@@ -1,0 +1,92 @@
+# Game profile of Pokémon Legends: Z-A (Switch, base game v0 + update 2.0.2 = v393216). Plays on the Mac
+# Format: see dm/games/README.md
+# Game Freak's Trinity engine on SDK 19.3.11, NVN 55, Havok 2022.2. Every file lives in the Trinity packs of arc/data.trpfs (FlatBuffers, Oodle Mermaid); started from the provisional profile
+# scripts/build_ipa_from_nsp.py wrote from its survey (dm/games/profile_guess.py)
+
+# ---- Identity ----
+title_id	0100F43008C44000
+program_id	0100F43008C44000
+
+# ---- App ----
+name	Pokémon Legends: Z-A
+ipa	PokMonLegendsZA.ipa
+app_category	public.app-category.games
+pad_layout	simple
+# the game sets the near=0 depth mode (nvnDeviceSetDepthMode): the pipeline bases made before it runs take the main0_z vertex entries
+depth_mode	zero
+
+# ---- Versions ----
+build	v393216	2.0.2	main=b1f12fd919eae86ab8a978317677e64b	sdk=df7a3960c74c3a4803f826c587153252
+package	v393216
+shader_versions	v393216
+
+# ---- Files ----
+# every module main imports from
+modules	main sdk
+romfs_marker	arc/data.trpfs
+zip_store	.bnk:.pck:.trpfd:.trpfs:.metallib
+
+# ---- Memory ----
+# nninitStartup (main+0x1b2e650) initializes its StandardAllocator with virtual address memory over 12 GB of address space (StandardAllocator::Initialize(nullptr, 0x300000000), main+0x1b3e3ec),
+# which the Switch's 64 GB alias region holds. Two cuts for 2.0.2 (patches.py and dm/tools/sdk_patches.py) make it fit the 5 GB block proven on a phone: the allocator gets 4 GB and the SDK's node area 62 MB instead
+# of 1 GB, so the alias region holds 62 MB + 4 GB (SDK 19 puts the region 4 MB aligned right after the node area)
+mem_reserve	0x140000000
+mem_alias	0x110000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# nninitStartup allocates and frees all it can (pool − 64 MB) and the SDK keeps those pages mapped until a map fails: the pool is enforced as on Horizon, so it gives them back (hle_svc.c)
+
+# ---- Shader split ----
+# Game Freak's Trinity engine: every shader is a BNSH inside the Oodle-compressed packs of arc/data.trpfs (shader_split.py trpfs_jobs), named by the pack's first file:
+# the material shaders in system_resource/gfx2/shader, particle effects in ik_effectdata, UI layouts (__ArchiveShader.bnsh in .truiv) in uidata
+shader_groups	#arc/system_resource=system #arc/ik_effect=effect #arc/ik_pokemon=pokemon #arc/ui=layout /arc/=arc
+shader_note	Pokémon Legends: Z-A shaders
+# The packs are Oodle Mermaid streams; the shader split decodes them with the game's own OodleLZ_Decompress in the Mac host (dm/host/hle_oodle.c), which the NSP script builds for any game with Trinity packs
+
+# PEANUTS: prefer installed Turnip on the Thor GPU and Qualcomm driver that aborted in the opening (README.md, AYN Thor).
+recommend	gpu.device=0x43050a01,driver.id=8,driver.version=0x802a4035	driver=18
+
+# PEANUTS begin: use a constant/discrete host-supplied nanosecond period for Trinity (avoids Havok hair/collision jitter from raw GetSystemTick deltas).
+# The five-period table is copied to private writable storage. Its four fallback periods stay stock.
+# The code cave copies the host-maintained period at d0x30 (step_ticks_u32) into entry 0 and selects index 0.
+present_interval	display
+# PEANUTS: the "Experimental" badge and note on the frame rate cap stay: the period now follows the cap (#1247), but frame-counted movement (ladders, dodge, dash) is
+# reported wrong above 30 (GitHub issues #373, #588, #632, #634). With fps_limit set, this row only adds the badge and note (Prefs.presentOnly). The default stays 30.
+fps_limit_present	1
+fps_limit	30
+fps_limit_max	120
+fpslocker	b1f12fd919eae86ab8a978317677e64b	step_ticks_u32	%0x30	1	1000000000:1
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	c0x0	-	p9:0x0
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	c0x4	-	2c3140b9
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	c0x8	-	2c0100f9
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	c0xc	-	f4031f2a
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	c0x10	-	f6031f2a
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	c0x14	-	t0x1b296e8
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x1b296d8	3481c039	b0x0
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x1b296f8	682240f9	t0x1b29738
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x11304c	09940190	p9:0x0
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x113050	29813891	1f2003d5
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x113400	09940190	p9:0x0
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x113404	29813891	1f2003d5
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x1015370	e81b01d0	p8:0x0
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x1015374	08813891	1f2003d5
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x1b2a0e4	48c300b0	p8:0x0
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x1b2a0e8	08813891	1f2003d5
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x1b5407c	e8c100f0	p8:0x0
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x1b54080	08813891	1f2003d5
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x29f4214	e84c00f0	p8:0x0
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	m0x29f4218	08813891	1f2003d5
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x0	-	2b50fe00
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x4	-	00000000
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x8	-	56a0fc01
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0xc	-	00000000
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x10	-	80f0fa02
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x14	-	00000000
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x18	-	ab40f903
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x1c	-	00000000
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x20	-	d690f704
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x24	-	00000000
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x28	-	00000000
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x2c	-	00000000
+fpslocker_plan	b1f12fd919eae86ab8a978317677e64b	d0x30	-	55a0fc01
+# PEANUTS end

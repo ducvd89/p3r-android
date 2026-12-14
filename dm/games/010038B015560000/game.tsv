@@ -1,0 +1,45 @@
+# Game profile of FINAL FANTASY TACTICS - The Ivalice Chronicles (Switch, update 1.4.0 = v393216). Plays on the Mac and on the iPhone
+# Format: see dm/games/README.md
+# Square Enix's engine on SDK 19.3.9 (sdk byte-identical to Hades II's), NVN: main imports only nvnBootstrapLoader, and the bundled OpenGL driver (subsdk0) is not loaded. Files are loose in
+# resources/ and resources_nx/ (textures .tex, models, CRI ADX audio, CRI USM movies decoded by the game's own CRI Mana on the CPU)
+
+# ---- Identity ----
+title_id	010038B015560000
+program_id	010038B015560000
+
+# ---- App ----
+name	FINAL FANTASY TACTICS - The Ivalice Chronicles
+ipa	FinalFantasyTacticsTheIvaliceChronicles.ipa
+app_category	public.app-category.role-playing-games
+# the D-pad moves the cursor and the right stick turns the camera (the game's controls screen)
+pad_layout	full
+
+# ---- Versions ----
+# PEANUTS: 1.2.0 shares the SDK and shader tables, not the 1.4.0 main's job-pool patch.
+build	v262144	1.2.0	main=aaaa1ed3b0a458d66ab322e166622286	sdk=d83a56a5558798414c78ec722867a7da
+build	v393216	1.4.0	main=3cfd457814dd647f4cd0f0ae9f9454d2	sdk=d83a56a5558798414c78ec722867a7da
+# 1.5.0 has a new main (same sdk); its job-pool wrapper sits at the same offsets as 1.4.0's, so the cut is registered for both
+build	v458752	1.5.0	main=1516af3dbe60fd3f206e2e11cbed46a2	sdk=d83a56a5558798414c78ec722867a7da
+package	v458752
+# PEANUTS: all 306 map rows are shared; no version-specific keys.
+shader_versions	v262144 v393216
+
+# ---- Files ----
+# load order as on Horizon: main, sdk; not loaded, main takes nothing from it the host does not supply: subsdk0 (NintendoSDK_OpenGL)
+modules	main sdk
+romfs_marker	resources/release/master/system/ffto/fftpack.en.bin
+zip_store	.dat:.tga:.usm:.metallib
+
+# ---- Memory ----
+# The NPDM declares no system resource: the game uses SetHeapSize, 3.13 GB (pool − used memory) in the 3.25 GB heap region of the 4 GB layout. On the Mac about 1.4 GB is resident in the opening
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the rewritten modules (76 MB with the bss) are larger than the default 64 MB of used memory the game takes off the pool for its heap
+mem_used	0x4c00000
+baseline	1
+
+# ---- Shader split (shader_split.py: GLSLC outputs in the technique files resources_nx/release/master/shader/*.tec and in main, each a single-stage program) ----
+shader_groups	/resources/=resources /resources_nx/=resourcesnx
+shader_note	FINAL FANTASY TACTICS - The Ivalice Chronicles shaders

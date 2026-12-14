@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Theme parts: a switch's thumb, an empty space of its size (dev.peanuts.ui.GlassSwitch.Thumb); the track draws it -->
+<drawable xmlns:android="http://schemas.android.com/apk/res/android" class="dev.peanuts.ui.GlassSwitch$Thumb" />

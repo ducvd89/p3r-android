@@ -1,0 +1,327 @@
+# PEANUTS: NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS, Switch update 1.70 (v655360), SDK 14.3.0. CyberConnect2's NUCC engine on NVN; the Scaleform UI draws with OpenGL ES through EGL.
+# Written by scripts/build_ipa_from_nsp.py (survey, write_profile with dm/games/profile_guess.py) from the update's own files; the name, the display version and the comments are by hand.
+
+# ---- Identity ----
+title_id	01005A20190A6000
+program_id	01005A20190A6000
+
+# ---- App ----
+name	NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS
+ipa	NARUTOXBORUTOUltimateNinjaSTORMCONNECTIONS.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+# 1.70: main's own build path names MasterV170 (the dump has no control data)
+build	v655360	1.70	main=48ece454b61412b9fb46fab2be3f5ef7	subsdk0=c781dd63daf0ddcdb9975da50a198f93	sdk=2aef2cffb104ee7c9e212fd2f4c731e9
+package	v655360
+shader_versions	v655360
+
+# ---- Files ----
+# not loaded, main takes nothing from them the host does not supply: subsdk1 (GLSLC), subsdk2 (NintendoSDK_OpenGL)
+modules	main subsdk0 sdk
+romfs_marker	data/launch/data1.cpk
+zip_store	.bmp:.cache:.cpk:.nsh:.zip:.metallib
+
+# ---- Memory ----
+# the NPDM declares 32 MB of system resource (virtual address memory) and main sets a heap: a 5 GB block with a large alias region; the heap check sizes the heap region from the heap the game asks for
+# the game asked for a 3.14 GB heap: a 3.250 GB heap region (profile_guess.py heap_signals on an Android run's log: SetHeapSize OOM: req 0xc9200000 > cap 0x8000000 with the starting split, then a fault in sdk at nninitStartup)
+# PROVISIONAL: the alias region left beside it (1.25 GB) is not measured yet
+mem_reserve	0x140000000
+mem_alias	0x50000000
+mem_stack	0x10000000
+# the heap check failed for good: 92 MB of modules, more than the used memory reported (profile_guess.py heap_signals on an Android run: SetHeapSize 0xc9200000 + modules 0x5c00000 > app pool 0xcd500000)
+mem_used	0x6000000
+app_pool	0xCD500000
+# the NPDM declares 32 MB of system resource
+sys_resource	0x2000000
+
+# ---- Shader split ----
+shader_groups	/data/=data
+shader_note	NARUTO X BORUTO Ultimate Ninja STORM CONNECTIONS shaders
+
+# PEANUTS begin: frame rate 20-60 (FPSLocker-Warehouse 1.7.1 frame-skip plan 1DB3976BC6F11C20.yaml, ported to 1.70: README.md)
+# Logic always runs 60 steps/s: missing steps run before each drawn frame, so 20, 30, 40, 45 and 60 keep game speed. Movies use the
+# game's own 30 FPS mode. Game owned applies none of these rows. Above 60 would only repeat frames (logic is fixed at 60 steps/s).
+fps_limit	60
+fps_modes	20,30,40,45,60
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x0	-	p17:0x0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x4	-	0f008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x8	-	2f0200b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xc	-	2f1a00b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x10	-	291e40b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x14	-	29050011
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x18	-	291e00b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1c	-	fd7bbfa9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x20	-	u0x12f39b0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x24	-	fd7bc1a8
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x28	-	p17:0x0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2c	-	0f008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x30	-	ea0300aa
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x34	-	2b0640f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x38	-	2a0600f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3c	-	cb0c00b4
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x40	-	4b010bcb
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x44	-	2c0a40f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x48	-	8c010b8b
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x4c	-	09409cd2
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x50	-	8900a0f2
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x54	-	8a0dc99a
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x58	-	5f0500f1
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x5c	-	4a000054
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x60	-	2a0080d2
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x64	-	5f1100f1
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x68	-	8d000054
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x6c	-	8a0080d2
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x70	-	0c0080d2
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x74	-	07000014
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x78	-	4d7d099b
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x7c	-	8c010dcb
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x80	-	0d0080d2
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x84	-	ad0109cb
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x88	-	9f010deb
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x8c	-	8ca18d9a
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x90	-	2b2640b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x94	-	291e40b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x98	-	29010b4b
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x9c	-	3f210071
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xa0	-	28010054
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xa4	-	2a0080d2
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xa8	-	0c0080d2
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xac	-	2b2a40b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xb0	-	ab020035
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xb4	-	2b008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xb8	-	2b2a00b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xbc	-	cd038052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xc0	-	05000014
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xc4	-	2b2a40b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xc8	-	eb010034
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xcc	-	2f2a00b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xd0	-	8d078052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xd4	-	ea33bea9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xd8	-	fd7b01a9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xdc	-	q0:0x2143658
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xe0	-	002c43f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xe4	-	000040f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xe8	-	600000b4
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xec	-	e1030d2a
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xf0	-	u0x1177ee8
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xf4	-	fd7b41a9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xf8	-	ea33c2a8
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0xfc	-	p17:0x0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x100	-	0f008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x104	-	2c0a00f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x108	-	4a050051
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x10c	-	2a0600b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x110	-	0a060034
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x114	-	q9:0x215ca60
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x118	-	293145f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x11c	-	290140f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x120	-	290200b4
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x124	-	29410091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x128	-	2dc20091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x12c	-	6e008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x130	-	2c7140b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x134	-	ac0100b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x138	-	2f7100b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x13c	-	2c7540b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x140	-	ac0500b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x144	-	2f7500b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x148	-	2c8140b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x14c	-	ac0900b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x150	-	2f8100b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x154	-	29010391
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x158	-	ad310091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x15c	-	ce050051
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x160	-	8efeff35
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x164	-	q9:0x2143658
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x168	-	292d43f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x16c	-	290140f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x170	-	c90200b4
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x174	-	2e717f39
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x178	-	299d45f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x17c	-	690200b4
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x180	-	4e020034
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x184	-	df210071
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x188	-	4d000054
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x18c	-	0e018052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x190	-	2d620191
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x194	-	2c1140b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x198	-	ac0100b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x19c	-	2f1100b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1a0	-	2c1540b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1a4	-	ac0500b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1a8	-	2f1500b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1ac	-	2c2140b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1b0	-	ac0900b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1b4	-	2f2100b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1b8	-	29810191
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1bc	-	ad310091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1c0	-	ce050051
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1c4	-	8efeff35
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1c8	-	2c008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1cc	-	2c1a00b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1d0	-	c0035fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1d4	-	2f0a00f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1d8	-	2f0600b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1dc	-	c0035fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1e0	-	p17:0x0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1e4	-	0f008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1e8	-	2a0640b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1ec	-	ea080034
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1f0	-	4a050051
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1f4	-	2a0600b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1f8	-	29008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x1fc	-	290200b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x200	-	291e40b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x204	-	29050011
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x208	-	291e00b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x20c	-	6a050035
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x210	-	2c1a40b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x214	-	2c050034
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x218	-	q9:0x215ca60
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x21c	-	293145f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x220	-	290140f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x224	-	c90100b4
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x228	-	29410091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x22c	-	2dc20091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x230	-	6e008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x234	-	ac0140b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x238	-	2c7100b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x23c	-	ac0540b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x240	-	2c7500b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x244	-	ac0940b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x248	-	2c8100b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x24c	-	29010391
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x250	-	ad310091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x254	-	ce050051
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x258	-	eefeff35
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x25c	-	q9:0x2143658
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x260	-	292d43f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x264	-	290140f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x268	-	690200b4
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x26c	-	2e717f39
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x270	-	299d45f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x274	-	090200b4
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x278	-	ee010034
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x27c	-	df210071
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x280	-	4d000054
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x284	-	0e018052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x288	-	2d620191
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x28c	-	ac0140b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x290	-	2c1100b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x294	-	ac0540b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x298	-	2c1500b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x29c	-	ac0940b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2a0	-	2c2100b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2a4	-	29810191
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2a8	-	ad310091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2ac	-	ce050051
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2b0	-	eefeff35
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2b4	-	2f1a00b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2b8	-	fd7bbfa9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2bc	-	q9:0x21434d8
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2c0	-	296d42f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2c4	-	29014039
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2c8	-	e9000036
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2cc	-	q0:0x21434e0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2d0	-	007042f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2d4	-	u0x11e3c30
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2d8	-	q0:0x21434e0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2dc	-	007042f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2e0	-	u0x11e5698
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2e4	-	u0x116d420
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2e8	-	q0:0x214db18
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2ec	-	008c45f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2f0	-	000040f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2f4	-	u0x11c2c70
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2f8	-	fd7bc1a8
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x2fc	-	q30:0xe2ffe0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x300	-	de833f91
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x304	-	c0035fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x308	-	2f0200b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x30c	-	0f0080d2
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x310	-	q9:0x215ca60
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x314	-	293145f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x318	-	290140f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x31c	-	890100b4
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x320	-	29410091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x324	-	6e008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x328	-	2c7140b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x32c	-	ef010c8b
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x330	-	2c7540b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x334	-	ef010c8b
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x338	-	2c8140b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x33c	-	ef010c8b
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x340	-	29010391
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x344	-	ce050051
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x348	-	0effff35
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x34c	-	4f0000b4
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x350	-	2f0080d2
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x354	-	2f2200b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x358	-	602e40f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x35c	-	c0035fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x360	-	p17:0x0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x364	-	290240b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x368	-	89000035
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x36c	-	01008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x370	-	fe0310aa
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x374	-	t0x11c1a7c
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x378	-	fe0310aa
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x37c	-	c0035fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x380	-	p17:0x0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x384	-	290640b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x388	-	69000035
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x38c	-	q20:0x2143000
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x390	-	c0035fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x394	-	f44f41a9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x398	-	fe5740a9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x39c	-	ff830091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3a0	-	c0035fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3a4	-	1f2003d5
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3a8	-	p17:0x0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3ac	-	09008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3b0	-	2a2240b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3b4	-	6a000034
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3b8	-	29119172
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3bc	-	09a1a772
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3c0	-	e00316aa
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3c4	-	21008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3c8	-	22008052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3cc	-	c0035fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3d0	-	6a2e4ea9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3d4	-	5f010beb
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3d8	-	c0000054
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3dc	-	4c0540f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3e0	-	9f0114eb
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3e4	-	a0000054
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3e8	-	4a410091
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3ec	-	faffff17
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3f0	-	69a24ea9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3f4	-	c0035fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3f8	-	dec30491
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x3fc	-	c0035fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x400	-	p17:0x0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x404	-	291e40b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x408	-	292600b9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x40c	-	e9031eaa
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x410	-	fe0310aa
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x414	-	q10:0x2148568
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x418	-	40b542f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	c0x41c	-	20011fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	d0x24	-	000000f0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x886ac0	d8a2ed97	80078052
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0xe2ffdc	a5100094	l0x0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0xe2ffa0	602e40f9	l0x1e0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x8791d8	e1031f2a	f0031eaa
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x8791dc	28222514	l0x360
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x87fd60	34c60090	l0x380
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x96cfcc	001da84e	l0x3a8
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x96cfd0	e00316aa	2101271e
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x96cfd4	086540f9	0069211e
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x96cfd8	21008052	086540f9
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x96cfdc	22008052	00013fd6
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x96cfe0	00013fd6	1f2003d5
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x11e4cec	69a24ea9	l0x3d0
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x4dcf60	60e30090	f0031eaa
+fpslocker_plan	48ece454b61412b9fb46fab2be3f5ef7	m0x4dcf64	00b442f9	l0x400
+# PEANUTS end

@@ -1,0 +1,25 @@
+# INSIDE (Unity IL2CPP, Base v0 + Update 1.0.3 = v196608)
+title_id	0100D2D009028000
+program_id	0100D2D009028000
+name	INSIDE
+ipa	INSIDE.ipa
+app_category	public.app-category.adventure-games
+
+build	v0	1.0.0	main=257ff7eddedd1e46a72518fabe401eda	subsdk0=3db21e02d97a3ffaaae2ee0053a1bfb0	sdk=2c478941dc5a7fb745c31b92bc1f7ddf
+build	v196608	1.0.3	main=ac413cb004fe9940b127b59fbb2c65d8	subsdk0=3db21e02d97a3ffaaae2ee0053a1bfb0	sdk=2c478941dc5a7fb745c31b92bc1f7ddf
+package	v196608
+shader_versions	v0 v196608
+
+sys_resource	0
+modules	main subsdk0 sdk
+romfs_marker	Data/globalgamemanagers
+zip_store	.assets:.dat:.png:.resource:.ress
+# Survey estimate: no system resource + SetMemoryHeapSize -> 4 GiB guest block, 256 MiB alias. Not runtime-measured.
+mem_reserve	0x100000000
+mem_alias	0x10000000
+# profile_guess.mem_used on the app's rewritten 1.0.3 Android pack: 68 MiB rounded modules + 4 MiB.
+mem_used	0x4800000
+# The game sets near = 0 itself (nvnDeviceSetDepthMode; the log says "depth mode near=0").
+depth_mode	zero
+shader_groups	/Data/=data
+shader_note	INSIDE shaders

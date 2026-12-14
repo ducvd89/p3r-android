@@ -1,0 +1,8 @@
+format	1
+# Pokémon Mystery Dungeon: Rescue Team DX (01003D200BAA2000): no patches of its own. The rewriter's Unity 2018 rule (dm/tools/patch_nso.py unity_tsb_sites) turns the
+# plain loads of the ThreadedStreamBuffer handshake into load-acquires in every Unity 2018 module (threads.md, Unity's stream buffer handshake). This row is a check, not a fix:
+# the profile's 131 cut rows of main 1.0.0 (dm/tools/tests/unity_tsb_listed.tsv since they were retired) say the rule must change 131 loads in main; fewer give a [RED] line
+# in the rewrite log naming the shortfall, so a rule that misses some of this game's inlined writers and readers is seen before the start hangs again.
+rule	unity_tsb	131	a check that the Unity 2018 ThreadedStreamBuffer rule reaches this game: main 1.0.0 has 131 handshake loads (91 writers and 38 readers inlined), the cut rows it listed until 2026-12-07
+# How general each patch is and could be (dm/tools/docs_patches.py "Binding", listed in docs/agents/game-patches.md)
+binding	what=ThreadedStreamBuffer rule check: 131 loads	now=game	goal=game	purpose=race	why=a check, not a fix: the rewriter rule makes the load-acquires for every Unity 2018 module; the count is this game's (its main inlines the handshake into 91 writers and 38 readers), so the row stays with the profile

@@ -1,0 +1,17 @@
+# kit notes	format 1
+version	1.2.1	2026-12-07	0.2.0	98607567daa35d01ae662bdf1290368d231c4ffe0691575ebe3d5bc3dd1f0e32
+changed	Particle effects that pick their textures while the game runs now load through the app's own check for every game, so this kit no longer turns them on. Effects look the same.	igawa6	2057
+version	1.2.0	2026-11-21	0.1.6	9156c6878bcf38e970dd7de3f77e48b02b220782b6668a7005206a6b4675d9a6
+new	Display Fill: the picture takes the shape of your screen. Not tested on this game.	igawa6
+version	1.1.0	2026-11-18	0.1.4
+about	The frame rate data comes from the FPSLocker Warehouse.
+new	Frame rate caps from 20 to 120 fps. 60 fps is the default.	igawa6
+version	1.0.3	2026-11-16	0.1.2
+shaders	The first start stutters less, shaders of this game are prepared before you play.	igawa6
+version	1.0.2	2026-11-15	0.1.1
+fixed	Battle effects and particles are drawn right, the boost effect no longer covers the battle.	igawa6
+version	1.0.1	2026-11-15	0.1.1
+fixed	The sound no longer crackles.	igawa6
+version	1.0.0	2026-11-12	0.1.0
+about	The profile comes from Banana Native.
+new	Builds update 1.0.5, at 60 fps.	igawa6

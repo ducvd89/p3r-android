@@ -1,0 +1,15 @@
+# kit notes	format 1
+version	1.2.2	2026-12-10	0.2.0	a6074d284f7460c900ed0457d3602629000444bb51eac1530ab976ed76b2e26f
+changed	Its settings use the app's newer names. Nothing changes in play.	igawa6	1943,2349
+version	1.2.1	2026-11-28	0.1.10	b137142bb63109c9f21cac112f8fa93366191b9da37870299dfadbce09878caa
+shaders	Builds read only the files that hold shaders, so the shader step is faster.	igawa6
+version	1.2.0	2026-11-21	0.1.6
+new	Display Fill: the picture takes the shape of your screen. Not tested on this game.	igawa6
+version	1.1.0	2026-11-18	0.1.4
+about	The frame rate timing comes from Fl4sh9174's mods.
+new	Frame rate caps from 20 to 120 fps. 60 fps is the default.	igawa6
+version	1.0.1	2026-11-16	0.1.2
+shaders	The first start stutters less, shaders of this game are prepared before you play.	igawa6
+version	1.0.0	2026-11-16	0.1.2
+about	The profile comes from nxnative.
+new	Builds update 1.0.1.	igawa6

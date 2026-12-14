@@ -1,0 +1,56 @@
+# NieR:Automata 1.0.3 (v131072), Asian release (title 0100B8E016F76000): the global profile 010056B015FE8000 with this release's main build.
+# Format: see dm/games/README.md; bring-up evidence and status: README.md.
+
+# ---- Identity ----
+title_id	0100B8E016F76000
+program_id	0100B8E016F76000
+
+# ---- App ----
+name	NieR:Automata The End of YoRHa Edition
+ipa	NieRAutomata.ipa
+app_category	public.app-category.action-games
+# Movement and aiming/camera use both sticks.
+pad_layout	full
+
+# ---- Versions ----
+build	v131072	1.0.3	main=98397a10419894652f372d4dc1b6fc2c	subsdk0=be1ee79a9968a35a6b63fc8f1036a6d4	sdk=e8cdceb1e77a8465fe20f21928e8d296
+package	v131072
+shader_versions	v131072
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	data014.cpk
+zip_store	.bnk:.cpk:.usm:.wem:.wsp:.metallib
+
+# ---- Memory ----
+# the NPDM declares 16 MB of system resource (virtual address memory) and main never sets a heap: a 5 GB block with a 4.375 GB alias region, where the game maps its memory itself
+mem_reserve	0x140000000
+mem_alias	0x118000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 16 MB of system resource
+sys_resource	0x1000000
+
+# ---- Rendering ----
+# PEANUTS: the global release's engine selects near-zero NVN depth (its README); offline pipeline bases use main0_z, as there.
+depth_mode	zero
+# The native clock measures elapsed time; dynamic-resolution thresholds target 60 fps in patches.py.
+present_interval	display
+fps_target	60
+# PEANUTS: Android frame limits (method A). The native clock steps 60 Hz ticks by elapsed time, clamped to [1, 2] a frame: on the AYN Thor (Turnip) the
+# opening cinematic's subtitle interval took 6.41 s at 60, 6.51 s at 45, 6.19 s at 30 and 7.53 s at 20 (slow, below the two-tick clamp); above 60 the one-tick floor runs it fast.
+fps_limit	60
+fps_limit_min	30
+fps_modes	30,40,45,60
+
+# ---- Shader split ----
+shader_groups	/Enlighten/=enlighten /movie/=movie /sound/=sound /movie_logo/=movielogo
+shader_note	NieR:Automata The End of YoRHa Edition shaders
+
+# PEANUTS: the game's own frame interval and dynamic resolution (README.md, "Frame interval and dynamic resolution"), formerly hle_fpslock.c k_nier_dr: the display
+# object at main+0x192d600 (its first word points to the NVN device, whose +0x9c160 is the present interval; +0x504 is the frame-interval mode, 0: 60 fps, 1: 30 fps)
+fps_lock	98397a10419894652f372d4dc1b6fc2c	interval_mode_u32	@0x192db04	1	0	NieR frame-interval mode
+fps_lock	98397a10419894652f372d4dc1b6fc2c	interval_i32	0x192d600/0x9c160	1	0	NieR frame interval
+# the preset minimum and maximum scale at main+0x128f130; the checks: the scale clamp and the publish branch the rewrite (patches.py) checks, and the two fallback floors it replaces
+drs_floor	98397a10419894652f372d4dc1b6fc2c	@0x128f130	0x3f333333	@0x9c0928=0x1e254c80/@0x9c0938=0x54000489/@0x9c08e8=0x72a7f00c5280000c/@0x9c08f4=0x72a7f00c5280000c	NieR dynamic resolution

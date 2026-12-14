@@ -1,0 +1,30 @@
+# PEANUTS: Trails in the Sky 1st Chapter, Switch updates 1.0.7 and 1.0.8, SDK 21.4.4, NVN.
+title_id	01002C9022770000
+program_id	01002C9022770000
+name	Trails in the Sky 1st Chapter
+ipa	Trails-in-the-Sky-1st-Chapter.ipa
+app_category	public.app-category.role-playing-games
+
+build	v393216	1.0.7	main=8963a531fa7f27a52323081ace0f2f6e	subsdk0=fc537f0b21c880e89d6f247d22a150ca	sdk=148394139d9d26ca8afd5c9ba5d30601
+# PEANUTS: 1.0.8 has its own main; subsdk0 and sdk are 1.0.7's. The shader tables are the union of both (shader_versions).
+build	v458752	1.0.8	main=4cabd528adbc28e8f35ec047c0abc4cd	subsdk0=fc537f0b21c880e89d6f247d22a150ca	sdk=148394139d9d26ca8afd5c9ba5d30601
+package	v458752
+shader_versions	v393216 v458752
+modules	main subsdk0 sdk
+romfs_marker	multilang_resource_list.json
+zip_store	.mp4:.nxopus:.metallib
+
+# nninitStartup subtracts 0x48200000 from free memory rounded down to 2 MiB.
+# main's allocator also requests 10 * 0x48200000 bytes of alias space, separate from the heap.
+mem_reserve	0x4b0000000
+mem_alias	0x400000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+sys_resource	0x1000000
+
+shader_groups	/asset/=asset
+shader_note	Trails in the Sky 1st Chapter shaders
+
+# PEANUTS: the game steps by elapsed time (the same walk covers the same ground at 30 and 60 fps); its own limit is 60, so display pacing caps up to 60 are offered as experimental.
+fps_limit_present	1
+

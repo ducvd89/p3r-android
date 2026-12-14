@@ -1,0 +1,9 @@
+format	1
+# Hold Rose’s four opening-stadium atlas tracks at their authored samples.
+# At main+0x59968c x8 points to the samples and w9 holds the index. The checked
+# padding at main+0x1900f30 holds the stub and the four 33-word track fingerprints.
+# The stub uses x10–x14. Neither return path from main+0x599690 through
+# +0x5996bc or +0x5996c4 reads those registers. Other tracks keep interpolation.
+cut	a3b75bcd3311385aeed67fbeeb79cbb7	0x59968c	0138211e	299e4d14	sample the opening crowd without blending atlas rows
+cut	a3b75bcd3311385aeed67fbeeb79cbb7	0x1900f30	000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000	0138211e2820201ee90200540ac15fb85f85007181020054ab6484d24b84b0f28b9cd3f24b7ef9f26c3680d20c20c0f2ed0308aaae4540b86b010eca6b7d0c9b4a05007181ffff544c0100108d0080528e8540f87f010eeb80000054ad05007181ffff54bf61b217e103271ebd61b2175f673f43fc94e91c6be7ee78ba82a375552a69ef4be76b7e5f67279b8b456993	guard the opening tracks and keep the original float interpolation for other tracks
+binding	what=step four opening stadium crowd texture tracks	now=build	goal=game	purpose=rendering	why=the opening uses discrete atlas rows, and its float sampler blends between them at 60 fps	checked=Sword 1.3.2 main on AYN Thor, Turnip 27.0.0-R2 at 60 fps and Game owned 30	blocked=one build checked. Other stadium scenes use other tracks

@@ -1,0 +1,16 @@
+format	1
+# Animal Crossing: New Horizons (01006F8002326000): the rewriter's patches of this game's own builds, as rows (dm/games/README.md, patches.tsv), which dm/tools/patch_nso.py
+# loads ("Registered patches"). Patches of Nintendo SDK module builds are in dm/tools/sdk_patches.py. The game's own code needs no cut: only its 60 fps variant has rows.
+# VARIANT_CUTS['60']: the speed fix of "ACNH 60 FPS + SpeedFix" v1.4.5 by tmouh (https://github.com/tmouh/acnh-60fps, CC BY-NC 4.0) for 3.0.3's main, the 6,810
+# records of its IPS as cut rows with the game's original bytes (speedfix60/main.tsv, dm/tools/ips_rows.py; speedfix60/NOTICE.md says what was converted). The game's
+# per-frame speeds are halved, its accelerations quartered and its frame counts doubled, so at 60 fps it plays at the speed it has at 30. game.tsv `variant 60 main 60fps`
+# rewrites main a second time with them into <pack>/60/ (scripts/pack_android.py rewrite_variants); the launcher's Frame rate cap of 60 starts it
+# (Profile.fpsVariant). The rows apply to main build ff1d1c05670db6021c85b624a710b963 (3.0.3, v2228224) only: patch_nso.py asserts each original, and a pack of another
+# main build lists no variant (pack_android.py variant_overlays).
+# The SHA-256 of the two data files is pinned here, so that a change to either changes this file, and with it the rewrite key of the game's modules: a pack made
+# with older rows is then rebuilt, its game data with it (speedfix60/romfs.tsv, which the pack step applies). An APK without this game's folder has no variant
+variant_rows	60	ff1d1c05670db6021c85b624a710b963	speedfix60/main.tsv	fc22cc46609293a52a07d1ff403c4537e3f7d1c6b7ac64e015eb4a03d2298a29	ACNH 60 FPS + SpeedFix (tmouh)
+variant_pin	60	speedfix60/romfs.tsv	e4fa67842fd1c3505fd06403d9354b875c1c8fbd5926b5bf2d6645f964ecf84f
+# How general each patch is and could be (dm/tools/docs_patches.py "Binding", listed in docs/agents/game-patches.md): what, its binding now, the loosest it could have (goal),
+# purpose, why; blocked or kept: why the gap stays open (cannot close yet, or left open on purpose); checked: what was checked on game files (else a judgement)
+binding	what=Animal Crossing: New Horizons' 60 fps variant (VARIANT_CUTS['60']: tmouh's ACNH 60 FPS + SpeedFix v1.4.5, speedfix60/main.tsv)	now=build	goal=build	purpose=frame rate	why=a third-party mod's patch for one main build, used as its author made it: another main build needs the author's patch for that build

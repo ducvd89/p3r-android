@@ -1,0 +1,54 @@
+# Game profile of No More Heroes 3 (Switch, update 1.1.1 = v262144)
+# Format: see dm/games/README.md
+# PEANUTS: a Peanuts Native profile (Banana Native has none for this title); whole file Peanuts' own
+# Unreal Engine 4, SDK 10.4.1, NVN, Wwise; subsdk0 is the movie module; main imports nn::ro but the RomFS has no NRO. One Unreal pak (JACKET-Switch.pak) plus 53 loose .mp4 movies; two entitlement-only DLC (4-byte RomFS each).
+# The shaders are 49,869 in the pak's two shader code archives (ShaderArchive-Global- / ShaderArchive-JACKET-GLSL_SWITCH.ushaderbytecode, LZ4, no Oodle), decoded by the split itself (DM_UE_DECODE), as DRAGON QUEST III HD-2D Remake.
+# Status: provisional (2026-11-30): packed on the PC; plays the Deathman prologue on the AYN Thor (Turnip) at 59 fps with the survey's memory keys and Background pipelines off (README.md).
+
+# ---- Identity ----
+title_id	01007C600EB42000
+program_id	01007C600EB42000
+
+# ---- App ----
+name	No More Heroes 3
+ipa	NoMoreHeroes3.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v262144	1.1.1	main=8f55f6f72c9e9f4e0b6f2872f3d6bc48	subsdk0=84e50460493a12f26100e5150fbff271	sdk=d9add76fc264863d85fbbd1d70076c76
+package	v262144
+shader_versions	v262144
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	JACKET/Content/Paks/JACKET-Switch.pak
+# PEANUTS: no .metallib: Android reads none (peanuts/docs/CONTRIBUTING.md, "The profile")
+zip_store	.mp4:.pak
+
+# ---- Memory ----
+# Unreal: nninitStartup reserves a 62 GB address region and its FMallocBinned3 takes 37 GB of it, so a 64 GB alias region for the bring-up on the Mac. The rewriter cuts the allocator in any Unreal 4 / 5 main (dm/tools/ue_malloc.py) and gives the region what the alias region has room for (dm/tools/ue_region.py), so an iPhone takes a smaller guest block, as Octopath Traveler 0's profile (docs/reference/memory.md)
+mem_reserve	0x1028000000
+mem_alias	0x1000000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 80 MB of system resource
+sys_resource	0x5000000
+
+# ---- Shader split ----
+# the decoded shader code archives: the engine's global shaders and the game's material shaders
+shader_groups	ShaderArchive-Global-=global ShaderArchive-=game
+shader_note	No More Heroes 3 shaders (Unreal Engine 4 shader code archives, update 1.1.1)
+# PEANUTS: Recommended settings. Background pipelines off (the first-run case of other Unreal 4.26/4.27 games): on the AYN Thor (Turnip 27.0.0-R2)
+# a scene was lit green while draws whose pipelines were still building were skipped; a warm cache drew right. README.md, Status
+recommend	any	pso_async=off
+# ---- Frame rate ----
+# PEANUTS: Unreal steps the game by elapsed time; the game holds 30 only with rhi.SyncInterval 2 and leaves t.MaxFPS 0 (AYN Thor log 2026-11-30, 59.3 fps in the STAGE-0 fight with
+# rhi.SyncInterval written 1 by name). No FPSLocker Warehouse config exists for this title; reviewed rows of our own for main 1.1.1, the Europa / RAIN CODE Warehouse method: t.MaxFPS
+# follows the cap, r.VSync off. Checked offline as the +0x10 value slots of t.MaxFPS (main+0x8bb1d40) and r.VSync (main+0x83fa000) by ue_cvar.py's registration search. 90 / 120 experimental
+fps_target	60
+present_interval	display
+fps_limit	60
+fps_limit_max	120
+fpslocker	8f55f6f72c9e9f4e0b6f2872f3d6bc48	target_f32	0x8bb1d50	2	0
+fpslocker	8f55f6f72c9e9f4e0b6f2872f3d6bc48	zero_i32	0x83fa010	2	0

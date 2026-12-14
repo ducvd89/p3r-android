@@ -1,0 +1,51 @@
+# Game profile of Minecraft Dungeons II (Switch, update 1.1.3.0 = v131072 over the base game 1.1.1.0 = v0, with its Hero Pack add-on)
+# Format: see dm/games/README.md
+# PEANUTS: a Peanuts Native profile (Banana Native has none for this title); whole file Peanuts' own
+# Mojang Studios, Unreal Engine 5.6.1 (SDK MW+EpicGames+UnrealEngine-5_6_1 in main; SF_GLSL_SWITCH shaders in two IoStore shader libraries), SDK 20.5.15, NVN, Wwise sound, Havok.
+# Status: provisional profile (dm/games/profile_guess.py from the survey, peanuts/docs/NEW-GAME.md); the note (README.md) says what is a guess
+
+# ---- Identity ----
+title_id	0100A7C01B792000
+program_id	0100A7C01B792000
+
+# ---- App ----
+name	Minecraft Dungeons II
+ipa	MinecraftDungeonsII.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v131072	1.1.3.0	main=c6b32f4d3d4243ff190b082b4f6aea18	subsdk0=3904a8dee6801472d56bd4921378df27	sdk=190030518b5d64e5d87b84bc54661af9
+package	v131072
+shader_versions	v131072
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	Dungeons/Content/Paks/Dungeons-Switch.ucas
+zip_store	.cache:.headers:.mp4:.pak:.ttf:.txt:.ucas:.utoc:.metallib
+
+# ---- Frame rate ----
+# Unreal Engine: where no reviewed rows apply, the shared Unreal rule writes t.MaxFPS and rhi.SyncInterval for this target; DM_FPS_TARGET=30 keeps the Switch rate.
+fps_target	60
+# Reviewed FPSLocker Warehouse memory writes for this exact main. Use the Unreal limiter with display pacing.
+# FPSLocker Warehouse, 0100A7C01B792000/C6B32F4D3D4243FF.yaml, update 1.1.3.0 only.
+present_interval	display
+fps_limit	60
+fps_modes	20,30,40,45,60
+fpslocker	c6b32f4d3d4243ff190b082b4f6aea18	frame_ms2_f32	0xadd65c8	2	0
+fpslocker	c6b32f4d3d4243ff190b082b4f6aea18	target_f32	0xae27510	2	0
+fpslocker	c6b32f4d3d4243ff190b082b4f6aea18	zero_i32	0x9dcb310	2	0
+
+# ---- Memory ----
+# Unreal: nninitStartup reserves a 62 GB address region and its FMallocBinned3 takes 37 GB of it, so a 64 GB alias region for the bring-up on the Mac. The rewriter cuts the allocator in any Unreal 4 / 5 main (dm/tools/ue_malloc.py) and gives the region what the alias region has room for (dm/tools/ue_region.py), so an iPhone takes a smaller guest block, as Octopath Traveler 0's profile (docs/reference/memory.md)
+mem_reserve	0x1028000000
+mem_alias	0x1000000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 20 MB of system resource
+sys_resource	0x1400000
+
+# ---- Shader split ----
+# The two shader libraries of the IoStore container Dungeons-Switch.utoc / .ucas (uepak.py; the PC build decodes them with unoodle, DM_OODLE_OOZ): the engine's global shaders and the game's material shaders
+shader_groups	ShaderArchive-Global-=global ShaderArchive-=game
+shader_note	Minecraft Dungeons II shaders

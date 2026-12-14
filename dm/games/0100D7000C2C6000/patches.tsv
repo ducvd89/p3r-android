@@ -1,0 +1,4 @@
+format	1
+# The shared Unity 2018 rule orders these loads. This profile checks the count in main 1.2.
+rule	unity_tsb	94	main 1.2 has 94 stream-buffer handshake loads (eight original sites and 86 inlined forms)
+binding	what=ThreadedStreamBuffer rule check: 94 loads	now=game	goal=game	purpose=race	why=the shared rewriter applies the load-acquires; this profile checks the count measured for its own main	checked=the shared finder matches all 94 offsets and replacement words in the Katamari Damacy 1.2 main

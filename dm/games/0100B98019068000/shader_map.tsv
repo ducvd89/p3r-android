@@ -1,0 +1,24 @@
+# kind: evidence  Pepper Grinder shaders (GLSLC in RomFS + main) → control section + code area keys (dm/gfx/tools/shader_split.py)
+# column 5 records where each key first appears; no PC shader pairing supplied
+package	index	stage	dm_ctl_sha16	source
+vs_assets.bin	0	vertex	4b25c48563aaef72	/Assets.dat#GLSLC@0x98814a4#var
+ps_assets.bin	0	pixel	df03bc79935bbce9	/Assets.dat#GLSLC@0x98814a4#var
+ps_assets.bin	1	pixel	e955f499218b52ef	/Assets.dat#GLSLC@0x9883074#var
+ps_assets.bin	2	pixel	e6b594b3c97e109a	/Assets.dat#GLSLC@0x9884d64#var
+ps_assets.bin	3	pixel	fc8ab1d15e1d4a7f	/Assets.dat#GLSLC@0x9886b94#var
+ps_assets.bin	4	pixel	14178a08d635aa8c	/Assets.dat#GLSLC@0x9888a24#var
+vs_assets.bin	1	vertex	58dee8e97a68d044	/Assets.dat#GLSLC@0x9888a24#var
+ps_assets.bin	5	pixel	633889b22a290209	/Assets.dat#GLSLC@0x988aa14#var
+ps_assets.bin	6	pixel	fc4f19e4022ce1bb	/Assets.dat#GLSLC@0x988ca54#var
+ps_assets.bin	7	pixel	dde8f094f5911029	/Assets.dat#GLSLC@0x988fed4#var
+ps_assets.bin	8	pixel	82f768464bd0fbe1	/Assets.dat#GLSLC@0x9892034#var
+ps_assets.bin	9	pixel	1f43c5270810f5cb	/Assets.dat#GLSLC@0x9894c54#var
+ps_assets.bin	10	pixel	b397269c238be8d7	/Assets.dat#GLSLC@0x9896a44#var
+ps_assets.bin	11	pixel	629ec20ad1023961	/Assets.dat#GLSLC@0x98991f4#var
+ps_assets.bin	12	pixel	9613db1a8e4c18b3	/Assets.dat#GLSLC@0x989c614#var
+ps_assets.bin	13	pixel	c88f3a71c65fc01a	/Assets.dat#GLSLC@0x989e444#var
+ps_assets.bin	14	pixel	2a78060ebb06307f	/Assets.dat#GLSLC@0x98a02e4#var
+ps_assets.bin	15	pixel	8222693f32784aa9	/Assets.dat#GLSLC@0x98a2114#var
+ps_assets.bin	16	pixel	6dffa0ca4ef0e4d1	/Assets.dat#GLSLC@0x98a4554#var
+ps_assets.bin	17	pixel	21a7579397217787	/Assets.dat#GLSLC@0x98a6b64#var
+ps_assets.bin	18	pixel	e9db520f70933fa1	/Assets.dat#GLSLC@0x98a9904#var

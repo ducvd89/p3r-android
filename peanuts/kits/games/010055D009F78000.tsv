@@ -1,0 +1,27 @@
+# kit notes	format 1
+version	1.2.5	2026-12-10	0.2.0	cd0fc60a897d30868aa27ddd6a80e0b53631c0b130d5bced524c69ae572c910a
+changed	Its settings use the app's newer names. Nothing changes in play.	igawa6	2349
+version	1.2.4	2026-12-07	0.2.0
+changed	The fix for black tiles in the lighting is part of the app for every game now, so this kit no longer sets it. The lighting stays the same.	igawa6	1995
+version	1.2.3	2026-12-06	0.2.0
+changed	The frame limiter waits through the app's own pacing instead of a change to the game's code. Frame times and power use stay the same.	igawa6	1984
+version	1.2.2	2026-11-29	0.1.10	5037fb48c0a11ed277638ff29b1aaac04ff4c9543ab77a12fdf9124e660120ef
+fixed	No more black tiles in the lighting while the camera moves.	JoeGeC,igawa6	833
+version	1.2.1	2026-11-25	0.1.8
+shaders	The first start stutters less, shaders of this game are prepared before you play.	igawa6
+version	1.2.0	2026-11-21	0.1.6
+about	Display Fill uses Fl4sh9174's 21:9 patch.
+new	Display Fill: the picture takes the shape of your screen.	igawa6
+version	1.1.0	2026-11-18	0.1.4
+new	Frame rate caps up to 60 fps.	igawa6
+version	1.0.4	2026-11-15	0.1.1
+changed	Runs in handheld mode, close to 60 fps on an AYN Thor. It was 47 to 54 fps at 1080p.	igawa6
+version	1.0.3	2026-11-15	0.1.1
+fixed	Window frames and bars are drawn cleanly, and the sound keeps its pace.	igawa6
+version	1.0.2	2026-11-15	0.1.1
+fixed	A build on the phone has the shaders the game makes while it runs.	igawa6
+version	1.0.1	2026-11-15	0.1.1
+shaders	The shader step reads the few files that hold shaders, not all of them.	igawa6
+version	1.0.0	2026-11-12	0.1.0
+about	The profile comes from Banana Native.
+new	Builds update 1.2.0, at 60 fps.	igawa6

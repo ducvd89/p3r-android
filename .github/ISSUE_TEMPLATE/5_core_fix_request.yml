@@ -1,0 +1,58 @@
+# Written by peanuts/scripts/issue_forms.py: change that script, then run it.
+name: "Core fix request"
+description: "A game works only with a profile key or option (for example core_preempt). Ask for the fix in the core so every game gets it"
+labels: ["host-gap"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A game profile makes a game better than on the console; it should never be what makes the game work. When a game needs a key or a DM_ switch to draw or run correctly, the cause is in the shared core, and this form asks for that fix so every game gets it (peanuts-docs/project/ARCHITECTURE.md). You can keep the key in your profile pull request meanwhile: link this issue in it. The maintainer reads these in the triage pass. Write in English if you can; another language is fine too.
+  - type: input
+    id: game
+    attributes:
+      label: "Game"
+      description: "Its name, title ID and version, as its card or sheet shows them."
+      placeholder: "Super Mario Odyssey, 0100000000010000, 1.4.1"
+    validations:
+      required: true
+  - type: input
+    id: workaround
+    attributes:
+      label: "Key or switch that makes it work"
+      description: "The game.tsv key or DM_ switch, and its value."
+      placeholder: "core_preempt lock"
+    validations:
+      required: true
+  - type: textarea
+    id: without
+    attributes:
+      label: "What happens without it"
+      description: "What you see or hear, and where in the game."
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: "Device and GPU driver"
+      description: "Device, chip, Android version, and the driver (Turnip and its version, or the system driver)."
+      placeholder: "AYN Thor Pro, Snapdragon 8 Gen 2, Android 13, Turnip 27.0.0-R2"
+    validations:
+      required: true
+  - type: input
+    id: pr
+    attributes:
+      label: "Profile pull request"
+      description: "Its number, if there is one."
+      placeholder: "#1234"
+  - type: textarea
+    id: log
+    attributes:
+      label: "Log, if you can"
+      description: "Drag in the log of a run without the key: hold the game's cover › **Help** › **Share log…** and pick **Newest game run** when it asks."
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: "Rules"
+      options:
+        - label: "My post has no game files, keys, firmware or links to them, and doesn't ask for any."
+          required: true

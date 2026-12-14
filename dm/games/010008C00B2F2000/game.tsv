@@ -1,0 +1,49 @@
+# Game profile of Steven Universe: Save the Light (Switch, update v131072 / 1.0.2 over the base game), Unity 2017.4.1f1 IL2CPP, SDK 4.5.0, NVN, FMOD.
+# Written from a survey of the game files with dm/games/profile_guess.py and compared with the other Unity 2017.4 profiles without a system resource (Cuphead
+# 0100A5C00D162000, Broforce 010060A00B53C000, Return of the Obra Dinn 010032E00E6E2000, Blasphemous 0100698009C6E000), whose memory keys it shares; played on
+# Android only (an AYN Thor: Turnip 27.0.0-R2 and Qualcomm's driver, 12 minutes each), with mem_used and the frame rates checked there. README.md beside this file.
+# Format: see dm/games/README.md
+
+# ---- Identity ----
+title_id	010008C00B2F2000
+program_id	010008C00B2F2000
+
+# ---- App ----
+name	Steven Universe: Save the Light
+ipa	StevenUniverseSaveTheLight.ipa
+app_category	public.app-category.role-playing-games
+
+# ---- Versions ----
+build	v131072	1.0.2	main=2d253b5a8d9a7b43a1aa185d53d24a44	subsdk0=73f98f5f7a34d4c520bda7c1a19cd9bd	sdk=d95547528dcd684e2813ec83d338a472
+package	v131072
+shader_versions	v131072
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	Data/globalgamemanagers
+zip_store	.assets:.dat:.mp4:.png:.resource:.ress
+
+# ---- Memory ----
+# main sets a heap of at most the pool − 64 MB: a 3328 MB heap region
+mem_reserve	0x100000000
+mem_alias	0x10000000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
+sys_resource	0x0
+# the rewritten main, subsdk0 and sdk come to 90.7 MB, above the default 64 MB: profile_guess.mem_used's rule (the image rounded to 2 MB, plus 4 MB), as Cuphead's
+# 84 MB for its 80 MB. Without it SetHeapSize(pool - used) fails (dm/games/README.md, mem_used)
+mem_used	0x5c00000
+
+# ---- Frame rate ----
+# peanuts/docs/FPS-METHODS.md method A, display pacing for a game that steps by elapsed time. The game asks for present interval 1 itself (60 fps; the log's
+# "present interval set by the game 1"), so display pacing changes nothing at 60 and a limit of 30 halves the presents. Only the rates measured on the device
+# are offered: 30 and 60, and on the Thor's 120 Hz panel 90 (held exactly) and 120 (a ceiling: 108-116 fps, some frames of the game's own code over 8.4 ms).
+# README.md, Frame rate
+present_interval	display
+fps_limit	60
+fps_modes	30,60,90,120
+fps_limit_max	120
+
+# ---- Shader split ----
+shader_groups	/Data/=data
+shader_note	Steven Universe: Save the Light shaders (provisional profile)

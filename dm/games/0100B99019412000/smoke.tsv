@@ -1,0 +1,7 @@
+# Fresh save: skip opening movie, title screen (L+R), file select, and into level 1-1.
+save	new
+keys	18:Plus,24:L+R~0.3,28:A,32:A,38:A
+secs	70
+reach	2400@60
+window	45	15
+shots	50,58

@@ -1,0 +1,46 @@
+# Game profile of The Binding of Isaac: Afterbirth+ (Switch, base game v0 + update 1.7.9b = v524288, with the Repentance DLC 010021C000B6B001). In bring-up
+# Format: see dm/games/README.md
+# PEANUTS: provisional profile from build_ipa_from_nsp.py's survey (2026-11-30): Nicalis' KAGE engine on NVN through nn::gfx, SDK 13.3.5; modules main (a loader), subsdk0 (GLSLC), subsdk1 (NintendoSDK_movie), sdk;
+# the game itself is in two RomFS NROs (.nro/AfterbirthPlus.nro, .nro/Repentance.nro). It compiles every shader at run time with its own GLSLC (GLSL strings in the NROs and resources/shaders/*.vs/*.fs)
+
+# ---- Identity ----
+title_id	010021C000B6A000
+program_id	010021C000B6A000
+
+# ---- App ----
+name	The Binding of Isaac: Afterbirth+
+ipa	TheBindingOfIsaacAfterbirthPlus.ipa
+app_category	public.app-category.games
+
+# ---- Versions ----
+build	v524288	1.7.9b	main=b6e5bdb9dc12e1d1a25cbfda17f4be24	subsdk0=c366dfa35272b8ac489629858902568b	subsdk1=d0f13015e5badf2243d60a2bc9b978dd	sdk=3644a6760469451cabc99f00c540acc2
+package	v524288
+shader_versions	v524288
+
+# ---- Files ----
+# subsdk1 (NintendoSDK_movie) is loaded for the NROs: they import movie:: (the KAGE engine's video decoder)
+modules	main subsdk0 subsdk1 sdk
+romfs_marker	rp_patch/resources.zh/font/teammeatfontextended12_0.pcx
+zip_store	.b:.mp4:.nro:.ogg:.metallib
+
+# ---- Memory ----
+# main sets a heap of at most the pool − 64 MB: a 3328 MB heap region
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
+sys_resource	0x0
+
+# ---- Shader split ----
+shader_groups	/rp_patch/=rppatch /resources/=resources /resources.kr/=resourceskr /resources.jp/=resourcesjp /.nrr/=nrr /.nro/=nro /glslc_capture/=runtime
+shader_note	The Binding of Isaac: Afterbirth+ shaders
+# KAGE compiles every shader at run time with the game's own GLSLC (subsdk0): no game file holds an output, so all of them come from a capture, DM_GLSLC_CAPTURE=<dir> (hle_glslc.c);
+# 43 outputs, all compiled during boot (a run to the menus added none). Build in the app cannot make the game yet: its first pass stops on the empty split before the capture (README.md, Open)
+# ---- Frame rate ----
+# PEANUTS: Repentance.nro's KAGE loop (nro1+0x4c0840) adds 1/60 to a game clock per IsaacUpdate and runs up to 4 more updates without rendering while it is
+# more than 2 ms behind, then renders and resets the clock: speed holds at 60, 30 and 20 (1, 2, 3 updates a frame), 45/40 run fast (whole-frame round-up) and above
+# 60 it runs fast (no sleep, one update per render). AfterbirthPlus.nro (nro0+0x2a37f4, no DLC) is frame-locked: under 60 it runs slow, hence experimental.
+# FPSLocker Warehouse / emulator archive: no entry (60 fps game); PC: capped 60. Measured (AYN Thor, Turnip 27.0.0-R2, 2026-11-30): 20, 30 and 60 kept game speed with Repentance; 45 ran ~1.5x fast.
+fps_limit_present	1
+fps_modes	20,30,60

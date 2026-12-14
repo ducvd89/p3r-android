@@ -1,0 +1,21 @@
+# kit notes	format 1
+version	1.2.2	2026-12-10	0.2.0	ce19ce903b1fd7b56e4d865f10e071b3e98b21d7c8dd1adb8ded54e7665508b8
+changed	Bloom and water flash fix no longer turns itself on with a Turnip driver: the app now handles the cause for every game. If the white flashes come back, turn it on in the game's settings.	igawa6	2330
+version	1.2.1	2026-12-07	0.2.0
+fixed	Bloom and water flash fix recommended on Turnip, preventing white bloom flashes on water and effects.	tapionallanaire	2085
+version	1.2.0	2026-12-01	0.1.10	d0b16c1b61eeb1675411ddae63b25b39e12c13f57bc89c4133df517d6a86555f
+new	Code mods get an SD card and their plugins, such as Cobalt.	davdxpx	1133
+version	1.1.3	2026-11-28	0.1.10
+shaders	Builds read only the files that hold shaders, so the shader step is faster.	igawa6
+version	1.1.2	2026-11-28	0.1.10
+fixed	A larger memory region, against a crash in the Somniel.	igawa6
+version	1.1.1	2026-11-25	0.1.8
+changed	Memory is laid out as in newer games.	gerdguerrero	540
+version	1.1.0	2026-11-18	0.1.4
+about	The frame rate data comes from the FPSLocker Warehouse.
+new	Frame rate caps up to 60 fps.	igawa6
+version	1.0.1	2026-11-15	0.1.1
+fixed	A build no longer stops over shaders the profile did not list.	igawa6
+version	1.0.0	2026-11-12	0.1.0
+about	The profile comes from Banana Native.
+new	Builds update 2.0.0, at 60 fps.	igawa6

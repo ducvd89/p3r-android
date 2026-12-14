@@ -1,0 +1,48 @@
+# Game profile of Kirby's Return to Dream Land Deluxe (Switch, base game 1.0.0 = v0)
+# Format: see dm/games/README.md
+# PEANUTS: a Peanuts Native profile (Banana Native has none for this title); whole file Peanuts' own
+# HAL Laboratory's own engine on NintendoWare (G3d, Font, Ui2d, Vfx2, Fxt), SDK 13.3.5, NVN; subsdk0 is the movie module (WebM cinematics).
+# The shaders are BNSH archives inside HAL's .cmp containers under gfx/, ptcl/ and lyt/, in the loose shader/ files and embedded in main (shader_split.py).
+# Status: provisional profile (dm/games/profile_guess.py from the survey); memory values not measured yet
+
+# ---- Identity ----
+title_id	01006B601380E000
+program_id	01006B601380E000
+
+# ---- App ----
+name	Kirby's Return to Dream Land Deluxe
+ipa	KirbysReturnToDreamLandDeluxe.ipa
+app_category	public.app-category.games
+# Crashed at boot with Android's fallback font: the launcher asks for the firmware first (dev.peanuts.ui.FontGate)
+needs_firmware_fonts	1
+
+# ---- Versions ----
+build	v0	1.0.0	main=fa24ea3c3a512c072a2062556c9c9692	subsdk0=d0f13015e5badf2243d60a2bc9b978dd	sdk=3644a6760469451cabc99f00c540acc2
+package	v0
+shader_versions	v0
+
+# ---- Files ----
+# every module main imports from
+modules	main subsdk0 sdk
+romfs_marker	mov/EventMovie/Ending.webm
+zip_store	.bfsar:.bfstm:.webm:.metallib
+
+# ---- Memory ----
+# main sets a heap of at most the pool − 64 MB: a 3328 MB heap region
+mem_reserve	0x100000000
+mem_alias	0x10000000
+mem_stack	0x10000000
+app_pool	0xCD500000
+# the NPDM declares 0 MB of system resource: IsVirtualAddressMemoryEnabled is false, as on Horizon (Big Brain Academy: Brain vs. Brain sets a heap only then)
+sys_resource	0x0
+
+# ---- Shader split ----
+shader_groups	/gfx/=gfx /map/=map /msg/=msg /yaml/=yaml /lyt/=lyt /ptcl/=ptcl /font/=font /snd/=snd /cinemoparam/=cinemoparam /mov/=mov /hidvib/=hidvib /shader/=shader /basil/=basil /exlyml/=exlyml /gfxshader/=gfxshader /fdg/=fdg /Effect/=effect /csvdata/=csvdata
+shader_note	Kirby's Return to Dream Land Deluxe shaders
+# PEANUTS begin: picture shapes, untested candidates (aspect_plan, dm/host/aspect_plan.h): Game settings > Display > Fill
+# NOT SEEN ON A DEVICE. Every place the 1.0.0 pack's main has the packed 1920x1080 sizes in code and the 16/9 float words (a scan of the code on 2026-11-21, no community patch behind them):
+# the 3D view may follow the screen, the 2D layer may not, or the game may draw wrongly or not start with Fill. Fit is unchanged. Take out the
+# rows that prove wrong, and list the game in peanuts/aspect-tested.tsv once a device has shown the rest right (the note says what was seen).
+aspect_plan	fa24ea3c3a512c072a2062556c9c9692	width_movz	m0x53610c	08f080d2
+aspect_plan	fa24ea3c3a512c072a2062556c9c9692	width_movz	m0x5368bc	08f080d2
+# PEANUTS end
