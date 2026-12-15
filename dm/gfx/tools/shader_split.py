@@ -3247,7 +3247,9 @@ def ue_inline_shaders(d, label, out, oodle_inline=False):   # PEANUTS: oodle_inl
     first literals, which are the record's LSLG: the token (and its literal length bytes) right in front, the length before them, and a block that decodes to exactly the raw size after it.
     The engine combines vertex and pixel shaders per draw (separable_pairs)"""
     import zlib, lz4.block
+    left = []   # PEANUTS: records of the stages UE_LEFT_OUT names (no translation): left out, counted below
     def take(s, at):
+        if s[:4] == b'LSLG' and bytes(s[4:6]) in UE_LEFT_OUT: left.append(bytes(s[4:6]).decode('latin1')); return
         rec = uepak.lslg(s)
         if not rec: red(f'{label}: the shader record at {at:#x} is not an LSLG record of the known layout')
         tag, ctl, code = rec; st = UE_TAG.get(tag)
@@ -3285,6 +3287,7 @@ def ue_inline_shaders(d, label, out, oodle_inline=False):   # PEANUTS: oodle_inl
         if s is None or (n == raw and not (uepak.lslg(s) or uepak.sage_record(s))): return False
         first[at] = s
         return True
+    if left: print(f'{label}: {len(left)} shader record(s) of stage tags with no translation left out ({", ".join(sorted(set(left)))})', flush=True)
     map_rows = uepak.shader_map_entries(d, proved)   # PEANUTS(upstream-candidate): the blind UE 4.20 Oodle scan below skips the offsets these rows took
     for at, n, raw, f in map_rows:
         s = first.pop(at, None)
@@ -4279,6 +4282,9 @@ def hvp_shaders(rel, found, table):
 # PEANUTS end
 
 UE_TAG ={'SV': 'vs', 'SH': 'hs', 'SD': 'ds', 'SG': 'gs', 'SP': 'ps', 'SC': 'cs'}
+# PEANUTS: LSLG stage tags of shaders the replay has no stage for, left out of a split instead of making their file unreadable: Persona 3 Reload's global shader cache
+# (SF_GLSL_SAGE, Switch 2) holds 7 such records among its 2,400 (S1, S2, S3; one S1 record carries two control sections)
+UE_LEFT_OUT = {b'S1', b'S2', b'S3'}
 def main_imports(img):   # the names main imports (its dynamic symbols)
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../tools')); import nso_syms
     return {s for s, defined, _ in nso_syms.dynsyms(img) if not defined}

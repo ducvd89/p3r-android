@@ -579,6 +579,17 @@ HLE_FORCE("_ZN2nn5audio20AppendAudioOutBufferEPNS0_8AudioOutEPNS0_14AudioOutBuff
     // cross-correlate the original game's audio against it (this is how the tier-one drop sound was verified). The file is opened only when the variable is set; when unset this costs only one extra cached check
     { static FILE *df; static int on = -1; if (on < 0) { const char *e = getenv("DM_AUDIO_DUMP"); on = e != NULL; if (on && !(df = fopen(e, "wb"))) LOG("[RED] DM_AUDIO_DUMP cannot open %s", e); }
       if (df && b && b->ptr && b->size) fwrite(b->ptr, 1, (size_t)b->size, df); }
+    // PEANUTS: DM_AUDREN_HIST (diagnostic, with hle_audren.c's): each output's loudest 16-bit sample, logged about once a second, to see which output carries a sound
+    // the player hears or misses (Persona 3 Reload: the intro movie's sound against a story cutscene's)
+    { static int on = -1; if (on < 0) on = getenv("DM_AUDREN_HIST") != NULL;
+      if (on && b && b->ptr && b->size && a->id >= 0 && a->id < 8) {
+          static int32_t peak[8]; static uint32_t nbuf[8]; static uint64_t since[8];
+          const int16_t *s = (const int16_t *)b->ptr; size_t n = (size_t)b->size / 2;
+          for (size_t i = 0; i < n; i++) { int32_t v = s[i] < 0 ? -(int32_t)s[i] : s[i]; if (v > peak[a->id]) peak[a->id] = v; }
+          nbuf[a->id]++;
+          struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); uint64_t now = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+          if (!since[a->id]) since[a->id] = now;
+          if (now - since[a->id] >= 1000000000ull) { LOG("audio level: audio #%d loudest sample %d over %.1f s (%u buffers)", a->id, peak[a->id], (now - since[a->id]) / 1e9, nbuf[a->id]); peak[a->id] = 0; nbuf[a->id] = 0; since[a->id] = now; } } }
     pthread_mutex_lock(&a->m);
     uint32_t qt = atomic_load_explicit(&a->q_tail, memory_order_relaxed);
     uint32_t qh = atomic_load_explicit(&a->q_head, memory_order_acquire);

@@ -308,7 +308,7 @@ class Host(Base):
     file through hle_fs.c and compares it with the folder's (a second reader of the NSP, written separately)"""
     def test_every_file_equal(self):
         tests = REPO / 'dm/host/tests'
-        subprocess.run(['make', '-C', str(tests), 'GAME=040074A01BF12000', 'build/t_nup_dump'], check=True, capture_output=True, text=True)
+        subprocess.run(['make', '-C', str(tests), 'GAME=040091C0232EE000', 'build/t_nup_dump'], check=True, capture_output=True, text=True)
         big = dict(GAME1, **{'big.bin': bytes(range(251)) * 9000, 'sub/more/e.bin': b'e' * 33})
         g = self.write('game.nsp', build('game', TID, 131072, big))
         out = self.dir / 'dump'
@@ -338,7 +338,7 @@ public final class BuildConfig {
     def test_packages(self):
         src = REPO / 'android/app/src/main/java/dev/nxnative/android'
         (self.dir / 'BuildConfig.java').write_text(self.STUB)
-        subprocess.run(['javac', '-d', str(self.dir / 'classes')] + [str(src / f'{c}.java') for c in ('Nup', 'Nsp', 'Zstd', 'Pack', 'DumpLayout', 'BuildCheck', 'RomfsCheck', 'Profile', 'ShaderLibs', 'PickedPath', 'CopyPlan', 'PackFind')]
+        subprocess.run(['javac', '-d', str(self.dir / 'classes')] + [str(src / f'{c}.java') for c in ('Nup', 'Nsp', 'Zstd', 'Pack', 'DumpLayout', 'BuildCheck', 'RomfsCheck', 'Profile', 'ShaderLibs', 'ShaderCoverage', 'PickedPath', 'CopyPlan', 'PackFind')]
                        + [str(REPO / 'android/app/src/jvmtest/java/dev/nxnative/android/NspJvmTest.java'), str(self.dir / 'BuildConfig.java')], check=True, capture_output=True, text=True)
         out = self.dir / 'dump'
         big = dict(GAME1, **{'big.bin': bytes(range(251)) * 9000, 'sub/more/e.bin': b'e' * 33})

@@ -15,7 +15,7 @@ import android.content.SharedPreferences;
 public final class OptionReset {
     private OptionReset() {}
 
-    public static final int EPOCH = 1;
+    public static final int EPOCH = 2;   // 2: 1.0.0 (TAA upscaling recommended)
     static final String KEY = "option_reset_epoch";
     private static volatile boolean checked;
 

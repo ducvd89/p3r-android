@@ -51,7 +51,7 @@ public final class Toasts {
     static void show(Context c, CharSequence text, int duration) {
         boolean main = Looper.myLooper() == Looper.getMainLooper();
         Activity a = main ? Themes.resumed() : null;
-        if (a == null || a.isFinishing() || a.isDestroyed() || !ThemeParts.glassNotes(a)) { Toast.makeText(c, text, duration).show(); return; }
+        if (a == null || a.isFinishing() || a.isDestroyed() || !ThemeParts.glassNotes(a) || dev.peanuts.solo.Solo.on()) { Toast.makeText(c, text, duration).show(); return; }   // a one-game app: Android's own toast, never the app theme's note
         note(a, text, duration == Toast.LENGTH_LONG ? 3500 : 2000);
     }
 

@@ -318,11 +318,41 @@ static int cal_agrees(const uint8_t *p, unsigned *mo, unsigned *da) {
     if (cm != m || cd != d || (unsigned)(((z % 7) + 11) % 7) != p[12]) return 0;   // 1970-01-01 was a Thursday (4)
     *mo = m; *da = d; return 1;
 }
+// DM_PN_CAL_TRACE=1 (diagnostic, off by default): every object a search finds holding today's date is watched every 50 ms, and each change is logged with
+// the wall-clock time (CLOCK_REALTIME ms) and whether the object carries the HUD's mark: lined up with a screen recording of the game's day change, it shows
+// which object moves when the game's own transition starts
+#define CAL_TRACE_MAX 512
+static uint64_t g_trace_addr[CAL_TRACE_MAX]; static uint32_t g_trace_last[CAL_TRACE_MAX]; static uint8_t g_trace_hud[CAL_TRACE_MAX];
+static _Atomic int g_trace_n; static pthread_mutex_t g_trace_mu = PTHREAD_MUTEX_INITIALIZER;
+static void *cal_trace_thread(void *arg) {
+    (void)arg;
+    for (;;) {
+        struct timespec ts = {0, 50000000}; nanosleep(&ts, NULL);
+        pthread_mutex_lock(&g_trace_mu);
+        int n = atomic_load(&g_trace_n);
+        for (int i = 0; i < n; i++) {
+            uint8_t raw[16]; unsigned mo, da;
+            if (plat_mem_read(g_trace_addr[i], raw, sizeof raw)) continue;
+            uint32_t v; memcpy(&v, raw, 4);
+            if (v == g_trace_last[i]) continue;
+            struct timespec rt; clock_gettime(CLOCK_REALTIME, &rt);
+            int ok = cal_agrees(raw, &mo, &da);
+            LOG("[peanuts] cal trace: #%d %#llx%s day %u -> %u (%s%u/%u) at %lld.%03ld", i, (unsigned long long)g_trace_addr[i], g_trace_hud[i] ? " HUD" : "",
+                g_trace_last[i], v, ok ? "" : "no date, ", ok ? mo : 0, ok ? da : 0, (long long)rt.tv_sec, rt.tv_nsec / 1000000);
+            g_trace_last[i] = v;
+        }
+        pthread_mutex_unlock(&g_trace_mu);
+    }
+    return NULL;
+}
+
 static void *cal_thread(void *arg) {
     (void)arg;
     struct timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
     range_t *r = malloc(sizeof(range_t) * 2048); int nr = r ? scan_ranges(r, 2048) : 0;
     uint8_t *buf = malloc(CHUNK + 16); uint64_t best = 0; uint32_t best_n = 0; int hits = 0, hud = 0;
+    const char *tre = getenv("DM_PN_CAL_TRACE"); int tr = tre && atoi(tre) == 1, ntr = 0;
+    static uint64_t tra[CAL_TRACE_MAX]; static uint32_t trn[CAL_TRACE_MAX]; static uint8_t trh[CAL_TRACE_MAX];
     for (int i = 0; i < nr && buf; i++)
         for (uint64_t a = r[i].a; a < r[i].b; a += CHUNK) {
             size_t len = r[i].b - a < CHUNK + 16 ? (size_t)(r[i].b - a) : CHUNK + 16;
@@ -331,6 +361,7 @@ static void *cal_thread(void *arg) {
                 uint32_t m; memcpy(&m, buf + o + 4, 4); if (m - 1u > 11u) continue;   // the month first: most words fail it
                 unsigned mo, da; if (!cal_agrees(buf + o, &mo, &da)) continue;
                 hits++;
+                if (tr && ntr < CAL_TRACE_MAX) { uint32_t f0, f1; memcpy(&f0, buf + o - 0x18, 4); memcpy(&f1, buf + o - 0x14, 4); memcpy(&trn[ntr], buf + o, 4); tra[ntr] = a + o; trh[ntr] = f0 == 0x44700000u && f1 == 0x44070000u; ntr++; }
                 // Persona 3 Reload's HUD date sits 0x18 after its widget's 960 x 540 (two floats). Tables, schedules and zero-filled data agree with the calendar
                 // too, and the HUD's earlier instances keep their days: the latest day among the marked objects is today (the calendar only goes forward)
                 uint32_t f0, f1, n; memcpy(&f0, buf + o - 0x18, 4); memcpy(&f1, buf + o - 0x14, 4); memcpy(&n, buf + o, 4);
@@ -345,6 +376,15 @@ static void *cal_thread(void *arg) {
     unsigned mo = 0, da = 0; if (best) civil_from_days(g_cal_epoch + best_n, &mo, &da);
     if (best || !atomic_load(&g_cal_addr)) atomic_store(&g_cal_addr, best);   // a search that finds no HUD keeps the object being read
     LOG("[peanuts] guide calendar: %d object(s) agree with the calendar, %d with the HUD's mark; today %u/%u (%.0f ms)", hits, hud, mo, da, ms);
+    if (tr && best) {   // the trace watches the objects that hold today (the other agreeing ones are tables and old copies)
+        pthread_mutex_lock(&g_trace_mu);
+        int k = 0;
+        for (int i = 0; i < ntr; i++) if (trn[i] == best_n) { g_trace_addr[k] = tra[i]; g_trace_last[k] = trn[i]; g_trace_hud[k] = trh[i]; k++; }
+        static int started; if (!started) { pthread_t th; started = !pthread_create(&th, NULL, cal_trace_thread, NULL); if (started) pthread_detach(th); }
+        atomic_store(&g_trace_n, k);
+        pthread_mutex_unlock(&g_trace_mu);
+        LOG("[peanuts] cal trace: watching %d object(s) that hold today", k);
+    }
     atomic_store(&g_cal_busy, 0);
     return NULL;
 }

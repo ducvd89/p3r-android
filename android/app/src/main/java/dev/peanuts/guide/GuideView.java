@@ -32,6 +32,13 @@ public final class GuideView extends LinearLayout {
     private Guide guide;
     private boolean loading, following = true;
     private String shown, live, liveShown;
+    private String firstLive;   // the first date the host gave in this run (the game keeps a default 4/6 until a save is loaded)
+    private boolean moved;      // the date changed since then: a save is loaded or a day went by
+    /** GuideStage: told when the game's date moves (a day went by, a save was loaded) */
+    interface Watcher { void day(String from, String to); }
+    Watcher watcher;
+    String liveDate() { return live; }
+    boolean dateMoved() { return moved; }
     private final Runnable tick = new Runnable() { @Override public void run() { poll(); UI.postDelayed(this, 1000); } };
 
     public GuideView(Context c, String titleId) {
@@ -72,9 +79,9 @@ public final class GuideView extends LinearLayout {
         scroll.addView(body);
         addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
 
-        prev.setOnClickListener(v -> browse(-1));
-        next.setOnClickListener(v -> browse(1));
-        today.setOnClickListener(v -> { following = true; if (live != null && guide != null) show(guide.dayFor(live), live); });
+        prev.setOnClickListener(v -> { pop(v); browse(-1); });
+        next.setOnClickListener(v -> { pop(v); browse(1); });
+        today.setOnClickListener(v -> { pop(v); following = true; if (live != null && guide != null) show(guide.dayFor(live), live); });
         date.setText("GUIDE");
     }
 
@@ -91,6 +98,7 @@ public final class GuideView extends LinearLayout {
         k.setFocusable(false);   // a gamepad's D-pad stays the game's
         return k;
     }
+    private static void pop(View v) { v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(70).withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()).start(); }
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     /** The bottom screen's line: frame rate, frame time and the last frames as bars */
@@ -110,8 +118,11 @@ public final class GuideView extends LinearLayout {
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); load(); UI.post(tick); }
     @Override protected void onDetachedFromWindow() { UI.removeCallbacks(tick); super.onDetachedFromWindow(); }
 
+    private int generation = -1;   // Guide.generation the page was loaded at: another guide put in use loads again
+
     private void load() {
         if (guide != null || loading) return;
+        generation = Guide.generation;
         if (!Guide.installed(getContext(), titleId)) { date.setText("GUIDE"); weekday.setText(""); sub.setText(""); body.setText("Install a day-by-day guide in the game menu › Peanuts › Guide."); return; }
         loading = true;
         sub.setText("LOADING");
@@ -120,10 +131,16 @@ public final class GuideView extends LinearLayout {
     }
 
     private void poll() {
+        if (guide != null && generation != Guide.generation) { guide = null; shown = null; liveShown = null; load(); return; }
         if (guide == null) { if (!loading && Guide.installed(getContext(), titleId)) load(); return; }
         Map<String, String> v = dev.peanuts.Bridge.values();
         String d = v.get("guide_date");
-        if (d != null && Guide.order(d) >= 0) live = d;
+        if (d != null && Guide.order(d) >= 0) {
+            if (firstLive == null) firstLive = d;
+            if (live != null && !live.equals(d)) { moved = true; if (watcher != null) watcher.day(live, d); }
+            else if (!d.equals(firstLive)) moved = true;
+            live = d;
+        }
         if (!following) return;
         if (live == null) { if (shown == null) { show(guide.first(), null); sub.setText("WAITING FOR THE IN-GAME DATE  |  " + guide.title.toUpperCase(Locale.ROOT)); } return; }
         String day = guide.dayFor(live);
@@ -146,10 +163,15 @@ public final class GuideView extends LinearLayout {
         String note = forDate == null ? "" : !following ? "BROWSING  |  GAME " + Guide.label(forDate) + "  |  " : forDate.equals(day) ? "TODAY  |  " : "GAME " + Guide.label(forDate) + "  |  NOTHING NEW SINCE " + Guide.label(day) + "  |  ";
         sub.setText(note + guide.title.toUpperCase(Locale.ROOT));
         body.setText(guide.text(day));
-        if (changed) scroll.scrollTo(0, 0);
+        if (changed) {   // the day's text comes in from a little below, the banner from the left
+            scroll.scrollTo(0, 0);
+            body.setAlpha(0f); body.setTranslationY(dp(14)); body.animate().alpha(1f).translationY(0).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            View banner = (View) date.getParent();
+            banner.setTranslationX(-dp(24)); banner.setAlpha(0.4f); banner.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
     }
     /** The weekday of a day in the game's year (April 2009 to March 2010) */
-    private static String weekdayOf(String mmdd) {
+    static String weekdayOf(String mmdd) {
         try { int m = Integer.parseInt(mmdd.substring(0, 2)), d = Integer.parseInt(mmdd.substring(3, 5)); return LocalDate.of(m >= 4 ? 2009 : 2010, m, d).getDayOfWeek().toString(); }
         catch (Exception e) { return ""; }
     }

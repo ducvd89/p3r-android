@@ -36,7 +36,7 @@ address_space	39
 # ---- Shader split ----
 # the decoded shader code archives: the engine's global shaders and the game's material shaders
 shader_groups	ShaderArchive-Global-=global ShaderArchive-=game
-shader_note	Persona 3 Reload shaders (Unreal Engine 4, Sage renderer, Switch 2 NVN2 records; the split's UE reader does not read them yet, so the pack is code-only and the device translates the shaders)
+shader_note	Persona 3 Reload shaders (Unreal Engine 4.27, Sage renderer: Switch 2 NVN2 records in LSLG frames, the engine's global shader cache in pakchunk0-Sage.pak and each material's shader map in the pakchunk*-Sage IoStore containers; the global cache's 7 records of stage tags S1 to S3 are left out)
 
 # ---- Buffer images ----
 # the game makes a buffer texture over a new ring-buffer address about every frame and never finalizes it: the host kept an image of each (~1 MiB) until its cache limit, past the phone's RAM
@@ -71,5 +71,18 @@ option	DM_UE_RES_HIGH	85%	The 3D scene at 85 percent of the screen's width and h
 option	DM_UE_RES_MED	75%	The 3D scene at 75 percent (1440x810 at 1080p).	live	group=ue_res
 option	DM_UE_RES_LOW	67%	The 3D scene at two thirds (1280x720 at 1080p).	live	group=ue_res
 option	DM_UE_RES_LOWEST	50%	The 3D scene at half (960x540 at 1080p). Fastest, softest.	live	group=ue_res
+option_group	ue_upscale	Upscaler	What makes the smaller 3D scene full size. TAA is the game's own: anti-aliasing at the scene's size, then a plain upscale. GSR 2 is Snapdragon's temporal upscaler: sharper detail, about 1 ms more a frame.
+option	DM_UE_TAA_UP	TAA upscaling	The game's TAA upscales the scene to the screen itself (the engine's temporal upsampling on), in place of the plain upscale after it.	live	group=ue_upscale
+option	DM_UE_GSR2	GSR 2	Snapdragon GSR 2 upscales the scene to the screen in the game's TAA pass (the engine's temporal upsampling on).	live	group=ue_upscale
+# TAA upscaling: the sharpest of the three to the player, GPU p50 20.4 ms against 19.5 with the plain TAA (Paulownia Mall at 67 %, AYN Thor); the town map draws full screen with it since
+# vka_draw.c ue_view_fix (dm/games/040091C0232EE000/README.md, Upscaler)
+recommend	any	option.DM_UE_TAA_UP=on
+# 1.0.0's defaults are the owner's AYN Thor settings on 2026-12-15 (dm/games/040091C0232EE000/README.md, "1.0.0 defaults"): a 60 fps cap, handheld,
+# soft textures, Turnip where it is installed (the Thor plays on Turnip v27.0.0-R4)
+recommend	any	fps_cap=60
+# Turnip where it is installed: the Thor plays on Turnip v27.0.0-R4 (dm/games/040091C0232EE000/README.md, "1.0.0 defaults")
+recommend	any	driver=18
+screen_mode	always	Handheld draws the game at the handheld resolution: smoother on a phone.
+tex_soft	on
 # the AYN Thor's choices (dm/games/040091C0232EE000/README.md, Scene resolution through Unreal's dynamic resolution; 67 % 31.7 ms GPU, 29.4 fps in the corridor against 41.2 ms, 23.1 fps): the default for every phone
 recommend	any	option.DM_UE_SHADOW_LOW=on	option.DM_UE_TEX_LOWEST=on	option.DM_UE_FX_REDUCED=on	option.DM_UE_DIST_SHORTEST=on	option.DM_UE_RES_LOW=on

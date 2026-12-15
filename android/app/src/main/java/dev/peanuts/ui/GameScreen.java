@@ -35,7 +35,7 @@ public final class GameScreen extends Presentation {
     private BananaBackgroundView bg;
     private StartView start;
     private StatsView stats;
-    private dev.peanuts.guide.GuideView guide;   // the Guide page (PeanutsPrefs.GAMES_GUIDE)
+    private dev.peanuts.guide.GuideStage guide;   // the Guide page (PeanutsPrefs.GAMES_GUIDE), with its start and menu cards and the day-change animation
     private android.view.View grip;   // the in-game menu's grip on the Now playing page (the stats page has its own)
     private FrameLayout root;
 
@@ -48,6 +48,10 @@ public final class GameScreen extends Presentation {
         if (!iconOf.equals(titleId)) { iconOf = titleId; icon = null; }   // another game in this process
         if (shown != null && shown.getDisplay() != null && shown.getDisplay().getDisplayId() != d.getDisplayId()) close();
         mode = m;
+        if (dev.peanuts.solo.Solo.on()) {   // a one-game app (dev.peanuts.solo.Solo): its bottom screen is the guide, or nothing of the app's (Android's own launcher shows there)
+            soloGame = new java.lang.ref.WeakReference<>(game); soloDisplay = d;
+            if (PeanutsPrefs.GAMES_OFF.equals(PeanutsPrefs.gamePage(game, iconOf))) { close(); return; }
+        }
         if (shown == null) {
             Motion.refresh(game);
             try { shown = new GameScreen(game, d); shown.show(); }
@@ -59,13 +63,25 @@ public final class GameScreen extends Presentation {
     }
 
     public static int mode() { return shown != null ? mode : -1; }
+    /** The game is starting: its companion or its first frame not up yet (dev.peanuts.guide.GuideStage shows its start card then) */
+    public static boolean starting() { return mode == LOADING || StartCover.waiting(); }
 
     /** The game is playing with this screen up (the quick menu's Peanuts tab offers its page then) */
     public static boolean playing() { return shown != null && mode == PLAYING; }
     /** The page it shows for the running game (PeanutsPrefs.gamePage: Stats, Cover or Off) */
     public static String page(android.content.Context c) { return PeanutsPrefs.gamePage(c, iconOf); }
     /** Another page for this game, at once and from now on */
-    public static void page(android.content.Context c, String page) { PeanutsPrefs.gamePage(c, iconOf, page); if (shown != null) shown.apply(); }
+    public static void page(android.content.Context c, String page) {
+        PeanutsPrefs.gamePage(c, iconOf, page);
+        if (dev.peanuts.solo.Solo.on()) {   // Off hands the display back to Android; Guide opens the page again on it
+            Activity g = soloGame == null ? null : soloGame.get();
+            if (PeanutsPrefs.GAMES_OFF.equals(PeanutsPrefs.gamePage(c, iconOf))) { close(); return; }
+            if (shown == null && g != null && soloDisplay != null) { open(g, soloDisplay, iconOf, name, mode < 0 ? PLAYING : mode); return; }
+        }
+        if (shown != null) shown.apply();
+    }
+    private static java.lang.ref.WeakReference<Activity> soloGame;   // a one-game app: where the page opens again when the player turns it back on
+    private static Display soloDisplay;
 
     /** The game left the foreground */
     public static void away() { if (shown != null) { shown.pause(); try { shown.hide(); } catch (RuntimeException ignored) { } } }
@@ -127,7 +143,7 @@ public final class GameScreen extends Presentation {
         stats = new StatsView(getContext());
         stats.setVisibility(android.view.View.GONE);
         root.addView(stats, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        guide = new dev.peanuts.guide.GuideView(getContext(), iconOf);
+        guide = new dev.peanuts.guide.GuideStage(getContext(), iconOf);
         guide.backdrop(255);
         guide.withStats();   // the one line of frame rate and frame times the Stats page would show
         guide.setVisibility(android.view.View.GONE);
@@ -147,7 +163,7 @@ public final class GameScreen extends Presentation {
     private void apply() {
         if (start == null) return;
         boolean starting = mode != LOADING && StartCover.waiting();   // Smooth Experience's start screen waits for the game's first frame on the top screen
-        boolean loading = mode == LOADING || starting;
+        boolean loading = (mode == LOADING || starting) && !dev.peanuts.solo.Solo.on();   // a one-game app: its page (the guide or black) from the start, no start page
         String page = PeanutsPrefs.gamePage(getContext(), iconOf);
         boolean live = !loading && page.equals(PeanutsPrefs.GAMES_STATS), off = !loading && page.equals(PeanutsPrefs.GAMES_OFF);
         boolean guideOn = !loading && page.equals(PeanutsPrefs.GAMES_GUIDE);   // the guide covers the page

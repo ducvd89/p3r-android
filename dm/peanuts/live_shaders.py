@@ -7,10 +7,14 @@
 #      into <work>/pkg, then vk_android_build.py of just those keys into <work>/out;
 #   3. writes the library as shaders/live/lib-<UTC time>.lib (a temporary name, then a rename: the game looks at the folder about every two seconds, vka_shader.c
 #      vka_shader_live_poll, and takes a new file whole, with no restart; at the game's next start it is loaded with the game's library).
+#   4. folds: the game takes at most 40 added libraries (vka_shader.c VKA_MOD_LIBS, mods included), so once shaders/live holds FOLD_AT of them the build takes every
+#      captured key the game's own library lacks into one library and removes the live libraries whose keys it all holds (one with a key whose capture is gone stays).
 # Usage: live_shaders.py <pack dir> <capture dir> <work dir> [<game file>]   (environment: DM_GAME, and what vk_android_build.py takes on the phone: XLATE, SPIRV_VAL, J, ...)
 # Exit 0 (prints "live shaders: none new" or "live shaders: <n> built → <file>"), 1 on a failure (the tool's message). Not a shader chain file: the library it writes
 # is the chain's own (vk_android_build.py), as a delta update's is.
 import os, sys, glob, runpy, shutil, time
+
+FOLD_AT = int(os.environ.get('DM_LIVE_FOLD_AT', '24'))   # live libraries that start a fold (step 4)
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE)); TOOLS = os.path.join(REPO, 'dm', 'gfx', 'tools')
 sys.path.insert(0, TOOLS)
@@ -58,14 +62,22 @@ def main():
     if len(sys.argv) not in (4, 5): sys.exit('usage: live_shaders.py <pack dir> <capture dir> <work dir> [<game file>]')
     pack, caps, work = sys.argv[1:4]; game_file = sys.argv[4] if len(sys.argv) == 5 else ''
     game = os.environ.get('DM_GAME') or sys.exit('DM_GAME is not set')
-    have = set()
-    for lib in sorted(glob.glob(os.path.join(pack, 'shaders', 'v-*', 'dmsh_vk.lib'))) + sorted(glob.glob(os.path.join(pack, 'shaders', 'live', '*.lib'))):
-        try: have |= lib_keys(lib)
+    have, own, lives = set(), set(), sorted(glob.glob(os.path.join(pack, 'shaders', 'live', '*.lib')))
+    live_keys = {}
+    for lib in sorted(glob.glob(os.path.join(pack, 'shaders', 'v-*', 'dmsh_vk.lib'))) + lives:
+        try:
+            ks = lib_keys(lib); have |= ks
+            if lib in lives: live_keys[lib] = ks
+            else: own |= ks
         except Exception as e: print(f'live shaders: {lib} not read ({e}): its keys are built again', file=sys.stderr)
     caught = {f[:-4] for f in os.listdir(caps) if f.endswith('.ctl') and len(f) == 20} if os.path.isdir(caps) else set()
-    new = sorted(k for k in caught if k not in have and os.path.isfile(os.path.join(caps, k + '.code')))
+    usable = {k for k in caught if os.path.isfile(os.path.join(caps, k + '.code'))}
+    fold = len(lives) >= FOLD_AT
+    new = sorted(k for k in usable if k not in (own if fold else have))
+    if fold and not new: fold = False
     if not new: print('live shaders: none new'); return 0
-    print(f'live shaders: {len(new)} new of {len(caught)} captured ({len(have)} in the pack\'s libraries)', flush=True)
+    if fold: print(f'live shaders: folding {len(lives)} live libraries: {len(new)} captured keys the game\'s library lacks into one', flush=True)
+    else: print(f'live shaders: {len(new)} new of {len(caught)} captured ({len(have)} in the pack\'s libraries)', flush=True)
     main_bin = main_of(pack, game_file)
     if not main_bin: sys.exit('live shaders: no main program to read (the game file and the pack\'s romfs row, or main.orig.bin)')
     pkg, out, romfs = os.path.join(work, 'pkg'), os.path.join(work, 'out'), os.path.join(work, 'emptyromfs')
@@ -89,6 +101,13 @@ def main():
     name = time.strftime('lib-%Y%m%d-%H%M%S.lib', time.gmtime()); tmp = os.path.join(live, '.' + name + '.tmp')
     shutil.copyfile(libs[0], tmp); os.replace(tmp, os.path.join(live, name))
     print(f'live shaders: {len(new)} built → {os.path.join(live, name)}')
+    if fold:   # the new library is in place first: a live library goes only when it holds nothing the new one lacks (the running game keeps what it loaded)
+        made = lib_keys(os.path.join(live, name)); gone = 0
+        for lib, ks in live_keys.items():
+            if ks <= made:
+                try: os.remove(lib); gone += 1
+                except OSError as e: print(f'live shaders: {lib} not removed ({e})', file=sys.stderr)
+        print(f'live shaders: folded, {gone} of {len(live_keys)} live libraries removed')
     return 0
 
 

@@ -53,7 +53,7 @@ class Launcher(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix='contract_jvm_'))
         (cls.tmp / 'BuildConfig.java').write_text(STUB)
-        srcs = [SRC / f'{n}.java' for n in ('Pack', 'DumpLayout', 'BuildCheck', 'RomfsCheck', 'Nup', 'Nsp', 'Zstd', 'Profile', 'ShaderLibs')]   # as test_android_packfind.py
+        srcs = [SRC / f'{n}.java' for n in ('Pack', 'DumpLayout', 'BuildCheck', 'RomfsCheck', 'Nup', 'Nsp', 'Zstd', 'Profile', 'ShaderLibs', 'ShaderCoverage')]   # as test_android_packfind.py
         r = subprocess.run(['javac', '-Xlint:all,-try', '-Werror', '-d', str(cls.tmp / 'classes'), *map(str, srcs), str(TEST), str(cls.tmp / 'BuildConfig.java')], capture_output=True, text=True)
         assert r.returncode == 0, r.stdout + r.stderr
 

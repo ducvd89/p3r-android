@@ -7,14 +7,12 @@ import android.content.Intent;
 import android.os.Bundle;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
  * Guide › Import: the player's own day-by-day guide file (a JSON guide export) picked with the system file picker, checked ({@link Guide#problem}) and copied to
- * {@code files/guides/<title ID>.json}. Nothing is downloaded and the app ships no guide. Then the host's date finder is turned on ({@link Guide#enable}).
+ * the game's guides ({@link Guide#save}: the same guide again replaces it) and put in use. Nothing is downloaded and the app ships no guide. Then the host's date finder is turned on ({@link Guide#enable}).
  */
 public final class GuidePick extends Activity {
     public static final String EXTRA_TITLE = "title_id";
@@ -44,13 +42,7 @@ public final class GuidePick extends Activity {
             while (in != null && (n = in.read(buf)) > 0) { out.write(buf, 0, n); if ((total += n) > 64L << 20) throw new java.io.IOException("larger than 64 MB"); }
             String json = new String(out.toByteArray(), StandardCharsets.UTF_8);
             why = Guide.problem(json);
-            if (why == null) {
-                File f = Guide.file(this, id), tmp = new File(f.getPath() + ".tmp");
-                f.getParentFile().mkdirs();
-                try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(out.toByteArray()); }
-                if (!tmp.renameTo(f)) throw new java.io.IOException("cannot save it");
-                Guide.enable();
-            }
+            if (why == null) { Guide.save(this, id, out.toByteArray()); Guide.enable(); }
         } catch (Exception e) { why = e.getMessage(); }
         if (why == null) { finish(); return; }
         new AlertDialog.Builder(this).setTitle("Guide not imported").setMessage("This file cannot be used: " + why + ".")

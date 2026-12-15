@@ -15,14 +15,14 @@
 
 A port of the Nintendo Switch 2 release of Persona 3 Reload (title `040091C0232EE000`, update `v262144`), not an emulator. It is built on [Peanuts Native](https://github.com/igawa6/peanuts-native): the game's own ARM64 code runs on the phone, the system services it calls are replaced by native code, and its NVN graphics are replayed on Vulkan. **You need your own copy of the game.** This repository contains no game files, no keys and no shader libraries, and does not explain how to obtain them.
 
-> **New in 0.3.0: the day-by-day guide.** Put your own day-by-day guide on the bottom screen, or over the game with its own opacity. It follows the in-game date: the page turns when the day changes. The bottom-screen page also shows the game's frame rate and frame times in one line. See [Guide](#guide).
+> **New in 1.0.0** — A dedicated launch screen and in-game menu, multiple guides, GPU driver management and in-app updates. Prepare builds shaders from your game file using a list of 1,611 shader keys plus paired shaders.
 >
-> **0.2.0** added Scene resolution (the game draws the 3D scene smaller: 41 to 32 ms of GPU at 67%) and made the Thor's tested settings the defaults. **Updating from 0.1.0:** install over it, then tap **Prepare again** on the game's card (the code step only, a few minutes; shaders are kept), or Scene resolution has no effect.
+> **Upgrading from 0.x** — Install over the previous version and let Prepare finish if it appears. The app resets saved game options once to apply the new defaults, including TAA upscaling. Review your graphics settings after updating.
 
 ## How to get the game running
 
 1. **Install the APK** from [Releases](https://github.com/ducvd89/p3r-android/releases/latest).
-2. **Choose your game file.** At the first start the app asks for the game as a `.nup` file (Peanuts Native's game package) made from **your own copy** of the game, update `v262144`. You can change it later from the game menu (**Game file**). How a `.nup` is made from your own game is in [Peanuts Native's guide](../README.md#getting-started).
+2. **Choose your game file.** At the first start the app asks for the game as a `.nup` file (Peanuts Native's game package) made from **your own copy** of the game, update `v262144`. How a `.nup` is made from your own game is in [Peanuts Native's guide](../README.md#getting-started).
 3. **Let it prepare.** The first start prepares the game from your file (this takes a while), then the game starts.
 4. **Keep "Free unused buffer images" on** in the game's options. It is on by default (the profile recommends it); without it the game makes about a hundred buffer images a second and slows to about 11 FPS within minutes.
 
@@ -31,7 +31,7 @@ The intro (logos, the caution screen and the opening movies) cannot be skipped y
 ## Features
 
 - **Native game code**: the game's ARM64 code runs directly, no CPU emulation.
-- **Shaders built on the phone**: shaders the game meets for the first time are captured, built on the phone in the background every 30 seconds, and picked up live. The first visit to a new area can stutter; the second does not.
+- **Shaders built on the phone**: shaders the game meets for the first time are captured, built on the phone in the background every 30 seconds, and picked up live. The first visit to a new area can stutter; later visits can reuse those shaders.
 - **Scene resolution**: the game's own Unreal engine draws the 3D scene at 85, 75, 67 or 50 percent and upscales it, while menus and text stay sharp. Applied live.
 - **Day-by-day guide**: your own guide file, on the bottom screen or over the game, turning to the current in-game day by itself.
 - **Unreal graphics options**: Shadows, Textures, Post effects and View distance presets, applied live.
@@ -50,7 +50,7 @@ Other Adreno phones and the phone's own Qualcomm driver are untested. Needs Andr
 
 Measured on the AYN Thor at 1080p. The game is limited by the GPU; the CPU side takes 9 to 24 ms a frame, depending on the scene.
 
-**Defaults (the Thor's settings):** Shadows Low, Textures Lowest, Post effects Reduced, View distance Shortest, Scene resolution 67%, a 60 FPS cap. Change them in the game menu's **Graphics** rows; each applies at once.
+**Defaults (the Thor's settings):** Shadows Low, Textures Lowest, Post effects Reduced, View distance Shortest, Scene resolution 67%, TAA upscaling, soft textures, handheld mode and a 60 FPS cap. Change them in the game menu's **Graphics** rows; each applies at once.
 
 **Scene resolution** is the biggest saving. Measured standing still in a school corridor with the other defaults:
 
@@ -78,13 +78,15 @@ Other options:
 
 ## Guide
 
-The game menu's **Peanuts** tab has a **Guide** section:
+Open **Second screen** in the in-game menu.
 
 1. **Import a guide file**: a day-by-day guide of your own, as a JSON file. **The app includes no guide**, and this repository has none to download.
-2. Choose where to read it: **Bottom screen › Guide** (the Thor's second screen, with a frame rate line on top), or **Show the guide over the game** with **Opacity** (a panel at the top right that steps aside while a menu is open).
+2. Choose where to read it: **Bottom screen › Guide** (the Thor's second screen, with a frame rate line on top), or **Guide over the game** with **Guide opacity** (a panel at the top right that steps aside while a menu is open).
 3. Play: the page follows the date on the game's HUD (within a minute of loading a save, then as soon as the day changes). ◀ ▶ read other days; **TODAY** goes back to following the game.
 
-The file is a JSON object with `by_date.main`, mapping `"MM-DD"` to a list of entry IDs, and `entries`, mapping each ID to `{ "topic", "blocks": [...] }`. Blocks are `heading`, `paragraph`, `note` (each with `text`), `list` and `ordered_list` (`items`), and `table` (`rows` of cells). A day with no entries shows the last earlier day the guide covers. Optional `game`, `author` and `version` fields name it on the page.
+Use **Import another guide** to keep several files and switch between them with **Guide**. The app also accepts PowerPyx-style JSON schedules.
+
+The original guide format is a JSON object with `by_date.main`, mapping `"MM-DD"` to a list of entry IDs, and `entries`, mapping each ID to `{ "topic", "blocks": [...] }`. Blocks are `heading`, `paragraph`, `note` (each with `text`), `list` and `ordered_list` (`items`), and `table` (`rows` of cells). A day with no entries shows the last earlier day the guide covers. Optional `game`, `author` and `version` fields name it on the page.
 
 ## Bloodframe
 
@@ -125,7 +127,7 @@ The full source is in this repository. On a Mac or Linux with JDK 21 and the And
 ```bash
 cd android/app
 ./gradlew apk -PnxApp=peanuts -PnxAppId=p3r -PnxPackage=com.cid.p3r \
-  -PnxLabel="Persona 3 Reload" -PnxGames=040091C0232EE000 -PnxIcon=p3r -PnxVersion=0.1.0 \
+  -PnxLabel="Persona 3 Reload" -PnxGames=040091C0232EE000 -PnxIcon=p3r -PnxVersion=1.0.0 -PnxSolo=true -PnxUpdateRepo=ducvd89/p3r-android \
   -PnxPackStage=<on-device packer stage> -PnxBloodframe=<bloodframe pack>
 ```
 

@@ -258,6 +258,8 @@ public final class PeanutsPrefs {
     /** The page the running game shows there: its own (the quick menu's Peanuts tab, in the game's prefs file, which its process writes), else the default above */
     public static String gamePage(Context c, String titleId) {
         String p = c.getSharedPreferences("peanuts_panel", Context.MODE_PRIVATE).getString("page_" + titleId, null);
+        // a one-game app (dev.peanuts.solo.Solo): the guide or nothing; the guide once one is installed, unless the player turned it off
+        if (dev.peanuts.solo.Solo.on()) return (GAMES_GUIDE.equals(p) || p == null || !GAMES_OFF.equals(p)) && dev.peanuts.guide.Guide.installed(c, titleId) ? GAMES_GUIDE : GAMES_OFF;
         return GAMES_STATS.equals(p) || GAMES_COVER.equals(p) || GAMES_OFF.equals(p) || GAMES_GUIDE.equals(p) ? p : bottomScreenGamesPage(c);
     }
     public static void gamePage(Context c, String titleId, String page) { c.getSharedPreferences("peanuts_panel", Context.MODE_PRIVATE).edit().putString("page_" + titleId, page).apply(); }

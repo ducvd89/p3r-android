@@ -13,7 +13,9 @@ class HttpWeb implements ApkDownload.Web {
     HttpWeb(String scheme) { this.scheme = scheme; }
 
     @Override public ApkDownload.Answer get(String url, long from, String etag) throws IOException {
-        URL u = new URL(url);
+        URL u;
+        try { u = new java.net.URI(url).toURL(); }
+        catch (java.net.URISyntaxException | IllegalArgumentException e) { throw new IOException("Invalid update URL", e); }
         if (!scheme.equals(u.getProtocol())) throw new Problem(Problem.Why.HOST, u.getProtocol());
         HttpURLConnection h = (HttpURLConnection) u.openConnection();
         h.setRequestProperty("User-Agent", "PeanutsNative-updater");

@@ -17,7 +17,8 @@ NAMES = ('t.MaxFPS', 'rhi.SyncInterval', 'nvn.SyncInterval', 'r.Streaming.PoolSi
          'r.SSR.Quality', 'r.DepthOfFieldQuality', 'r.MotionBlurQuality', 'r.AmbientOcclusionLevels', 'r.SSS.Quality', 'r.LightFunctionQuality', 'r.EyeAdaptationQuality',
          'r.ViewDistanceScale', 'r.StaticMeshLODDistanceScale',
          # PEANUTS: the scene's size (hle_uecvar.c DM_UE_RES_*, DM_UE_DYNRES_*)
-         'r.DynamicRes.OperationMode', 'r.DynamicRes.MinScreenPercentage', 'r.DynamicRes.MaxScreenPercentage')
+         'r.DynamicRes.OperationMode', 'r.DynamicRes.MinScreenPercentage', 'r.DynamicRes.MaxScreenPercentage',
+         'r.TemporalAA.Upsampling', 'r.Upscale.Quality')
 RET = 0xD65F03C0
 
 def adrp_page(w, pc):

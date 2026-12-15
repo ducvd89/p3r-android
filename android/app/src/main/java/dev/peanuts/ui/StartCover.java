@@ -211,6 +211,15 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         if (home) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);   // Home's layer is only the picture; the game's start screen says it
         addView(col, new LayoutParams(-2, -2, Gravity.CENTER));
         if (!marks) { peanut.setAlpha(0f); if (title != null) title.setAlpha(0f); }
+        if (dev.peanuts.solo.Solo.on() && !home) {   // a one-game app (dev.peanuts.solo.Solo): the FFR port's start screen, the game's name and one line, no peanuts
+            g.setBackgroundColor(dev.peanuts.solo.Solo.BG);
+            back.setVisibility(GONE); back.setRunning(false);
+            col.setVisibility(GONE);
+            dev.peanuts.solo.Solo.Screen sc = new dev.peanuts.solo.Solo.Screen(act, name == null || "null".equals(name) ? "" : name);
+            sc.set("Starting the game", "", "", -1, null, "");
+            addView(sc, new LayoutParams(-1, -1));
+            solo = sc;
+        }
         if (lift != null) {   // nothing of the start screen before its first pose (Home's layer: only the cover, over its tile)
             if (home) ground.setAlpha(0f);
             peanut.setAlpha(0f);
@@ -333,10 +342,13 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
     }
 
     /** The start stopped: the peanut still, a card with what happened, Share log and Close; the controller's focus on Share log */
+    private dev.peanuts.solo.Solo.Screen solo;   // a one-game app's start screen (its Peanuts column is hidden): the failure shows on it
+
     private void failed(boolean afterFirstFrame) {
         setAnimating(false);
         back.setRunning(false);
         if (card != null) return;
+        if (solo != null) { soloFailed(afterFirstFrame); return; }
         card = PUi.card(a);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView t = PUi.text(a, afterFirstFrame ? "The game stopped" : "The game stopped while starting", 18, R.color.bn_text, 700);
@@ -357,6 +369,36 @@ public final class StartCover extends FrameLayout implements Choreographer.Frame
         col.addView(card, cp);
         first = share;
         share.requestFocus();   // takes only outside touch mode; takesPad puts it there at the first key otherwise
+    }
+
+    /** A one-game app's failure: what happened on its own screen, with its own Share log and Close (no Peanuts card) */
+    private void soloFailed(boolean afterFirstFrame) {
+        solo.set(afterFirstFrame ? "The game stopped" : "The game stopped while starting", "", "", -1, "Share log sends what happened, so it can be looked into.", "");
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        android.widget.Button share = soloButton("Share log", v -> share(a)), shut = soloButton("Close", v -> { if (close != null) close.run(); });
+        row.addView(share); row.addView(shut);
+        LayoutParams lp = new LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+        lp.leftMargin = (int) (getResources().getDisplayMetrics().widthPixels * 0.08f); lp.bottomMargin = PUi.dp(a, 110);
+        addView(row, lp);
+        card = row;   // (one failure view: a second call does nothing)
+        first = share;
+        share.requestFocus();
+    }
+
+    private android.widget.Button soloButton(String text, OnClickListener l) {   // SoloPrepareActivity's buttons
+        android.widget.Button b = new android.widget.Button(a);
+        b.setText(text); b.setAllCaps(false); b.setTextColor(dev.peanuts.solo.Solo.TEXT); b.setTextSize(18);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(dev.peanuts.solo.Solo.TRACK); bg.setCornerRadius(PUi.dp(a, 14)); bg.setStroke(2, dev.peanuts.solo.Solo.ACCENT);
+        b.setBackground(bg); b.setFocusable(true);
+        b.setOnFocusChangeListener((v, f) -> bg.setColor(f ? dev.peanuts.solo.Solo.SEL | 0xFF000000 : dev.peanuts.solo.Solo.TRACK));
+        b.setOnClickListener(l);
+        int p = PUi.dp(a, 14);
+        b.setPadding(p * 2, p, p * 2, p);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2); blp.rightMargin = p;
+        b.setLayoutParams(blp);
+        return b;
     }
 
     /** The controller's focus frame on a button while it has the focus: the look of upstream's PadFocus.frame (whose watch does not reach the game's window), drawn where the button shows (FocusFrame) */

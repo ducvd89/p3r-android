@@ -246,3 +246,78 @@ profile `guide_calendar 2009-04-01`, on with `DM_PN_GUIDE=1`):
   (a first search during the load saw the HUD still at 4/6).
 - The scanner (`peanuts.c` `scan_ranges`) searches the malloc heap too since this work: the game's Unreal heap is a host malloc zone (`hle_uemalloc.c`), which
   is Scudo's heap on Android.
+
+## Upscaler (2026-12-15)
+
+At Scene resolution below 100 % the game's TAA (compute `18f5e79357d48c1b`) runs at the scene's size (1288 x 724 at 67 %: its parameter block holds 1287 x 724 in, the
+output texture is 1288 x 724 too) and a spatial upscale after the post effects makes it full size. Unreal's temporal upsampling (`r.TemporalAA.Upsampling`, `DM_UE_TAAU`) makes the
+TAA pass upscale instead: a different compute variant, `48613c29ab1fbb62`, with the same table (+0x20 output, now 1920 x 1080; +0x40 colour and +0x50 depth at 1288 x 724) and
+constants, so `taa_gsr2` (`vka_draw.c`) runs it as Snapdragon GSR 2 as well.
+
+- Graphics › Upscaler: TAA (the game's, no option), TAA upscaling (`DM_UE_TAA_UP`: temporal upsampling on), GSR 2 (`DM_UE_GSR2`: temporal upsampling on and the pass as GSR 2). Live.
+- AYN Thor, Turnip v27.0.0-R4, Paulownia Mall at 67 %: GPU p50 19.5 ms with the plain TAA, 20.4 ms with TAA upscaling (46 to 48 fps both). TAA upscaling looked the best of the three to
+  the player. GSR 2's cost is not measured. TAA upscaling is the recommended Upscaler since the town map fix below (game.tsv `recommend any option.DM_UE_TAA_UP=on`).
+- **Town map (fixed 2026-12-15, `vka_draw.c ue_view_fix`, `DM_VK_UE_VIEW_FIX`).** With temporal upsampling on, the map's 3D view stayed in the top-left 1288 x 724 of the screen. The map does go
+  through the upsampling TAA (`48613c29ab1fbb62`, 1920 x 1080 out); the cut comes from the pass after the tonemapper, the post-process material `MM_EN_P_FLD_GaussianBlur` (pixel shader
+  `33ee9bcf486c6486`, full-screen viewport). It maps the pixel to its input through the view uniform buffer (c4: `BufferSizeAndInvSize` +0x840 for the centre, `ViewSizeAndInvSize` +0x820 for
+  the tap step) and skips taps outside 0..1; Unreal 4.27 leaves the scene's 1288 x 724 there after the upsampling, so everything past it lost its picture (its sharp sample uses the pass's
+  own viewport block c3 and was right). The host now binds that draw a copy of the buffer with both sizes and `BufferBilinearUVMinMax` set to the draw's viewport, only when the viewport is
+  larger than the view size (never with the plain TAA). Checked on the Thor (Turnip v27.0.0-R4, build `d6c415c3d1ff7149`), TAA upscaling at 67 %: the map is full screen, log line
+  `Unreal view sizes for a post-upsampling material: pixel shader 33ee9bcf486c6486, view 1287x724 buffer 1288x724 -> 1920x1080`. GSR 2 replaces the same TAA pass, so the same draw follows
+  it; not looked at on the device. Other materials with the same habit would need their pixel key added (`DM_VK_UE_VIEW_FIX=<key>,…` to try one live).
+- `r.Upscale.Quality` (`DM_UE_UPSCALE_Q=0..5`, live) sets the plain TAA's spatial upscale; the game's value is 2; 5 (Unreal's Gaussian unsharp mask) is a new shader variant (built live in
+  about 30 s). Its look against TAA upscaling is not judged yet, its cost not measured.
+- `48613c29ab1fbb62` is in `shader_seen.tsv`, so Prepare builds it.
+
+## Prepare list and the launcher's shader check (2026-12-15, AYN Thor, Turnip v27.0.0-R4)
+
+- `shader_seen.tsv` is the Prepare list: every shader captured during the owner's play is added before a release (1,347 keys on 2026-12-15; with paired pixel
+  shaders Prepare builds 1,349). TAA upscaling and GSR 2 need no shader of their own beyond it: their 11 keys that the plain TAA does not draw (the upsampling TAA
+  `48613c29ab1fbb62` and bloom-chain variants) were listed already (GPU pass lists per mode in Paulownia Mall).
+- A library's stamp (`inputs.tsv`) does not cover `shader_seen.tsv`, so an app update that adds shaders to the list left the older library "current". The launcher
+  now compares the pack's libraries (main and `shaders/live/`) with the list the APK ships (`shaderkeys/<title ID>.keys`, build.gradle `nxShaderKeys`;
+  `dev.nxnative.android.ShaderCoverage`, called from `Pack.libraryProblem`): missing keys make it a "Shaders needed" problem, so Prepare runs its shaders step
+  alone (code kept) and `shader_reuse.py` keeps the shaders already made. `shaders/v-<V>/coverage.tsv` stops a loop over keys that cannot be made: once the library
+  was written again for the same list, what it still lacks is taken.
+- Checked: a cleared cache (libraries, pipeline cache, captures moved to `/sdcard/p3r-backup/shadercache-20261215/`) prepared from the .nup to a library of exactly
+  the 1,349 listed keys (shaders step 10 s; the reuse copy in app storage kept 1,236). The old 1,270-key library put back: the launcher logged "lacks 79 of them",
+  ran the shaders step only (2 min 1 s, almost all of it the targeted split of the .nup; translation 3 s, 1,297 kept), the library then held all 1,349, and the game
+  started.
+
+## Sound (2026-12-15, AYN Thor)
+
+- All of the game's sound goes through CRI's own output (`audio #0`, AudioOut opened at `main+0x45de714`, 6 channels): `DefaultEngine.ini` sets
+  `[/Script/CriWareRuntime.CriWarePluginSettings] UseUnrealSoundRenderer=False`, `SoundRendererType=1`. Movies' sound too (`CriManaSoundAtomEx`).
+- Unreal's audio renderer (renderer 0, 32 kHz) gets two stereo voices whenever a movie plays, and they always carry silence: the game writes zeros into its
+  four 16 KiB wave buffers. That is expected, not a host fault: a silent anime cutscene was the game's own **Anime audio** option switched off.
+- Story cutscenes (`MS_Event_Main_*_M_Movi.usm`) carry two ADX audio streams, the intro movie one. `DM_AUDREN_HIST` (env file) logs each output's loudest
+  sample a second and each renderer's commands, to tell which output carries a sound.
+
+## Battle enemy panel (started 2026-12-15, stopped at step 1 on the owner's word; nothing built)
+
+Goal: during a battle, the bottom screen shows the enemies in the fight and their affinities (weak / resist / null / repel / drain), read live from the
+game (nothing of the game shipped). Plan: (1) find Unreal's name pool and object array, so the host can find objects and fields by name; (2) in a battle,
+map the battle object, its enemy list and the affinity table the game's own Analyze screen reads; (3) a guide-style panel on the bottom screen while a
+battle runs. Open question for the owner: all affinities, or only those revealed in game (as Analyze shows them).
+
+What is known (AYN Thor, this build `d6c415c3d1ff7149`):
+- `main` keeps the middleware's symbols (CRI, NVN, ICU, PhysX) but not the game's own classes. Unreal's reflection names are there as strings:
+  `BtlCore`, `BattleCore`, `AttrData`, `AttrID`, `Affinity`, `BtlAnalyzeAffinityIcon`, `BattleDataTableAsset`, `BattleNameTableAsset`, … .
+- Segments: text 0x0 (+0x5638120), read-only 0x5639000 (+0x1793000), data 0x6dcc000 (+0xb1e918); data and bss run to 0x9704000. The base moves
+  per run (the log's `main: base …` line; 0x709083f000 in the run looked at).
+- **GUObjectArray's ObjObjects** (FChunkedFixedUObjectArray: Objects**, PreAllocatedObjects*, MaxElements, NumElements, MaxChunks, NumChunks) at
+  **main+0x7e83440**: found in a dump of main's data and bss by its shape (MaxElements 2,162,688, NumElements 81,153 in a battle, 2 of 33 chunks; the
+  chunk table on the heap). One match.
+- The FNamePool was not found yet: the search for its block list (CurrentBlock, CurrentByteCursor, Blocks[]) gave only false matches; the next try was
+  16-byte-aligned block pointers at any 4-byte position of the counts. Another way: an object's NamePrivate (block << 16 | offset >> 1) and the block
+  whose first entry is "None".
+- Tools used, all read-only on a running game: the control file's `memdump <addr> <bytes> <path>`, the scanner (`files/peanuts/scan.txt` in the app's
+  external files folder: `ptr <hi> <range>`, `new`, `next`; results in `scan-out.txt`). A new build ends the game, so live mapping waits for a battle.
+
+
+## 1.0.0 defaults (2026-12-15)
+
+The owner's AYN Thor settings on 2026-12-15 are 1.0.0's defaults (game.tsv): Graphics as recommended before (Scene resolution 67 %, TAA upscaling, Shadows
+Low, Textures Lowest, Post effects Reduced, View distance Shortest, compute wait, buffer-image sweep), and from the Thor's own choices a 60 fps cap
+(`recommend any fps_cap=60`), Console mode handheld (`screen_mode always`), soft textures (`tex_soft on`; the Thor had `DM_VK_TEX_SOFT` on in its
+advanced fixes) and Turnip where it is installed (`recommend any driver=18`). The Prepare list has the Thor's captures to that day (1,611 keys).

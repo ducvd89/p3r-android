@@ -65,7 +65,8 @@ public final class DriverActivity extends Activity {
     /** What a source is, in a sentence; a source upstream adds later shows its address only */
     private static final Map<String, String> ABOUT = new HashMap<>();
     static {
-        ABOUT.put("MrPurple666/purple-turnip", "Turnip, the open Mesa driver, in one build for Adreno 6xx, 7xx and 8xx.");
+        ABOUT.put("ducvd89/Bloodborne-Android", "Turnip builds this app is tested with (the AYN Thor plays on Turnip v27.0.0-R4), mirrored with their licences.");
+        ABOUT.put("MrPurple666/purple-turnip","Turnip, the open Mesa driver, in one build for Adreno 6xx, 7xx and 8xx.");
         ABOUT.put("K11MCH1/AdrenoToolsDrivers", "Turnip builds, and Qualcomm's own drivers taken from other devices.");
         ABOUT.put("whitebelyash/freedreno_turnip-CI", "Turnip test builds aimed at Adreno 8xx. Its author calls them unstable.");
         ABOUT.put("Weab-chan/freedreno_turnip-CI", "Turnip built from Mesa every two weeks, with builds for some phones' quirks.");

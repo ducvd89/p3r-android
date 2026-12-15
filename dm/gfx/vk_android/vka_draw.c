@@ -1929,6 +1929,45 @@ static int csa_find(uint16_t binding, uint16_t elem, VkImageView *v, VkFormat *f
     return 0;
 }
 // PEANUTS end
+// Unreal post-process materials drawn after a temporal upsampling TAA (r.TemporalAA.Upsampling 1): Unreal 4.27 still binds the view's uniform buffer with the primary view's
+// sizes (the scene's, e.g. 1288 x 724 at a 67 % Scene resolution) while the material draws over and reads the upsampled image (1920 x 1080). A material that turns
+// gl_FragCoord into a texture coordinate through View.BufferSizeAndInvSize and steps by View.ViewSizeAndInvSize then reads the wrong part of its input and treats
+// everything past the scene's size as off-screen. Persona 3 Reload's town map (MM_EN_P_FLD_GaussianBlur, pixel shader 33ee9bcf486c6486: its blur taps outside 0..1 are
+// skipped) showed the 3D view in the top-left 1288 x 724 only, with TAA upscaling and GSR 2 alike. The listed pixel shaders get a copy of that buffer with both sizes (and
+// BufferBilinearUVMinMax) set to the draw's viewport, which is the upsampled size, when the viewport is larger than the view size it holds: never without the upsampling,
+// where the material draws at the scene's size. Unreal 4.27's FViewUniformShaderParameters: ViewRectMin +0x810, ViewSizeAndInvSize +0x820, BufferSizeAndInvSize +0x840,
+// BufferBilinearUVMinMax +0x850 (checked on the buffer as it is: both sizes as w, h, 1/w, 1/h and the rectangle at 0, 0, else left alone). DM_VK_UE_VIEW_FIX (live):
+// 0 = off, default 1 = the keys below, or <hex key>[,…] = those pixel shaders instead
+static const uint64_t UE_VIEW_FIX_KEYS[] = {0x33ee9bcf486c6486ull};   // Persona 3 Reload: MM_EN_P_FLD_GaussianBlur (town map)
+static int ue_view_fix_key(uint64_t key) {
+    static uint32_t gen = ~0u; static uint64_t keys[16]; static int nk, mode;
+    uint32_t g = atomic_load_explicit(&vka_env_gen, memory_order_relaxed);
+    if (g != gen) { gen = g; nk = 0; char b[300]; mode = 1;
+        if (vka_env_str("DM_VK_UE_VIEW_FIX", b, sizeof b) > 0 && b[0]) {
+            if (!strcmp(b, "0")) mode = 0;
+            else if (strcmp(b, "1")) { mode = 2; for (const char *q = b; *q && nk < 16;) { char *e; unsigned long long k = strtoull(q, &e, 16); if (e == q) break; keys[nk++] = k; q = *e == ',' ? e + 1 : e; } } } }
+    if (mode == 1) { for (size_t i = 0; i < sizeof UE_VIEW_FIX_KEYS / sizeof *UE_VIEW_FIX_KEYS; i++) if (UE_VIEW_FIX_KEYS[i] == key) return 1; return 0; }
+    if (mode == 2) for (int i = 0; i < nk; i++) if (keys[i] == key) return 1;
+    return 0;
+}
+static int ue_size4(const float *v) { return v[0] >= 1 && v[1] >= 1 && v[0] < 16384 && v[1] < 16384 && fabsf(v[0] * v[2] - 1) < 1e-3f && fabsf(v[1] * v[3] - 1) < 1e-3f; }
+static void ue_view_fix(const vka_dstate *d, const vka_shader *sh, const vka_res *r, VkDescriptorBufferInfo *bi) {
+    enum { RMIN = 0x810, VSIZE = 0x820, BSIZE = 0x840, BUV = 0x850, END = 0x860 };
+    if (!d->has_vp || bi->range < END || !ue_view_fix_key(sh->key)) return;
+    float vw = fabsf(d->vp[0][2]), vh = fabsf(d->vp[0][3]), f[0x14];   // f: +0x810 to +0x860
+    if (!rd_cb(NULL, r->addr + RMIN, f, sizeof f)) return;
+    const float *rmin = f, *vs = f + 4, *bs = f + 12;
+    if (rmin[0] != 0 || rmin[1] != 0 || !ue_size4(vs) || !ue_size4(bs)) return;
+    if (vw < vs[0] + 0.5f && vh < vs[1] + 0.5f) return;   // the material draws at the view's own size: nothing to mend
+    vka_span s; size_t n = (size_t)bi->range; if (!vka_scratch(n, V.ub_align, &s)) return;
+    if (!vka_tex_gw_read(r->addr, n, s.ptr) && !rd_cb(NULL, r->addr, s.ptr, n)) return;   // (the span is left unused)
+    float sz[4] = {vw, vh, 1.0f / vw, 1.0f / vh}, uv[4] = {0.5f / vw, 0.5f / vh, (vw - 0.5f) / vw, (vh - 0.5f) / vh};
+    memcpy(s.ptr + VSIZE, sz, sizeof sz); memcpy(s.ptr + BSIZE, sz, sizeof sz); memcpy(s.ptr + BUV, uv, sizeof uv);
+    { static _Atomic int nl; if (atomic_fetch_add(&nl, 1) < 4)
+        VLOG("Unreal view sizes for a post-upsampling material: pixel shader %016llx, view %gx%g buffer %gx%g -> %gx%g (DM_VK_UE_VIEW_FIX)", (unsigned long long)sh->key,
+             (double)vs[0], (double)vs[1], (double)bs[0], (double)bs[1], (double)vw, (double)vh); }
+    *bi = (VkDescriptorBufferInfo){s.buf, s.off, bi->range};
+}
 static int stage_writes(const vka_dstate *d, int st, const vka_shader *sh, const vka_res *r, int n, int pool, c0_at *c0) {
     int tbuf_gw = vka_tex_gw_tbuf_pending(0, UINT64_MAX);   // PEANUTS(upstream-candidate)
     for (int i = 0; i < n; i++) {
@@ -1957,6 +1996,7 @@ static int stage_writes(const vka_dstate *d, int st, const vka_shader *sh, const
                     if (vka_tbuf_sb_tb(r[i].size, VKA_ENV("DM_VK_SB_GW", 1))) vka_tex_gw_tbuf(r[i].addr, bi->range); else vka_tex_gw_opaque(r[i].addr, bi->range);
                 }
                 if (ok && storage) sb_peek_note(sh->key, st, &r[i]);
+                if (ok && !storage && st == 1) ue_view_fix(d, sh, &r[i], bi);   // Unreal's view sizes for a material after temporal upsampling (above)
                 if (ok && !storage) ub_peek_note(sh->key, st, &r[i]);
                 if (ok) sb_watch_use(sh->key, st, &r[i], storage, bi);
                 break;
@@ -4202,7 +4242,7 @@ void vka_dobj_census(uint64_t frame) {
 // 0 = not done (the game's own TAA runs). Offsets are this build's (the shader's hash names the build)
 static int taa_h2t(const vka_dstate *d, uint32_t h) { uint32_t t = h & 0xfffff; return t && t >= (uint32_t)d->b.tex_first ? (int)t + d->b.tex_base : 0; }
 static int taa_gsr2(const vka_dstate *d) {
-    if (!VKA_ENV("DM_VK_TAA_GSR2", 0)) return 0;
+    if (!VKA_ENV("DM_VK_TAA_GSR2", 0) && !VKA_ENV("DM_UE_GSR2", 0)) return 0;   // DM_UE_GSR2: the profile's Upscaler choice (hle_uecvar.c: temporal upsampling on with it)
     const vka_res *tb = NULL, *cb4 = NULL;
     for (int i = 0; i < g_wk.n[5]; i++) { const vka_res *x = &g_wk.r[5][i];
         if (x->what != VKA_R_BUF || !x->addr) continue;
@@ -4308,7 +4348,9 @@ void vka_dispatch(vka_dstate *d, const p_dispatch *dp) {
                 for (unsigned j = 0; j < sizeof v / sizeof *v; j++) VLOG("TAA_LOG2   c4[%d] = %.9g %.9g %.9g %.9g", v[j], (double)f[v[j] * 4], (double)f[v[j] * 4 + 1], (double)f[v[j] * 4 + 2], (double)f[v[j] * 4 + 3]);
                 break; }
     }
-    if (sh[5]->key == 0x18f5e79357d48c1bull && taa_gsr2(d)) { g_dispatches++; return; }   // Persona 3 Reload's TAA as GSR2 (DM_VK_TAA_GSR2)
+    // Persona 3 Reload's TAA as GSR2 (DM_VK_TAA_GSR2): the plain TAA, and its temporal-upsampling form (48613c29ab1fbb62, r.TemporalAA.Upsampling 1: DM_UE_TAAU), the same table and
+    // constants with the output at the screen's size and the colour and depth at the scene's (Scene resolution): there GSR2 does the upscale
+    if ((sh[5]->key == 0x18f5e79357d48c1bull || sh[5]->key == 0x48613c29ab1fbb62ull) && taa_gsr2(d)) { g_dispatches++; return; }
     // A game's NDSR upscaler (agl's neural super resolution: the scene's colour to the upscaler's target): its tensor (HMMA) arithmetic has no Adreno equivalent and runs
     // emulated, 5-7.6 ms of the GPU a frame on an Adreno 840 with Qualcomm's driver and 29-36 with Turnip v32 (Ocarina of Time), more the larger its output. DM_VK_NDSR
     // (live; the launcher's Upscaler setting) picks what runs instead: 0 = the game's network, 1 = a linear stretch of its input onto its output, 2 = FSR 1,

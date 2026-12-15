@@ -296,7 +296,8 @@ final class Pack {
                     return "The pack's shader library (" + lib + ") cannot be read: " + e2.getMessage();
                 }
             }
-            if (inputs.equals(st.get("inputs"))) return null;
+            if (inputs.equals(st.get("inputs"))) return ShaderCoverage.problem(dir, titleId, lib);   // PEANUTS: and every shader this APK prepares for it is there
+
             return "The pack's shader library was built from other shader tables (inputs " + st.get("inputs") + ") than " + (kit != null ? "its build kit's" : "this app's")
                     + " (" + inputs + "): its shaders need making again.";
         }

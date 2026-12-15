@@ -32,6 +32,7 @@ DM_AUDIO_DUMP	developer	Diagnostics			text			both
 DM_AUDIO_FEED	developer	Audio			text			both						
 DM_AUDIO_MUTE	internal	Audio			text			both						Mac or iOS only
 DM_AUDIO_STALL_MS	developer	Diagnostics			text			both						
+DM_AUDREN_HIST	developer	Diagnostics			text			both						
 DM_AUDREN_TRACE	developer	Diagnostics			text			both						
 DM_AUDREN_WAIT	developer	Game			text			both						
 DM_AV1_DAV1D	developer	Diagnostics			text			both						
@@ -129,6 +130,7 @@ DM_KBD	developer	Game			text			both
 DM_KEYS	developer	Input			text			both						
 DM_LANG	advanced	Game	Game language		toggle			game		Game settings > Game language				
 DM_LAUNCH_PARAM	internal	Game			text			both						Set by the launcher (oe::ExecuteProgram)
+DM_LIVE_FOLD_AT	developer	Game			text			both						
 DM_LOADHASH	developer	Diagnostics			text			both						
 DM_LONGFRAME	developer	Diagnostics			text			both						
 DM_LONGFRAME_THREADS	developer	Diagnostics			text			both						
@@ -214,6 +216,7 @@ DM_PATCH_FRONT	developer	Game			text			both
 DM_PATCH_VARIANT	developer	Game			text			both						
 DM_PHONE_MOTION	internal	Input			text			both						Mac or iOS only
 DM_PN_CALENDAR	developer	Game			text			both						
+DM_PN_CAL_TRACE	developer	Diagnostics			text			both						
 DM_PN_GUIDE	internal	Game			text			both						Set by the launcher when a guide is installed
 DM_PRELOAD	internal	Diagnostics			text			both						Mac or iOS only
 DM_PRESENT_HZ	developer	Performance			text			both						
@@ -325,6 +328,7 @@ DM_UE_DYNRES_MODE	developer	Graphics			text			both
 DM_UE_FREE_CHECK	developer	Diagnostics			text			both						
 DM_UE_FX_MINIMAL	developer	Graphics			text			both						
 DM_UE_FX_REDUCED	developer	Graphics			text			both						
+DM_UE_GSR2	developer	Graphics			text			both						
 DM_UE_HOST	developer	Diagnostics			text			both						
 DM_UE_HOST_LIB	developer	Diagnostics			text			both						
 DM_UE_MALLOC	internal	Game			text			both						Launcher-managed from the profile's ue_malloc rows.
@@ -336,9 +340,12 @@ DM_UE_RES_MED	developer	Graphics			text			both
 DM_UE_SHADERS	developer	Diagnostics			text			both						
 DM_UE_SHADOW_LOW	developer	Graphics			text			both						
 DM_UE_SHADOW_MED	developer	Graphics			text			both						
+DM_UE_TAAU	developer	Diagnostics			text			both						
+DM_UE_TAA_UP	developer	Game			text			both						
 DM_UE_TEXTURE_POOL	internal	Memory			text			both						Mac or iOS only
 DM_UE_TEX_LOW	developer	Graphics			text			both						
 DM_UE_TEX_LOWEST	developer	Graphics			text			both						
+DM_UE_UPSCALE_Q	developer	Diagnostics			text			both						
 DM_UID	internal	Game			text			both						set by Play together [PEANUTS]
 DM_USER	developer	Game			text			both						
 DM_USERS	developer	Game			text			both						
@@ -651,6 +658,7 @@ DM_VK_UBWC_RAWVIEW	developer	Graphics			text			both
 DM_VK_UB_DEFER	developer	Graphics			text			both						
 DM_VK_UB_DEFER_OUTSIDE	developer	Graphics			text			both						
 DM_VK_UB_PEEK	developer	Diagnostics			text			both						
+DM_VK_UE_VIEW_FIX	developer	Graphics			text			both						
 DM_VK_UNPLACE_REMAP	developer	Diagnostics			text			both						
 DM_VK_UPGRADE_INPUTS	developer	Diagnostics			text			both						
 DM_VK_UPGRADE_VALIDATE	developer	Graphics			text			both						

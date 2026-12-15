@@ -22,24 +22,89 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * A day-by-day guide the player installed for a game ({@code files/guides/<title ID>.json}, {@link GuidePick}); the app ships none. The file is a guide
- * export with {@code by_date.main} ("MM-DD" to entry IDs, the days in the game's order from April) and {@code entries} (each with {@code blocks}: heading,
- * paragraph, list, ordered_list, note, table). The in-game date comes from the host (the snapshot's guide_date line, dm/peanuts/peanuts.c cal_poll, on with
- * {@code DM_PN_GUIDE=1}: {@link #enable}). Loaded once per process, off the UI thread.
+ * The day-by-day guides the player installed for a game ({@code files/guides/<title ID>/<name>.json}, {@link GuidePick}, one of them in use: {@link #use});
+ * the app ships none. Two kinds of guide export are read:
+ * <ul>
+ * <li>{@code by_date.main} ("MM-DD" to entry IDs, the days in the game's order from April) and {@code entries} (each with {@code blocks}: heading, paragraph,
+ * list, ordered_list, note, table);</li>
+ * <li>{@code by_date} ("MM-DD" to a key of {@code schedule}; days that share one item share its key) and {@code schedule} (each with {@code label} and
+ * {@code periods}: {@code time} and {@code actions}, each action's {@code text} with the parts in {@code highlight} marked).</li>
+ * </ul>
+ * The in-game date comes from the host (the snapshot's guide_date line, dm/peanuts/peanuts.c cal_poll, on with {@code DM_PN_GUIDE=1}: {@link #enable}).
+ * Loaded once per process, off the UI thread.
  */
 public final class Guide {
-    public static File file(Context c, String titleId) { return new File(c.getFilesDir(), "guides/" + titleId + ".json"); }
-    public static boolean installed(Context c, String titleId) { return titleId != null && !titleId.isEmpty() && file(c, titleId).isFile(); }
+    /** One installed guide: its file name without .json, and its title as read at import */
+    public static final class Item { public final String name, title; Item(String n, String t) { name = n; title = t; } }
+
+    private static File dir(Context c, String titleId) { return new File(c.getFilesDir(), "guides/" + titleId); }
+    private static android.content.SharedPreferences prefs(Context c) { return c.getSharedPreferences("peanuts_panel", Context.MODE_PRIVATE); }
+
+    /** Bumped when the guide in use changes, so open pages load it again */
+    static volatile int generation;
+
+    /** The guides of a game, by title. A guide from before several were kept (files/guides/<title ID>.json) moves into the folder first */
+    public static synchronized List<Item> list(Context c, String titleId) {
+        List<Item> out = new ArrayList<>();
+        if (titleId == null || titleId.isEmpty()) return out;
+        File old = new File(c.getFilesDir(), "guides/" + titleId + ".json");
+        if (old.isFile()) {
+            try { byte[] b = Files.readAllBytes(old.toPath()); String t = parse(new String(b, StandardCharsets.UTF_8)).title; store(c, titleId, b, t); } catch (Exception ignored) {}
+            old.delete();
+        }
+        File[] fs = dir(c, titleId).listFiles((d, n) -> n.endsWith(".json"));
+        for (int i = 0; fs != null && i < fs.length; i++) {
+            String n = fs[i].getName().substring(0, fs[i].getName().length() - 5), t = n;
+            try { t = new String(Files.readAllBytes(new File(fs[i].getParentFile(), n + ".title").toPath()), StandardCharsets.UTF_8).trim(); } catch (Exception ignored) {}
+            out.add(new Item(n, t));
+        }
+        out.sort((x, y) -> x.title.compareToIgnoreCase(y.title));
+        return out;
+    }
+    public static boolean installed(Context c, String titleId) { return !list(c, titleId).isEmpty(); }
+
+    /** The guide in use: the one chosen, else the one imported last */
+    public static String inUse(Context c, String titleId) {
+        List<Item> all = list(c, titleId);
+        if (all.isEmpty()) return null;
+        String n = prefs(c).getString("guide_use_" + titleId, null);
+        for (Item i : all) if (i.name.equals(n)) return n;
+        File best = null;
+        for (Item i : all) { File f = new File(dir(c, titleId), i.name + ".json"); if (best == null || f.lastModified() > best.lastModified()) best = f; }
+        return best.getName().substring(0, best.getName().length() - 5);
+    }
+    public static void use(Context c, String titleId, String name) { prefs(c).edit().putString("guide_use_" + titleId, name).apply(); generation++; }
+    public static File file(Context c, String titleId) { String n = inUse(c, titleId); return n == null ? null : new File(dir(c, titleId), n + ".json"); }
+
+    /** Keeps a guide (GuidePick: already checked with problem) under a name from its title, the same guide again replacing it, and puts it in use */
+    static String save(Context c, String titleId, byte[] json) throws Exception {
+        String t = parse(new String(json, StandardCharsets.UTF_8)).title;
+        String n = store(c, titleId, json, t);
+        use(c, titleId, n);
+        return n;
+    }
+    private static String store(Context c, String titleId, byte[] json, String title) throws java.io.IOException {
+        String n = title.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        if (n.isEmpty()) n = "guide";
+        if (n.length() > 60) n = n.substring(0, 60);
+        File d = dir(c, titleId); d.mkdirs();
+        File f = new File(d, n + ".json"), tmp = new File(d, n + ".json.tmp");
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) { o.write(json); }
+        if (!tmp.renameTo(f)) throw new java.io.IOException("cannot save it");
+        Files.write(new File(d, n + ".title").toPath(), title.getBytes(StandardCharsets.UTF_8));
+        generation++;
+        return n;
+    }
 
     /** The host's date finder on, now (the game runs in this process: the host reads the environment again while it is off) or at the start (GameActivity) */
     public static void enable() { try { android.system.Os.setenv("DM_PN_GUIDE", "1", true); } catch (Exception ignored) {} }
 
     private static Guide cached; private static String cachedPath; private static long cachedStamp;
 
-    /** The guide, parsed (null without one or when it cannot be read); call off the UI thread */
+    /** The guide in use, parsed (null without one or when it cannot be read); call off the UI thread */
     public static synchronized Guide get(Context c, String titleId) {
         File f = file(c, titleId);
-        if (!f.isFile()) return null;
+        if (f == null || !f.isFile()) return null;
         if (cached != null && f.getPath().equals(cachedPath) && f.lastModified() == cachedStamp) return cached;
         try { cached = parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)); cachedPath = f.getPath(); cachedStamp = f.lastModified(); return cached; }
         catch (Exception e) { return null; }
@@ -47,18 +112,31 @@ public final class Guide {
 
     /** Whether text is a guide this reader can show (GuidePick checks a picked file with it) */
     static String problem(String json) {
-        try { JSONObject o = new JSONObject(json); if (o.getJSONObject("by_date").getJSONObject("main").length() == 0) return "it has no days"; o.getJSONObject("entries"); return null; }
-        catch (Exception e) { return "it is not a day-by-day guide export (" + e.getMessage() + ")"; }
+        try {
+            JSONObject o = new JSONObject(json);
+            if (o.has("schedule")) { if (o.getJSONObject("by_date").length() == 0 || o.getJSONObject("schedule").length() == 0) return "it has no days"; return null; }
+            if (o.getJSONObject("by_date").getJSONObject("main").length() == 0) return "it has no days";
+            o.getJSONObject("entries"); return null;
+        } catch (Exception e) { return "it is not a day-by-day guide export (" + e.getMessage() + ")"; }
     }
 
     final String title;
     private final TreeMap<Integer, String> days = new TreeMap<>();   // game order -> "MM-DD"
     private final Map<String, JSONArray> byDate = new java.util.HashMap<>();
     private final JSONObject entries;
+    private final Map<String, String> scheduleKey = new java.util.HashMap<>();   // the schedule kind: "MM-DD" -> its item
+    private final JSONObject schedule;
 
     private Guide(JSONObject o) throws Exception {
-        String t = o.optString("game", "Guide"), a = o.optString("author", ""), v = o.optString("version", "");
+        String t = o.optString("game", o.optString("title", "Guide")), a = o.optString("author", ""), v = o.optString("version", "");
         title = t + (a.isEmpty() ? "" : " by " + a) + (v.isEmpty() ? "" : " v" + v);
+        schedule = o.optJSONObject("schedule");
+        if (schedule != null) {
+            JSONObject bd = o.getJSONObject("by_date");
+            for (java.util.Iterator<String> it = bd.keys(); it.hasNext(); ) { String k = it.next(); int o2 = order(k); String key = bd.optString(k, k); if (o2 >= 0 && schedule.has(key)) { days.put(o2, k); scheduleKey.put(k, key); } }
+            entries = null;
+            return;
+        }
         JSONObject main = o.getJSONObject("by_date").getJSONObject("main");
         for (java.util.Iterator<String> it = main.keys(); it.hasNext(); ) { String k = it.next(); int o2 = order(k); if (o2 >= 0) { days.put(o2, k); byDate.put(k, main.getJSONArray(k)); } }
         entries = o.getJSONObject("entries");
@@ -83,6 +161,7 @@ public final class Guide {
     /** One day's entries as styled text, for a dark background */
     CharSequence text(String mmdd) {
         SpannableStringBuilder b = new SpannableStringBuilder();
+        if (schedule != null) { scheduled(b, mmdd); return b; }
         JSONArray ids = byDate.get(mmdd);
         if (ids == null) return b;
         String topic = null;
@@ -131,6 +210,39 @@ public final class Guide {
                 break;
             }
             default: if (!text.isEmpty()) line(b, text);
+        }
+    }
+    /** A day of the schedule kind: its label when several days share it, then each time of day as a tag and its actions as a list, the highlighted parts in red */
+    private void scheduled(SpannableStringBuilder b, String mmdd) {
+        String key = scheduleKey.get(mmdd);
+        JSONObject day = key == null ? null : schedule.optJSONObject(key);
+        if (day == null) return;
+        if (!key.equals(mmdd)) styled(b, day.optString("label", ""), new TypefaceSpan(P3Style.HEAD), new ForegroundColorSpan(P3Style.CYAN));
+        JSONArray periods = day.optJSONArray("periods");
+        for (int p = 0; periods != null && p < periods.length(); p++) {
+            JSONObject per = periods.optJSONObject(p);
+            if (per == null) continue;
+            String time = per.optString("time", "").trim();
+            if (!time.isEmpty()) styled(b, time.toUpperCase(java.util.Locale.ROOT), new P3Style.Tag());
+            JSONArray acts = per.optJSONArray("actions");
+            for (int i = 0; acts != null && i < acts.length(); i++) {
+                JSONObject act = acts.optJSONObject(i);
+                String text = act == null ? acts.optString(i) : act.optString("text", "");
+                if (text.trim().isEmpty()) continue;
+                int at = b.length(); String mark = "◆  ";
+                b.append(mark).append(text.trim()).append('\n');
+                b.setSpan(new ForegroundColorSpan(P3Style.CYAN), at, at + mark.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                JSONArray hl = act == null ? null : act.optJSONArray("highlight");
+                for (int h = 0; hl != null && h < hl.length(); h++) {
+                    String part = hl.optString(h).trim();
+                    int from = part.isEmpty() ? -1 : b.toString().indexOf(part, at + mark.length());
+                    if (from < 0) continue;
+                    b.setSpan(new ForegroundColorSpan(P3Style.RED), from, from + part.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    b.setSpan(new StyleSpan(Typeface.BOLD), from, from + part.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                b.setSpan(new LeadingMarginSpan.Standard(0, 40), at, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            b.append('\n');
         }
     }
     private static void line(SpannableStringBuilder b, String t) { b.append(t).append("\n\n"); }

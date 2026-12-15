@@ -48,6 +48,12 @@ final class Lsfg {
     static final String ENGINE_AUTO = "", ENGINE_LSFG = "lsfg", ENGINE_MAKO = "mako";
     static String engine(Context c) { return prefs(c).getString("fg_engine", ENGINE_AUTO); }
     static void engine(Context c, String v) { prefs(c).edit().putString("fg_engine", v).commit(); }
+    /** Bloodframe's light model / smaller motion search (DM_BF_PERF, read at each library start: a live change restarts it) and half precision (DM_BF_FP16, read when the
+     *  library starts: the game's next start, or the next restart of the library), for every game */
+    static boolean perf(Context c) { return prefs(c).getBoolean("bf_perf", false); }
+    static void perf(Context c, boolean v) { prefs(c).edit().putBoolean("bf_perf", v).commit(); }
+    static boolean fp16(Context c) { return prefs(c).getBoolean("bf_fp16", true); }
+    static void fp16(Context c, boolean v) { prefs(c).edit().putBoolean("bf_fp16", v).commit(); }
     /** The engine a start takes: the player's choice, else LSFG with a Lossless.dll, else MAKO-FG */
     static String engineFor(Context c) { String e = engine(c); return !e.isEmpty() ? e : find(c) != null ? ENGINE_LSFG : ENGINE_MAKO; }
 
@@ -134,6 +140,8 @@ final class Lsfg {
         env.add("DM_LSFG_TARGET=" + target(c));
         env.add("DM_LSFG_FLOW=" + flow(c));
         env.add("DM_FG_ENGINE=" + engineFor(c));   // PEANUTS: Bloodframe's backend
+        if (perf(c)) env.add("DM_BF_PERF=1");   // only when not the host's default
+        if (!fp16(c)) env.add("DM_BF_FP16=0");
         File model = makoModel(c);
         if (model != null) env.add("DM_BF_MODEL=" + model.getPath());
     }

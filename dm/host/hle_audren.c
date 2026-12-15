@@ -478,6 +478,33 @@ static int capture(ar_t *a, const uint8_t *cl, size_t len, int16_t *dst) {   // 
         else if (!hist[g_sink_id & 63] && !ncand && ncand4 == 1) { LOG("audren: no command with ID %#x in the command list; the only %#x-byte command is ID %#x, taking it as the SDK %d DeviceSink", g_sink_id, g_sink5 ? 0x138 : 0x130, cand4, g_sink5 ? 5 : 4); g_sink_id = cand4; g_sink4 = 1; }
         else if (!hist[g_sink_id & 63]) LOG("[RED] audren: no DeviceSink (ID %#x) in the command list, %d commands of %#x bytes: the game will have no sound", g_sink_id, ncand, sink_sz);
     }
+    {   // PEANUTS: DM_AUDREN_HIST=<renders> (diagnostic; the game's env file, read at start and again every 4096 renders): every that many renders of a
+        // renderer, its command list by command ID (enabled ones) and the loudest sample of the mix buffers its DeviceSink reads. Tells a renderer the game gives no
+        // voices (only the mix and sink commands of the first frame) from one whose voices mix to silence (Persona 3 Reload: renderer 0 never sounded, cutscenes silent)
+        static int every = -1; static uint32_t seen;
+        if (every < 0 || (seen & 4095) == 0) { const char *e = getenv("DM_AUDREN_HIST"); every = e ? atoi(e) : 0; }
+        if (every > 0 && seen++ % (uint32_t)every == 0) {
+            int hist[64] = {0}, off[64] = {0}; const uint8_t *q = cl + 0x20; char line[512] = {0}; size_t o = 0; int32_t peak = 0; uint32_t nin = 0;
+            for (uint32_t i = 0; i < ncmd; i++) {
+                int id = cmd_id(q) & 63; if (cmd_on(q)) hist[id]++; else off[id]++;
+                if (cmd_id(q) == g_sink_id && cmd_on(q) && samples <= FRAME_MAX) {
+                    const uint8_t *b = q + sink_body(); nin = *(const uint32_t *)(b + (g_sink4 ? 0x120 : 0x130));
+                    for (uint32_t j = 0; j < nin && j < 6; j++) {
+                        int idx = g_sink4 && !g_sink5 ? ((const int8_t *)(b + 0x124))[j] : ((const int16_t *)(b + (g_sink4 ? 0x124 : 0x134)))[j];
+                        const int32_t *m = mix + (size_t)idx * samples;
+                        for (uint32_t s = 0; s < samples; s++) { int32_t v = m[s] < 0 ? -m[s] : m[s]; if (v > peak) peak = v; }
+                    }
+                }
+                q += cmd_size(q);
+            }
+            for (int k = 0; k < 64; k++) if (hist[k] || off[k]) {
+                int n = off[k] ? snprintf(line + o, sizeof line - o, " %d×%d(+%d off)", k, hist[k], off[k]) : snprintf(line + o, sizeof line - o, " %d×%d", k, hist[k]);
+                if (n < 0 || (size_t)n >= sizeof line - o) { line[o] = 0; break; }
+                o += (size_t)n;
+            }
+            LOG("audren hist: renderer %d render %u: %u commands, by ID:%s; DeviceSink inputs %u, loudest sample %d", ar_index(a), seen - 1, ncmd, line, nin, peak);
+        }
+    }
     c = cl + 0x20;
     for (uint32_t i = 0; i < ncmd; i++) {
         int size = cmd_size(c);

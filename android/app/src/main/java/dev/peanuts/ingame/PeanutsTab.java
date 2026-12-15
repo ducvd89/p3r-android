@@ -119,11 +119,19 @@ public final class PeanutsTab extends LinearLayout {
             addView(head(a, "Guide", null));
             boolean has = dev.peanuts.guide.Guide.installed(a, tid);
             android.widget.Button imp = new android.widget.Button(a);
-            imp.setText(has ? "Replace the guide file" : "Import a guide file");
+            imp.setText(has ? "Import another guide file" : "Import a guide file");
             imp.setAllCaps(false);
             imp.setOnClickListener(v -> dev.peanuts.guide.GuidePick.open(a, tid));
             addView(imp);
             if (has) {
+                java.util.List<dev.peanuts.guide.Guide.Item> guides = dev.peanuts.guide.Guide.list(a, tid);
+                if (guides.size() > 1) {   // which of the player's guides the page and the panel show
+                    RadioGroup which = new RadioGroup(a);
+                    String now = dev.peanuts.guide.Guide.inUse(a, tid);
+                    for (int i = 0; i < guides.size(); i++) { RadioButton b = new RadioButton(a); b.setId(7300 + i); b.setText(guides.get(i).title); which.addView(b); if (guides.get(i).name.equals(now)) which.check(7300 + i); }
+                    which.setOnCheckedChangeListener((gr, id) -> dev.peanuts.guide.Guide.use(a, tid, guides.get(id - 7300).name));
+                    addView(which);
+                }
                 CheckBox over = new CheckBox(a);
                 over.setText("Show the guide over the game");
                 over.setChecked(dev.peanuts.guide.GuideFloat.on(a, tid));
@@ -144,7 +152,7 @@ public final class PeanutsTab extends LinearLayout {
                 addView(opRow);
                 addView(op);
             }
-            addView(note(a, has ? "The guide follows the day in the game. Pick Guide under Bottom screen to read it there, or show it over the game." :
+            addView(note(a, has ? "The guide follows the day in the game. Pick Guide under Bottom screen to read it there, or show it over the game. A guide imported again replaces its older copy." :
                     "A day-by-day guide of your own (a JSON guide export). The app includes none. After importing, choose where to show it."));
         }
 

@@ -48,7 +48,7 @@ class Wiring(unittest.TestCase):
         note = body(self.act, 'private void noteCapPick(int v)')
         for k in ('it applies at the next start', 'applied now', 'FrameRateCaps.savedIn(', 'Prefs.gameKey("fps_cap", id)', 'new Thread('):
             self.assertIn(k, note)
-        name = re.search(r'static SharedPreferences of\(Context c\) \{ return open\(c, "(\w+)"\); \}', (SRC / 'Prefs.java').read_text(encoding='utf-8')).group(1)
+        name = re.search(r'static SharedPreferences of\(Context c\) \{ [^}]*?open\(c, "(\w+)"\);', (SRC / 'Prefs.java').read_text(encoding='utf-8')).group(1)
         self.assertIn('"shared_prefs/%s.xml"' % name, note, "the file Prefs.of writes")
 
     def test_stats_page_pick(self):
@@ -125,7 +125,7 @@ class StatsCapJvm(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d); (d / 'stub').mkdir()
             (d / 'stub/BuildConfig.java').write_text(stub)
-            srcs = [SRC / f'{n}.java' for n in ('Pack', 'DumpLayout', 'BuildCheck', 'RomfsCheck', 'Nup', 'Nsp', 'Zstd', 'Profile', 'ShaderLibs', 'FrameRateCaps')]
+            srcs = [SRC / f'{n}.java' for n in ('Pack', 'DumpLayout', 'BuildCheck', 'RomfsCheck', 'Nup', 'Nsp', 'Zstd', 'Profile', 'ShaderLibs', 'ShaderCoverage', 'FrameRateCaps')]
             r = subprocess.run(['javac', '-Xlint:all,-try', '-Werror', '-encoding', 'UTF-8', '-d', str(d / 'classes'), *map(str, srcs), str(TEST), str(d / 'stub/BuildConfig.java')],
                                capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

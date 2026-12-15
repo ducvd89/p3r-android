@@ -37,6 +37,7 @@ final class DriverFetch {
 
     /** The one list of driver repositories: { GitHub owner/name, label } */
     static final String[][] REPOS = {
+        {"ducvd89/Bloodborne-Android", "Bloodborne-Android drivers"},   // PEANUTS: the owner's driver mirrors (releases tagged turnip-…; its app releases carry no .zip and are not listed)
         {"MrPurple666/purple-turnip", "Mr. Purple Turnip"},
         {"K11MCH1/AdrenoToolsDrivers", "KIMCHI Turnip"},
         {"whitebelyash/freedreno_turnip-CI", "whitebelyash Turnip CI"},

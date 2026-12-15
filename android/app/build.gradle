@@ -26,6 +26,10 @@ if (nxApp && !(nxApp ==~ /[a-z][a-z0-9]*/)) throw new GradleException("nxApp mus
 def nxRelease = providers.gradleProperty('nxRelease').getOrElse('false') == 'true'
 if (nxRelease && nxApp != 'peanuts') throw new GradleException('nxRelease builds the Peanuts Native release: give -PnxApp=peanuts')
 def nxVersion = providers.gradleProperty('nxVersion').getOrElse('0.1-bringup')
+// PEANUTS: -PnxUpdateRepo=<owner/name> (a one-game app's own releases, e.g. its public repository): the app checks that repository's GitHub releases at start and in its menu
+// and installs a newer one's APK (Updater, dev.peanuts.update); empty: as before (the Peanuts app's repository, or a test app's update.txt)
+def nxUpdateRepo = providers.gradleProperty('nxUpdateRepo').getOrElse('')
+if (!nxUpdateRepo.isEmpty() && !(nxUpdateRepo ==~ /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+/)) throw new GradleException("nxUpdateRepo: $nxUpdateRepo is not <owner>/<name>")
 // PEANUTS: without -PnxVersionCode a version X.Y.Z or X.Y.Z.W (a "-<suffix>" after it ignored) gives X*10^7 + Y*10^5 + Z*10^2 + W, which rises with every release and
 // hotfix (peanuts-docs/project/RELEASING.md); any other version (the default 0.1-bringup) keeps 1, so a test app built without a version never goes down
 def nxVersionCode = providers.gradleProperty('nxVersionCode').orNull?.toInteger()
@@ -47,6 +51,7 @@ if (nxRelease && !(signStore && signAlias && signPass && new File(signStore).isF
 def nxMinSdk = (providers.gradleProperty('nxMinSdk').getOrElse('31') as int)
 if (nxMinSdk < 31 || nxMinSdk > 33) throw new GradleException("nxMinSdk must be 31, 32 or 33, not $nxMinSdk")
 // PEANUTS end
+def nxSolo = providers.gradleProperty('nxSolo').getOrElse('false') == 'true'   // PEANUTS: -PnxSolo=true: a one-game app (dev.peanuts.solo.Solo): no Home, its own prepare screen and in-game menu, the bottom screen's guide or nothing
 def nxAppId = providers.gradleProperty('nxAppId').getOrElse(nxApp)   // PEANUTS: -PnxAppId=<suffix> (with -PnxApp=peanuts) installs a development build beside the Peanuts Native app, with its own data
 def nxPackage = providers.gradleProperty('nxPackage').getOrNull()   // PEANUTS: a full application ID for a development build (-PnxPackage=com.example.p3r)
 if (nxPackage && !(nxPackage ==~ /[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+/)) throw new GradleException("nxPackage must be a dotted lower-case application ID, not $nxPackage")   // PEANUTS
@@ -489,6 +494,8 @@ android {
         buildConfigField 'String', 'NX_DIRTY', "\"${commit ? dirty : ''}\""
         buildConfigField 'String', 'NX_PEANUTS_HANDHELD', "\"$handheldGames\""   // PEANUTS: see handheldGames above
         buildConfigField 'String', 'NX_GAMES', "\"${nxGames.join(',')}\""   // PEANUTS: the games this APK runs (GameFilePick: a one-game build asks for its .nup at the first run)
+        buildConfigField 'String', 'NX_UPDATE_REPO', "\"$nxUpdateRepo\""   // PEANUTS: -PnxUpdateRepo=<owner/name>: the GitHub repository whose releases this app updates itself from (Updater.sources)
+        buildConfigField 'boolean', 'SOLO', String.valueOf(nxSolo && !nxGames.join(',').contains(','))   // PEANUTS: -PnxSolo=true with one game (dev.peanuts.solo.Solo)
         buildConfigField 'String', 'NX_PEANUTS_ID', "\"$nxPeanutsId\""   // PEANUTS: see nxPeanutsId above
         buildConfigField 'String', 'NEXTENDO_CLIENT_ID', "\"$nxNextendoClientId\""   // see nxNextendoClientId above
         buildConfigField 'boolean', 'NEXTENDO', "$nxNextendo"   // see nxNextendo above
@@ -820,6 +827,23 @@ if (nxBloodframe) {
 }
 tasks.named('preBuild') { dependsOn modKits }
 // PEANUTS end
+
+// PEANUTS: the shaders this APK prepares for each nxGames title with a selected set (shader_seen.tsv: shaderKeysOf, the keys and their paired pixel shaders), one key a
+// line in the class-path resource shaderkeys/<title ID>.keys: the launcher checks the pack's libraries against it (dev.nxnative.android.ShaderCoverage), so an app
+// update that adds shaders to the set prepares the missing ones. A title without a selected set ships none (its library is the whole map, checked by its stamp)
+def shaderKeysRoot = layout.buildDirectory.dir('generated/nxshaderkeys/res')
+def shaderKeysTask = tasks.register('nxShaderKeys') {
+    nxGames.each { g -> ['shader_map.tsv', 'shader_seen.tsv', 'shader_pairs.tsv', 'pso_pairs.tsv'].each { t -> def f = new File(repo, "dm/games/$g/$t"); if (f.isFile()) inputs.file(f) } }
+    inputs.property('games', nxGames.join(','))
+    outputs.dir(shaderKeysRoot)
+    doLast {
+        def o = new File(shaderKeysRoot.get().asFile, 'shaderkeys')
+        project.delete(o); o.mkdirs()
+        nxGames.each { g -> if (new File(repo, "dm/games/$g/shader_seen.tsv").isFile()) new File(o, "${g}.keys").setText(shaderKeysOf(g).toList().sort().join('\n') + '\n', 'UTF-8') }
+    }
+}
+android.sourceSets.main.resources.srcDir(shaderKeysRoot)
+tasks.named('preBuild') { dependsOn shaderKeysTask }
 
 // PEANUTS: -PnxGenericHost=true: each nxGames title's runtime profile (dm/peanuts/profile/gen_runtime_profile.py) and prewarm
 // seed, generated at build time (never compiled into libnxhost.so) into assets/profiles/<title ID>.profile.bin and .seed. dev.peanuts.build.GenericProfile copies

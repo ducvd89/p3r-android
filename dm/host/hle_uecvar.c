@@ -25,9 +25,10 @@ static const ue_cv_t UE_CV[] = {
     {"r.SSR.Quality", 'i'}, {"r.DepthOfFieldQuality", 'i'}, {"r.MotionBlurQuality", 'i'}, {"r.AmbientOcclusionLevels", 'i'}, {"r.SSS.Quality", 'i'}, {"r.LightFunctionQuality", 'i'}, {"r.EyeAdaptationQuality", 'i'},
     {"r.ViewDistanceScale", 'f'}, {"r.StaticMeshLODDistanceScale", 'f'},
     {"r.DynamicRes.OperationMode", 'i'}, {"r.DynamicRes.MinScreenPercentage", 'f'}, {"r.DynamicRes.MaxScreenPercentage", 'f'},
+    {"r.TemporalAA.Upsampling", 'i'}, {"r.Upscale.Quality", 'i'},
 };
 enum { UE_CV_N = sizeof UE_CV / sizeof *UE_CV };
-enum { SH_RES, SH_CSM, SH_CASC, SH_SHDIST, MIPB, MIPLOD, ANISO, SSR, DOF, MBLUR, AO, SSS, LFUNC, EYE, VDIST, LODDIST, DRMODE, DRMIN, DRMAX };
+enum { SH_RES, SH_CSM, SH_CASC, SH_SHDIST, MIPB, MIPLOD, ANISO, SSR, DOF, MBLUR, AO, SSS, LFUNC, EYE, VDIST, LODDIST, DRMODE, DRMIN, DRMAX, TAAU, UPQ };
 static const struct { const char *env; int n; struct { int cv; double v; } set[6]; } UE_PRESET[] = {
     {"DM_UE_SHADOW_MED",  2, {{SH_RES, 1024}, {SH_CSM, 1024}}},
     {"DM_UE_SHADOW_LOW",  3, {{SH_RES, 512}, {SH_CSM, 512}, {SH_CASC, 2}}},
@@ -43,6 +44,10 @@ static const struct { const char *env; int n; struct { int cv; double v; } set[6
     {"DM_UE_RES_MED",     2, {{DRMIN, 75}, {DRMAX, 75}}},
     {"DM_UE_RES_LOW",     2, {{DRMIN, 67}, {DRMAX, 67}}},
     {"DM_UE_RES_LOWEST",  2, {{DRMIN, 50}, {DRMAX, 50}}},
+    // the Upscaler's GSR 2: the engine's temporal upsampling on, so its TAA pass upscales from the scene's size to the screen's, and the host runs that pass as Snapdragon GSR 2
+    // (dm/gfx/vk_android/vka_draw.c taa_gsr2 reads DM_UE_GSR2 too); off, the game's TAA at the scene's size and its own spatial upscale after the post effects
+    {"DM_UE_GSR2",        1, {{TAAU, 1}}},
+    {"DM_UE_TAA_UP",      1, {{TAAU, 1}}},   // the same upsampling with the game's own TAA doing it
 };
 static void ue_gfx_tick(void) {
     static int tick, nred; static uint32_t orig[UE_CV_N][2]; static uint8_t have[UE_CV_N], applied[UE_CV_N]; static uint32_t last[UE_CV_N][2];
@@ -54,6 +59,10 @@ static void ue_gfx_tick(void) {
         { static uint32_t seen; if (!(seen >> k & 1)) { seen |= 1u << k; LOG("main: Unreal graphics: preset %s is on", UE_PRESET[k].env); } }
         for (int j = 0; j < UE_PRESET[k].n; j++) { want[UE_PRESET[k].set[j].cv] = 1; val[UE_PRESET[k].set[j].cv] = UE_PRESET[k].set[j].v; any = 1; } }
     // Unreal's dynamic resolution by number, over the presets above (testing): DM_UE_DYNRES_MODE=0..2 r.DynamicRes.OperationMode, DM_UE_DYNRES_MIN / _MAX=<10..100> its screen percentages
+    // the engine's temporal upsampling (testing): DM_UE_TAAU=0/1 r.TemporalAA.Upsampling (the TAA pass upscales to the output, the post effects after it run at the output's size),
+    // DM_UE_UPSCALE_Q=0..5 r.Upscale.Quality (the spatial upscale after the post effects when TAAU is off)
+    { const char *e = getenv("DM_UE_TAAU"); if (e && (*e == '0' || *e == '1') && !e[1]) { want[TAAU] = 1; val[TAAU] = *e - '0'; any = 1; }
+      e = getenv("DM_UE_UPSCALE_Q"); if (e && *e >= '0' && *e <= '5' && !e[1]) { want[UPQ] = 1; val[UPQ] = *e - '0'; any = 1; } }
     { const char *e = getenv("DM_UE_DYNRES_MODE"); int pct;
       if (e && *e >= '0' && *e <= '2' && !e[1]) { want[DRMODE] = 1; val[DRMODE] = *e - '0'; any = 1; }
       e = getenv("DM_UE_DYNRES_MIN"); pct = e ? atoi(e) : 0; if (pct >= 10 && pct <= 100) { want[DRMIN] = 1; val[DRMIN] = pct; any = 1; }

@@ -75,6 +75,18 @@ public final class MainActivity extends Activity {
         if (saved == null && !getIntent().getBooleanExtra("no_pick", false) && getIntent().getExtras() == null && GameFilePick.firstRun(this)) {
             GameFilePick.open(this, false, null); finish(); return;
         }
+        // PEANUTS: a one-game app (dev.peanuts.solo.Solo): a game that Prepare would fix (no build yet, a stopped one, missing shaders) goes to the full-screen prepare screen,
+        // which starts the game when it is done; Home only for what Prepare cannot fix (a file gone, a save folder out of reach: Home says why)
+        if (dev.peanuts.solo.Solo.on() && saved == null && getIntent().getExtras() == null) {
+            Game sg = SoloPrepareActivity.soloGame(this);
+            Problem sp = sg == null ? null : problem(sg);
+            if (sg == null || sp != null && (sp.prepare || sp.resume)) { SoloPrepareActivity.open(this); finish(); return; }
+            // what Prepare cannot fix: why, on the app's own screen (a one-game app shows no Home)
+            if (sp != null) { SoloPrepareActivity.message(this, sp.label, !sp.reason.isEmpty() ? sp.reason : sp.detail, true, false); finish(); return; }
+            Game ready = FrontendLaunch.ready(this, new File(sg.gameDir), sg.titleId);   // nothing to fix: the game, or the prepare screen (which starts it once a check finds it ready)
+            if (ready != null) FrontendLaunch.play(this, ready); else SoloPrepareActivity.open(this);
+            finish(); return;
+        }
         FrameLayout frame = new FrameLayout(this);
         bananas = new BananaBackgroundView(this);
         bananas.stopWhenIdle();   // Home stops drawing while nobody uses it (dev.peanuts.ui.Ambient)

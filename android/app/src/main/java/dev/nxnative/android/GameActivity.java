@@ -77,7 +77,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private PadPanel.Combo combo = new PadPanel.Combo(PadPanel.OPEN_BOTH);
     private final HashMap<Integer, HashSet<Integer>> gameKeys = new HashMap<>();
     private final HashSet<Integer> panelKeys = new HashSet<>();
-    private final Runnable comboHeld = () -> { if (panel != null && combo.fire(android.os.SystemClock.uptimeMillis())) InGamePanel.toggle(this, true); };   // PEANUTS: − and + held open the game menu (InGamePanel)
+    private final Runnable comboHeld = () -> { if (panel != null && combo.fire(android.os.SystemClock.uptimeMillis())) { if (this.soloMenu != null) this.soloMenu.toggle(); else InGamePanel.toggle(this, true); } };
+    private SoloMenu soloMenu;   // PEANUTS: a one-game app's side menu (dev.peanuts.solo.Solo), null otherwise   // PEANUTS: − and + held open the game menu (InGamePanel)
     private File log;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private PadMotion padMotion;   // a gamepad's own gyroscope and accelerometer as its player's six-axis sensor (PadMotion), the phone's own sensors stay the host's
@@ -190,6 +191,12 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         controls.onSwitch = v -> handle.setVisibility(v ? View.VISIBLE : View.GONE);
         controls.setMode(TouchControls.mode(this, titleId()));   // the game's own Show when it has one
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> handle.setTranslationY((b - t) * 0.3f - 70 * dp));
+        if (SoloMenu.on()) {   // PEANUTS: a one-game app (dev.peanuts.solo.Solo): its own side menu (Back, Home) in place of the in-game panel's handle and the game menu
+            handle.setVisibility(View.GONE);
+            controls.onSwitch = v -> handle.setVisibility(View.GONE);
+            soloMenu = SoloMenu.attach(this, root, controls, this::releaseGameInput);
+            controls.onHome = soloMenu::toggle;
+        } else
         InGamePanel.attach(this, root, panel);   // PEANUTS: the game menu at the left (dev.peanuts.ingame.GameMenu) and its swipe in from the left edge
         // Paused (pause(): the in-game panel's Pause, or the screen coming back with pause-on-return on): the game is suspended until a tap, or A / Start on a gamepad.
         // Under the panel and its handle, so Stop stays reachable
@@ -276,7 +283,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
 
     // PEANUTS begin: show the cold pipeline build while the native host waits to start the game.
     private final Runnable prewarmPoll = this::prewarmTick;
-    private dev.peanuts.ui.PrepareCover prewarmCover;   // PEANUTS: the home screen's background, the game's cover, a peanut cracking open, the count (dev.peanuts.ui.PrepareCover)
+    private android.view.View prewarmCover;   // PEANUTS: a solo build's own screen (dev.peanuts.solo.Solo.Screen) in place of PrepareCover
+    private dev.peanuts.ui.PrepareCover prewarmCoverPeanuts;   // PEANUTS: the home screen's background, the game's cover, a peanut cracking open, the count (dev.peanuts.ui.PrepareCover)
 
     private void prewarmTick() {
         ui.removeCallbacks(prewarmPoll);
@@ -285,7 +293,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (progress == 0) {
             if (prewarmCover != null) {
                 rootView.removeView(prewarmCover);
-                prewarmCover = null;
+                prewarmCover = null; prewarmCoverPeanuts = null;
             }
             return;
         }
@@ -293,11 +301,17 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             int total = (int) (progress >>> 32), done = (int) progress;
             if (prewarmCover == null) {
                 GpuDriver.Info drv = GpuDriver.selected(this, titleId());
-                prewarmCover = new dev.peanuts.ui.PrepareCover(this, titleId(), getIntent().getStringExtra("name"), drv == null ? null : drv.label(),
+                // PEANUTS: a one-game app shows this step on its own prepare screen's look (SoloPrepareActivity), not Peanuts' peanut cover: that cover flashed between
+                // the app's prepare screen and its start screen after a Prepare, and at a start with a few pipelines to make
+                if (BuildConfig.SOLO) prewarmCover = new dev.peanuts.solo.Solo.Screen(this, getIntent().getStringExtra("name") != null ? getIntent().getStringExtra("name") : titleId());
+                else prewarmCover = prewarmCoverPeanuts = new dev.peanuts.ui.PrepareCover(this, titleId(), getIntent().getStringExtra("name"), drv == null ? null : drv.label(),
                         Native::prewarmSkip, this::end);
                 rootView.addView(prewarmCover, rootView.indexOfChild(pausedView), new FrameLayout.LayoutParams(-1, -1));
             }
-            prewarmCover.set(done, total);
+            if (prewarmCoverPeanuts != null) prewarmCoverPeanuts.set(done, total);
+            else if (prewarmCover instanceof dev.peanuts.solo.Solo.Screen) ((dev.peanuts.solo.Solo.Screen) prewarmCover).set("Preparing the game",
+                    String.format(java.util.Locale.US, "Preparing shaders: %,d of %,d", done, total), total > 0 ? (int) (100L * done / total) + " %" : "",
+                    total > 0 ? done / (float) total : 0f, null, "This happens once for each GPU driver. The game starts by itself when it is done.");
         }
         ui.postDelayed(prewarmPoll, 150);
     }
@@ -516,7 +530,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         ui.postDelayed(this::fpsTick, 500);
     }
 
-    private String saveHow = "new", saveNote;
+    private String saveHow = "new", saveNote, importNote;
 
     /**
      * The game's save folder: the one picked in Folders, else the app's own saves/&lt;id&gt; (AppStorage.save; the device save beside it). An older version's save in
@@ -535,6 +549,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (testSave == null && chosen != null && !dir.isDirectory()) throw new IOException(GameFile.saveGoneText(dir.getName()));
         // The save's lock first (kept while the game runs), then a restore (Restore saves…) or swap stopped part way is finished (SaveStore's journal, the host's
         // rules); one that cannot be finished stops the start: never a half save
+        if (testSave == null && saveLock == null && SoloMenu.on() && SoloMenu.importPending(this)) importNote = SoloMenu.applyImport(this, id, dir, SaveUi.target(this, InGamePanel.game(this)));   // a one-game app's Import save (SoloMenu), before the lock: SaveStore.restore takes it itself
         holdLock(dir);
         try {
             if (SaveStore.recoverLocked(dir)) saveNote = "a save restore or swap that was stopped was finished first";
@@ -1206,7 +1221,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             if (badDriverLine != null) Native.note(badDriverLine);   // PEANUTS: a known bad driver build (KnownDrivers)
             Native.note("[nxlaunch] game: " + game + (nupFd >= 0 ? " (.nup used where it is, descriptor " + nupFd + ")" : Nup.isNup(game) ? " (.nup)" : dev.peanuts.build.NspDirect.isDirect(game) ? " (direct NSP/XCI)" : " (folder)") + ", DM_ROMFS " + romfs   // PEANUTS: direct NSP/XCI label
                     + ", pack " + packDir);
-            Native.note("[nxlaunch] save: " + save + " (" + saveHow + ")" + (saveNote != null ? "; " + saveNote : ""));
+            Native.note("[nxlaunch] save: " + save + " (" + saveHow + ")" + (saveNote != null ? "; " + saveNote : "") + (importNote != null ? "; " + importNote : ""));
             if (cheatNote != null) Native.note(cheatNote);
             // PEANUTS: -PnxGenericHost=true loads libnxhost.so (one for every title), not libnxhost_<id>.so
             Native.note("nxnative " + BuildConfig.VERSION_NAME + " (" + BuildConfig.NX_COMMIT + "), host " + (BuildConfig.NX_GENERIC_HOST ? "libnxhost.so" : "libnxhost_" + id + ".so") + "; " + name + " " + id + " version " + pack.version);
@@ -1299,6 +1314,9 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (rumble != null) { rumble.mute(!on); Native.note("rumble: " + (on ? "on" : "off") + " (the in-game panel)"); }
     }
 
+    /** A one-game app's side menu (SoloMenu) changed the controllers' rumble strength (PadPrefs): each connected controller's vibrator takes it again */
+    void rumbleReroute() { if (rumble != null) for (int p : pads) rumble.route(p); }
+
     /** The in-game panel's Player 1 choice: the gamepads connected, the one on player 1 (null: none) */
     java.util.List<PadOrder.Pad> gamepads() { return order != null ? order.known() : java.util.Collections.emptyList(); }
     PadOrder.Pad playerOne() { return order != null ? order.first() : null; }
@@ -1353,6 +1371,9 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         new dev.peanuts.ui.Sheet(this).setTitle("Cannot start " + getIntent().getStringExtra("name")).setMessage(why)
                 .setPositiveButton("OK", (d, w) -> end()).setCancelable(false).show();
     }
+
+    /** PEANUTS: a one-game app's side menu (SoloMenu): Quit game */
+    void quitFromMenu() { end(); }
 
     private void end() {
         ExitWatch.stopped();
@@ -1985,7 +2006,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         InputDevice d = InputDevice.getDevice(id);
         if (d == null) return;
         dev.peanuts.controllers.PadSetup s = dev.peanuts.controllers.PadPrefs.get(this, d);
-        Native.deviceSetup(id, s.map, s.dzLeft, s.dzRight, s.rangeLeft, s.rangeRight);
+        Native.deviceSetup(id, SoloMenu.padMapLive(s.map), s.dzLeft, s.dzRight, s.rangeLeft, s.rangeRight);   // a one-game app's Button layout changed while playing (SoloMenu)
     }
     @Override protected void onPause() {
         runningDisplayMode.clear(this);   // PEANUTS: a background activity keeps no display request
@@ -2077,6 +2098,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (prewarmCover != null && gamepad(e.getSource())) return super.dispatchKeyEvent(e);   // PEANUTS: Preparing shaders: the pad moves over its buttons; nothing goes to the game or the panel under it
         if (dev.peanuts.ui.StartCover.takesPad() && gamepad(e.getSource())) return super.dispatchKeyEvent(e);   // PEANUTS: the start screen's failure card: the pad moves over Share log and Close
         if (panel == null) return super.dispatchKeyEvent(e);   // no host for this game (onCreate): only the message is shown
+        if (soloMenu != null && soloMenu.key(e)) return true;   // PEANUTS: a one-game app's side menu: Back and Home open it; while open it has the pad
         // A controller opens and closes the in-game panel (PadPanel.Combo: Home, or − and + held; Settings › Controller: in-game panel); while it is open the pad moves
         // through it and the game gets no pad keys. A key the panel took a press of stays the panel's until it comes up
         int k = e.getKeyCode();
@@ -2085,7 +2107,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (InGamePanel.quickKey(this, e)) return true;   // PEANUTS: the player's own button for the quick menu (dev.peanuts.ui.QuickButton)
         if (gamepad(e.getSource()) || k == KeyEvent.KEYCODE_BUTTON_MODE) {
             int c = InGamePanel.key(this, combo, k, down, e.getRepeatCount(), e.getEventTime());   // PEANUTS: Home held opens the quick menu
-            if (c == PadPanel.TOGGLE) { InGamePanel.toggle(this, true); return true; }   // PEANUTS: Home pressed opens the game menu, or closes either menu
+            if (c == PadPanel.TOGGLE) { if (soloMenu != null) soloMenu.toggle(); else InGamePanel.toggle(this, true); return true; }   // PEANUTS: Home pressed opens the game menu, or closes either menu
             if (c == PadPanel.EAT) { if (up) panelKeys.remove(k); return true; }   // the pair's release after it fired (the panel may have taken its press)
             long due = combo.due();
             ui.removeCallbacks(comboHeld);
@@ -2136,6 +2158,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
 
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
+        if (soloMenu != null && soloMenu.motion(e)) return true;   // PEANUTS: a one-game app's side menu has the sticks while open
         if (dev.peanuts.build.ShaderCapture.active(this)) return true;   // PEANUTS: no gameplay input during preparation
         if (InGamePanel.menuMotion(this, e)) return true;   // PEANUTS: the stick moves the game menu's selection
         if (panel != null && panel.isOpen() && (e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) return panel.padMotion(e);   // the panel's, never the game's
@@ -2153,7 +2176,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
 
     /** Back (the phone's button or its edge swipe) opens and closes the in-game panel, which has Stop; while the controller applet's join screen shows, it cancels that */
     @SuppressWarnings("deprecation")
-    @Override public void onBackPressed() { if (prewarmCover != null) return; /* PEANUTS: Preparing shaders has its own Close; the panel is under it */ if (dev.peanuts.build.ShaderCapture.active(this)) { dev.peanuts.build.ShaderCapture.cancel(this); return; } /* PEANUTS: Back cancels preparation */ if (panel != null && !panel.isOpen() && CtrlScreen.back()) return; if (panel != null) InGamePanel.back(this); /* PEANUTS: the game menu, or one step back in the quick menu (InGamePanel) */ else end(); }
+    @Override public void onBackPressed() { if (prewarmCover != null) return; if (soloMenu != null) { soloMenu.toggle(); return; } /* PEANUTS: Preparing shaders has its own Close; the panel is under it */ if (dev.peanuts.build.ShaderCapture.active(this)) { dev.peanuts.build.ShaderCapture.cancel(this); return; } /* PEANUTS: Back cancels preparation */ if (panel != null && !panel.isOpen() && CtrlScreen.back()) return; if (panel != null) InGamePanel.back(this); /* PEANUTS: the game menu, or one step back in the quick menu (InGamePanel) */ else end(); }
 
     // For CtrlScreen: the view tree it goes into (under the in-game panel); whether the on-screen controls may take player 1 (they are not Off, and the device has
     // no controls of its own, as a phone); the on-screen controls kept shown beside controllers while they are player 1

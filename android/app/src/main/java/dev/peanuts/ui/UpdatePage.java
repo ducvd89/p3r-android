@@ -43,8 +43,11 @@ public final class UpdatePage extends Activity {
     /** Home's start: the check, once a process; the page opens for a release it was not shown for yet */
     public static boolean onStart(Activity a, Updates.Source src, boolean available) {
         source = src;
-        Updates.onStart(a, src, available && dev.peanuts.PeanutsPrefs.setupDone(a), () -> { Updates.shown(a); open(a); });   // marked before it opens, so a page that fails comes once, not at every start; not over the first-run setup
-        if (Updates.justUpdated(a)) a.getWindow().getDecorView().post(() -> Popups.success(a, "Peanuts Native " + BuildConfig.VERSION_NAME + " is installed. Its changelog is in Settings, App.", "updated"));
+        boolean setUp = dev.peanuts.PeanutsPrefs.setupDone(a) || dev.nxnative.android.BuildConfig.SOLO;   // a one-game app has no first-run setup to wait for
+        // a one-game app opens no page of this app's own: what the check finds shows in its side menu's update row (SoloMenu), which downloads and installs it
+        Updates.onStart(a, src, available && setUp, dev.nxnative.android.BuildConfig.SOLO ? () -> {} : () -> { Updates.shown(a); open(a); });   // marked before it opens, so a page that fails comes once, not at every start; not over the first-run setup
+        String app = dev.nxnative.android.BuildConfig.SOLO ? String.valueOf(a.getApplicationInfo().loadLabel(a.getPackageManager())) : "Peanuts Native";
+        if (Updates.justUpdated(a) && !dev.nxnative.android.BuildConfig.SOLO) a.getWindow().getDecorView().post(() -> Popups.success(a, app + " " + BuildConfig.VERSION_NAME + " is installed." + (dev.nxnative.android.BuildConfig.SOLO ? "" : " Its changelog is in Settings, App."), "updated"));
         return true;
     }
 

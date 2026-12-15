@@ -1406,6 +1406,22 @@ final class TouchControls extends View {
      * The on-screen controls' rows of the in-game panel: Auto / On / Off, opacity, size, the layout editor and the log over the game; each applies at once (kept for
      * every game). The rest is on Settings' On-screen controller page (TouchPage)
      */
+    // PEANUTS: a one-game app's side menu (SoloMenu): the rows of controlRows as values
+    int menuMode() { return mode; }
+    void menuMode(int m) { prefs().edit().putInt(ControllerSettings.gameKey("mode", titleId), m).commit(); setMode(m); }
+    int menuOpacity() { return Math.round(opacity * 100); }
+    void menuOpacity(int pct) { opacity = Math.max(10, Math.min(100, pct)) / 100f; invalidate(); save(true, false); }
+    int menuSize() { return Math.round(scale * 100); }
+    void menuSize(int pct) { scale = Math.max(60, Math.min(150, pct)) / 100f; layout(getWidth(), getHeight()); invalidate(); save(false, true); }
+    /** resetLayout works on the editor's model (null outside it): the editor opens for this screen, resets, and closes again, keeping the reset as its Done does */
+    void menuReset() {
+        if (editing) { resetLayout(); return; }
+        startEditLayout();
+        if (!editing) return;   // no layout profile for this screen yet: nothing to reset
+        resetLayout();
+        endEditLayout();
+    }
+
     void controlRows(Context ctx, LinearLayout box) {
         refreshPrefs();   // the rows show what the page may have changed since the game started
         RadioGroup mg = new RadioGroup(ctx);

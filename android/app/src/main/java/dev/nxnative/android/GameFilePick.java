@@ -14,6 +14,7 @@ import android.os.Looper;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -69,14 +70,30 @@ public final class GameFilePick extends Activity {
                 if (want == null || want.isEmpty()) want = BuildConfig.NX_GAMES.contains(",") ? null : BuildConfig.NX_GAMES;
                 if (id == null) err = f.getName() + " holds no game this app can play.";
                 else if (want != null && !want.isEmpty() && !id.equalsIgnoreCase(want)) err = f.getName() + " holds another game (" + id.toUpperCase(Locale.ROOT) + ") than this one (" + want.toUpperCase(Locale.ROOT) + ").";
-                else if ((g = FrontendLaunch.ready(this, f, id)) == null) err = "This game's pack does not fit " + f.getName() + " (another version of the game, or the pack is missing). Pick the .nup the pack was made from.";
+                else if ((g = FrontendLaunch.ready(this, f, id)) == null && dev.peanuts.solo.Solo.on() && !fromGame()) {
+                    // PEANUTS: a one-game app (dev.peanuts.solo.Solo): the game's card as Home makes it (MainActivity.cardFor: its pack folder the app's packs/<id>), then the
+                    // prepare screen makes the pack from this file and starts the game
+                    List<Game> list = Game.load(this);
+                    if (GameList.matches(list, id, f.getPath(), Game.key(f.getPath(), id), Game::key).isEmpty()) {
+                        Profile p = Profile.of(id);
+                        Game.put(this, new Game(id, p == null ? id : p.name, f.getPath(), AppStorage.pack(this, id).getPath()));
+                    }
+                    soloPrepare = true;
+                }
+                else if (g == null) err = "This game's pack does not fit " + f.getName() + " (another version of the game, or the pack is missing). Pick the .nup the pack was made from.";
             } catch (IOException e) { err = e.getMessage(); }
             Game fg = g; String fe = err;
             ui.post(() -> { if (!isFinishing()) done(fg, fe); });
         }, "nx-game-file").start();
     }
 
+    private volatile boolean soloPrepare;   // PEANUTS: the picked file needs its pack made (a one-game app): the prepare screen next
+
     private void done(Game g, String err) {
+        if (soloPrepare && err == null) { startActivity(new Intent(this, SoloPrepareActivity.class)); finish(); return; }
+        if (g == null && dev.peanuts.solo.Solo.on() && !fromGame()) {   // a one-game app: why, on its own screen (no Peanuts dialog)
+            SoloPrepareActivity.message(this, "Cannot use this file", err, true, false); finish(); return;
+        }
         if (g == null) {
             new AlertDialog.Builder(this).setTitle("Cannot use this file").setMessage(err)
                     .setPositiveButton("Pick another", (d, w) -> startActivityForResult(PickedNup.pickIntent(), PICK))
@@ -92,7 +109,9 @@ public final class GameFilePick extends Activity {
 
     /** The first run's picker closed with nothing: Home, which offers Add game (no second ask in this open) */
     private void cancelled() {
-        if (!fromGame()) startActivity(new Intent(this, MainActivity.class).putExtra("no_pick", true));
+        if (!fromGame() && dev.peanuts.solo.Solo.on()) SoloPrepareActivity.message(this, "Pick your game file",   // a one-game app: its own screen, not Home
+                "The game plays from your own game file (a .nup made from your copy of the game). Pick it to prepare the game.", true, false);
+        else if (!fromGame()) startActivity(new Intent(this, MainActivity.class).putExtra("no_pick", true));
         finish();
     }
 

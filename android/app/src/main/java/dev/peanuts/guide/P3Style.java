@@ -18,7 +18,7 @@ import android.text.style.ReplacementSpan;
  */
 final class P3Style {
     private P3Style() {}
-    static final int NAVY = 0xFF040C33, ROYAL = 0xFF0B2A8F, BLUE = 0xFF1F4DFF, CYAN = 0xFF4FD8FF, ICE = 0xFFE6F0FF, DIM = 0xFF9FB3E0, GOLD = 0xFFFFD86B;
+    static final int NAVY = 0xFF040C33, ROYAL = 0xFF0B2A8F, BLUE = 0xFF1F4DFF, CYAN = 0xFF4FD8FF, ICE = 0xFFE6F0FF, DIM = 0xFF9FB3E0, GOLD = 0xFFFFD86B, RED = 0xFFFF4F6D;
     static final Typeface HEAD = Typeface.create("sans-serif-condensed", Typeface.BOLD_ITALIC), BODY = Typeface.create("sans-serif", Typeface.NORMAL);
 
     /** The page's ground; alpha 0..255 (the panel over the game) */

@@ -109,6 +109,7 @@ final class Updater {
     static List<UpdateCheck.Source> sources(Context c) {
         java.util.Map<String, String> o = override(c);
         List<UpdateCheck.Source> l = new ArrayList<>();
+        if (o.isEmpty() && !BuildConfig.NX_UPDATE_REPO.isEmpty()) { l.add(UpdateCheck.github(BuildConfig.NX_UPDATE_REPO)); return l; }   // PEANUTS: a one-game app's own releases (-PnxUpdateRepo)
         if (o.isEmpty() && !BuildConfig.NX_PEANUTS_ID.isEmpty() && BuildConfig.APPLICATION_ID.equals("dev.nxnative.android.peanuts")) { l.add(UpdateCheck.github(PEANUTS_REPO)); return l; }   // PEANUTS: official APKs update the standard package; side-by-side builds need update.txt
         if (o.containsKey("repo")) l.add(UpdateCheck.github(o.get("repo")));
         if (o.containsKey("forgejo")) l.add(UpdateCheck.forgejo(o.get("forgejo")));
@@ -351,6 +352,9 @@ final class Updater {
         UpdateCheck.Source s = u.release.source;
         return new dev.peanuts.update.Offer(u.tag(), UpdateCheck.text(u.version), u.release.body, u.apk.name, u.apk.url, u.apk.size, u.sha256, s.name, s.page, u.release.prerelease, url -> UpdateCheck.allowedAsset(url, s));
     }
+
+    /** PEANUTS: the release source a one-game app's side menu checks and downloads from (SoloMenu's update row) */
+    static dev.peanuts.update.Updates.Source source(Context c) { return peanuts(c); }
 
     private static dev.peanuts.update.Updates.Source peanuts(Context c) {
         Context app = c.getApplicationContext();
