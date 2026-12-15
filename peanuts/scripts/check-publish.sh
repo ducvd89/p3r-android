@@ -27,9 +27,11 @@ bad=$(git log "$since"..HEAD --format='@@%h%n%B' | awk '/^@@/{h=substr($0,3); ne
 
 # Rule 2: private data in the files Peanuts changed (their current contents)
 PRIV='192\.168\.[0-9]+\.[0-9]+|(^|[^0-9.])10\.[0-9]+\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+|/home/[a-z_][a-z0-9_-]*/|/Users/[A-Za-z]|[Cc]:\\Users\\|/mnt/(nvme|ironwolf|data|sd)|\.claude/(jobs|projects)|cc-socks|:5555\b|\.ts\.net|@gmail\.com|@yahoo\.|@outlook\.|@hotmail\.'
+# The solo app credit uses the maintainer’s public contact address. Allow only that exact declaration.
 # -z: names as they are (without it git quotes a name with a non-ASCII character, which grep then cannot open), and no shared temporary file
 hits=$(git diff -z --name-only --diff-filter=d "$since" HEAD -- . ':!dm/peanuts/third_party' ':!peanuts/scripts/check-publish.sh' ':!peanuts/scripts/install-hooks.sh' ':!dm/tools/tests/test_log_digest.py' \
-    | xargs -0 grep -HnIE "$PRIV" 2>/dev/null | grep -vE '127\.0\.0\.1|0\.0\.0\.0')
+    | xargs -0 grep -HnIE "$PRIV" 2>/dev/null | grep -vE '127\.0\.0\.1|0\.0\.0\.0' \
+    | grep -vE '^android/app/src/main/java/dev/peanuts/solo/Solo\.java:[0-9]+:    public static final String CREDIT = "Port by ducvd89@gmail\.com";$' )
 [ -n "$hits" ] && { echo "private data in changed files (replace with a placeholder such as <work dir> or <device ip>):"; echo "$hits" | cut -c1-200; fail=1; }
 
 [ $fail = 0 ] && echo "check-publish: clean ($since..HEAD: no AI attribution, no private data in changed files)"
