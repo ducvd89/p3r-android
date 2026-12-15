@@ -35,6 +35,7 @@ public final class GameScreen extends Presentation {
     private BananaBackgroundView bg;
     private StartView start;
     private StatsView stats;
+    private dev.peanuts.guide.GuideView guide;   // the Guide page (PeanutsPrefs.GAMES_GUIDE)
     private android.view.View grip;   // the in-game menu's grip on the Now playing page (the stats page has its own)
     private FrameLayout root;
 
@@ -126,6 +127,11 @@ public final class GameScreen extends Presentation {
         stats = new StatsView(getContext());
         stats.setVisibility(android.view.View.GONE);
         root.addView(stats, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        guide = new dev.peanuts.guide.GuideView(getContext(), iconOf);
+        guide.backdrop(255);
+        guide.withStats();   // the one line of frame rate and frame times the Stats page would show
+        guide.setVisibility(android.view.View.GONE);
+        root.addView(guide, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (menuHere) {   // the grip shows where (the stats page has its own)
             grip = dev.peanuts.ingame.BottomMenu.grip(getContext());
             root.addView(grip);
@@ -144,12 +150,14 @@ public final class GameScreen extends Presentation {
         boolean loading = mode == LOADING || starting;
         String page = PeanutsPrefs.gamePage(getContext(), iconOf);
         boolean live = !loading && page.equals(PeanutsPrefs.GAMES_STATS), off = !loading && page.equals(PeanutsPrefs.GAMES_OFF);
+        boolean guideOn = !loading && page.equals(PeanutsPrefs.GAMES_GUIDE);   // the guide covers the page
         int back = off ? android.graphics.Color.BLACK : PUi.col(getContext(), R.color.bn_bg);   // Off: black, which an OLED screen does not light
         root.setBackgroundColor(back);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(back));
         bg.setVisibility(off ? android.view.View.GONE : android.view.View.VISIBLE);
         start.setVisibility(live || off ? android.view.View.GONE : android.view.View.VISIBLE);
         stats.setVisibility(live ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (guide != null) guide.setVisibility(guideOn ? android.view.View.VISIBLE : android.view.View.GONE);
         if (live) stats.bind(name, icon, dev.peanuts.Companion.startedAt());
         stats.setRunning(live);
         start.bind(name, icon);

@@ -102,14 +102,50 @@ public final class PeanutsTab extends LinearLayout {
         if (dev.peanuts.ui.GameScreen.playing()) {
             addView(head(a, "Bottom screen", null));
             RadioGroup page = new RadioGroup(a);
-            String[] pages = {dev.peanuts.PeanutsPrefs.GAMES_STATS, dev.peanuts.PeanutsPrefs.GAMES_COVER, dev.peanuts.PeanutsPrefs.GAMES_OFF};
-            String[] names = {"Stats", "Cover", "Off"};
+            boolean hasGuide = dev.peanuts.guide.Guide.installed(a, tid);   // the Guide page only with the player's guide installed (dev.peanuts.guide)
+            String[] pages = hasGuide ? new String[]{dev.peanuts.PeanutsPrefs.GAMES_STATS, dev.peanuts.PeanutsPrefs.GAMES_COVER, dev.peanuts.PeanutsPrefs.GAMES_GUIDE, dev.peanuts.PeanutsPrefs.GAMES_OFF}
+                    : new String[]{dev.peanuts.PeanutsPrefs.GAMES_STATS, dev.peanuts.PeanutsPrefs.GAMES_COVER, dev.peanuts.PeanutsPrefs.GAMES_OFF};
+            String[] names = hasGuide ? new String[]{"Stats", "Cover", "Guide", "Off"} : new String[]{"Stats", "Cover", "Off"};
             for (int i = 0; i < pages.length; i++) { RadioButton b = new RadioButton(a); b.setId(7200 + i); b.setText(names[i]); page.addView(b); }
             int cur = java.util.Arrays.asList(pages).indexOf(dev.peanuts.ui.GameScreen.page(a));
             page.check(7200 + Math.max(0, cur));
             page.setOnCheckedChangeListener((gr, id) -> dev.peanuts.ui.GameScreen.page(a, pages[id - 7200]));
             addView(page);
             addView(note(a, "For this game, at once and at its next starts. Off keeps the bottom screen black, which saves battery."));
+        }
+
+        // Guide: the player's own day-by-day guide, following the in-game date (dev.peanuts.guide), on the bottom screen (above) or over the game
+        {   // every game: where the host finds no date (game.tsv guide_calendar) the page is read with its arrows
+            addView(head(a, "Guide", null));
+            boolean has = dev.peanuts.guide.Guide.installed(a, tid);
+            android.widget.Button imp = new android.widget.Button(a);
+            imp.setText(has ? "Replace the guide file" : "Import a guide file");
+            imp.setAllCaps(false);
+            imp.setOnClickListener(v -> dev.peanuts.guide.GuidePick.open(a, tid));
+            addView(imp);
+            if (has) {
+                CheckBox over = new CheckBox(a);
+                over.setText("Show the guide over the game");
+                over.setChecked(dev.peanuts.guide.GuideFloat.on(a, tid));
+                over.setOnCheckedChangeListener((b, on) -> dev.peanuts.guide.GuideFloat.on(a, tid, on));
+                addView(over);
+                LinearLayout opRow = valueRow(a, "Opacity");
+                TextView opValue = (TextView) opRow.getChildAt(1);
+                SeekBar op = new SeekBar(a);
+                op.setMax(80);
+                int o = dev.peanuts.guide.GuideFloat.opacity(a, tid);
+                op.setProgress(o - 20);
+                opValue.setText(o + " %");
+                op.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                    @Override public void onProgressChanged(SeekBar s, int v, boolean user) { opValue.setText((v + 20) + " %"); if (user) dev.peanuts.guide.GuideFloat.opacity(a, tid, v + 20); }
+                    @Override public void onStartTrackingTouch(SeekBar s) {}
+                    @Override public void onStopTrackingTouch(SeekBar s) {}
+                });
+                addView(opRow);
+                addView(op);
+            }
+            addView(note(a, has ? "The guide follows the day in the game. Pick Guide under Bottom screen to read it there, or show it over the game." :
+                    "A day-by-day guide of your own (a JSON guide export). The app includes none. After importing, choose where to show it."));
         }
 
         // Save guard (beta)

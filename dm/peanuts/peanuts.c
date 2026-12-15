@@ -19,6 +19,7 @@
 #include "../host/hle.h"   // dm_fps_elapsed_step
 #include "../host/plat/plat.h"
 #include <inttypes.h>
+#include <limits.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -156,7 +157,7 @@ static void read_chain(chain_t *c) {
 // ---- scanner ----
 typedef struct { uint64_t a, b; } range_t;
 
-// The guest's memory and the modules: rw regions named "[anon:nxnative guest]" and each loaded module's image
+// The guest's memory and the modules: rw regions named "[anon:nxnative guest]" or "[anon:scudo:…]" (the malloc heap) and each loaded module's image
 static int scan_ranges(range_t *r, int max) {
     int n = 0;
     FILE *f = fopen("/proc/self/maps", "r");
@@ -164,7 +165,8 @@ static int scan_ranges(range_t *r, int max) {
     while (f && n < max && fgets(line, sizeof line, f)) {
         uint64_t a, b; char perm[8];
         if (sscanf(line, "%" SCNx64 "-%" SCNx64 " %7s", &a, &b, perm) != 3 || perm[0] != 'r' || perm[1] != 'w') continue;
-        if (strstr(line, "[anon:nxnative guest]")) { r[n].a = a; r[n].b = b; n++; }
+        // the malloc heap too (Scudo's regions): an Unreal game's objects live there when its allocator runs on a host malloc zone (hle_uemalloc.c), Persona 3 Reload's among them
+        if (strstr(line, "[anon:nxnative guest]") || strstr(line, "[anon:scudo:")) { r[n].a = a; r[n].b = b; n++; }
     }
     if (f) fclose(f);
     for (int i = 0; i < g_nmod && n < max; i++) if (g_mod[i].loaded && !g_mod[i].nro) { r[n].a = (uint64_t)(uintptr_t)g_mod[i].base; r[n].b = r[n].a + g_mod[i].size; n++; }
@@ -193,7 +195,7 @@ static int cmp_val(const char *t, uint64_t cur, const char *op, uint64_t want) {
 
 // Full scan: every aligned slot in the ranges holding want (type t); or, for ptr scans (t = "u64", lo..hi), every 8-byte value in [lo, hi]
 static void scan_new(const char *t, uint64_t want, uint64_t lo, uint64_t hi, int is_ptr) {
-    range_t r[512]; int nr = scan_ranges(r, 512);
+    range_t r[2048]; int nr = scan_ranges(r, 2048);
     size_t ts = type_size(t);
     uint8_t *buf = malloc(CHUNK + 16);
     if (!g_cand) g_cand = malloc(sizeof(cand_t) * MAX_CAND);
@@ -283,6 +285,102 @@ static void scan_poll(void) {
     pthread_attr_destroy(&at);
 }
 
+// ---- the guide's calendar (game.tsv guide_calendar <Y-M-D>; on only with DM_PN_GUIDE=1, which the launcher sets when the player has a guide for the game) ----
+// A game whose date object holds {u32 days since the calendar's first day, u32 month, u32 day, u8 weekday (0 Sunday)}, 4-aligned. Persona 3 Reload's HUD date is
+// one, from 2009-04-01 (found with the scanner above on the AYN Thor, 2026-12-15: 8, 4, 9, 4 on Thursday 4/9). Its address moves every run and the objects that point
+// at it are temporary, so it is found by the four agreeing with the real calendar: searched on a worker thread over the guest memory and the malloc heap
+// (scan_ranges), only objects with the HUD's mark and the latest day among them; read while it still agrees, searched again every 60 s and when it does not (10 s
+// after a search that found nothing, then up to 60 s apart). The snapshot's
+// guide_date=MM-DD line is the date last found, guide_date_live=1 while the object still agrees (Bridge.values; dev.peanuts.guide reads them)
+static int64_t g_cal_epoch = INT64_MIN;   // days since 1970-01-01 of the calendar's first day; INT64_MIN not read yet, INT64_MAX off
+static _Atomic uint64_t g_cal_addr;
+static _Atomic int g_cal_busy;
+static uint64_t g_cal_next_ns, g_cal_wait_ns;
+static char g_cal_value[8];
+static int g_cal_live;
+
+static int64_t days_from_civil(int y, unsigned m, unsigned d) {   // H. Hinnant's days_from_civil
+    y -= m <= 2;
+    int64_t era = (y >= 0 ? y : y - 399) / 400;
+    unsigned yoe = (unsigned)(y - era * 400), doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1, doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + (int64_t)doe - 719468;
+}
+static void civil_from_days(int64_t z, unsigned *m, unsigned *d) {
+    z += 719468;
+    int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+    unsigned doe = (unsigned)(z - era * 146097), yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365, doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153;
+    *d = doy - (153 * mp + 2) / 5 + 1; *m = mp < 10 ? mp + 3 : mp - 9;
+}
+static int cal_agrees(const uint8_t *p, unsigned *mo, unsigned *da) {
+    uint32_t n, m, d; memcpy(&n, p, 4); memcpy(&m, p + 4, 4); memcpy(&d, p + 8, 4);
+    if (n > 800 || m < 1 || m > 12 || d < 1 || d > 31 || p[12] > 6) return 0;
+    int64_t z = g_cal_epoch + n; unsigned cm, cd; civil_from_days(z, &cm, &cd);
+    if (cm != m || cd != d || (unsigned)(((z % 7) + 11) % 7) != p[12]) return 0;   // 1970-01-01 was a Thursday (4)
+    *mo = m; *da = d; return 1;
+}
+static void *cal_thread(void *arg) {
+    (void)arg;
+    struct timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
+    range_t *r = malloc(sizeof(range_t) * 2048); int nr = r ? scan_ranges(r, 2048) : 0;
+    uint8_t *buf = malloc(CHUNK + 16); uint64_t best = 0; uint32_t best_n = 0; int hits = 0, hud = 0;
+    for (int i = 0; i < nr && buf; i++)
+        for (uint64_t a = r[i].a; a < r[i].b; a += CHUNK) {
+            size_t len = r[i].b - a < CHUNK + 16 ? (size_t)(r[i].b - a) : CHUNK + 16;
+            if (len < 16 || plat_mem_read(a, buf, len)) continue;
+            for (size_t o = 0x18; o + 16 <= len && o < CHUNK; o += 4) {
+                uint32_t m; memcpy(&m, buf + o + 4, 4); if (m - 1u > 11u) continue;   // the month first: most words fail it
+                unsigned mo, da; if (!cal_agrees(buf + o, &mo, &da)) continue;
+                hits++;
+                // Persona 3 Reload's HUD date sits 0x18 after its widget's 960 x 540 (two floats). Tables, schedules and zero-filled data agree with the calendar
+                // too, and the HUD's earlier instances keep their days: the latest day among the marked objects is today (the calendar only goes forward)
+                uint32_t f0, f1, n; memcpy(&f0, buf + o - 0x18, 4); memcpy(&f1, buf + o - 0x14, 4); memcpy(&n, buf + o, 4);
+                if (f0 != 0x44700000u || f1 != 0x44070000u) continue;
+                hud++;
+                if (!best || n > best_n) { best = a + o; best_n = n; }
+            }
+        }
+    free(buf); free(r);
+    struct timespec t1; clock_gettime(CLOCK_MONOTONIC, &t1);
+    double ms = (t1.tv_sec - t0.tv_sec) * 1e3 + (t1.tv_nsec - t0.tv_nsec) / 1e6;
+    unsigned mo = 0, da = 0; if (best) civil_from_days(g_cal_epoch + best_n, &mo, &da);
+    if (best || !atomic_load(&g_cal_addr)) atomic_store(&g_cal_addr, best);   // a search that finds no HUD keeps the object being read
+    LOG("[peanuts] guide calendar: %d object(s) agree with the calendar, %d with the HUD's mark; today %u/%u (%.0f ms)", hits, hud, mo, da, ms);
+    atomic_store(&g_cal_busy, 0);
+    return NULL;
+}
+static void cal_poll(void) {
+    if (g_cal_epoch == INT64_MAX) { static int k; if (++k % 64) return; g_cal_epoch = INT64_MIN; }   // off: a guide installed while the game runs sets DM_PN_GUIDE (dev.peanuts.guide.Guide.enable)
+    if (g_cal_epoch == INT64_MIN) {
+        const char *on = getenv("DM_PN_GUIDE"), *e = getenv("DM_PN_CALENDAR");   // DM_PN_CALENDAR=Y-M-D over the profile's
+        int y = (int)(DM_GAME_GUIDE_CALENDAR / 10000), m = (int)(DM_GAME_GUIDE_CALENDAR / 100 % 100), d = (int)(DM_GAME_GUIDE_CALENDAR % 100);
+        if (e && *e && sscanf(e, "%d-%d-%d", &y, &m, &d) != 3) y = 0;
+        g_cal_epoch = INT64_MAX;
+        if (on && atoi(on) == 1 && y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31) { g_cal_epoch = days_from_civil(y, (unsigned)m, (unsigned)d); LOG("[peanuts] guide calendar from %d-%02d-%02d", y, m, d); }
+    }
+    if (g_cal_epoch == INT64_MAX) return;
+    uint64_t a = atomic_load(&g_cal_addr);
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); uint64_t now = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+    if (a) {
+        uint8_t raw[16]; unsigned mo, da;
+        if (!plat_mem_read(a, raw, sizeof raw) && cal_agrees(raw, &mo, &da)) {
+            snprintf(g_cal_value, sizeof g_cal_value, "%02u-%02u", mo, da); g_cal_live = 1; g_cal_wait_ns = 0;
+            if (atomic_load(&g_cal_busy) || now < g_cal_next_ns) return;   // searched again every 60 s: a loaded save or a new scene makes a new HUD
+            g_cal_next_ns = now + 60000000000ull;
+            goto search;
+        }
+        atomic_store(&g_cal_addr, 0);
+    }
+    g_cal_live = 0;
+    if (atomic_load(&g_cal_busy) || now < g_cal_next_ns) return;
+    g_cal_wait_ns = g_cal_wait_ns ? (g_cal_wait_ns * 2 > 60000000000ull ? 60000000000ull : g_cal_wait_ns * 2) : 10000000000ull;
+    g_cal_next_ns = now + g_cal_wait_ns;
+search:;
+    atomic_store(&g_cal_busy, 1);
+    pthread_t th; pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+    if (pthread_create(&th, &at, cal_thread, NULL)) atomic_store(&g_cal_busy, 0);
+    pthread_attr_destroy(&at);
+}
+
 // ---- snapshot ----
 // The next write position after snprintf returned n at p: a line that did not fit leaves p on the buffer's last byte (its terminator), so later lines are dropped
 static char *snap_adv(char *p, char *e, int n) { return n < 0 ? p : (size_t)n >= (size_t)(e - p) ? e - 1 : p + n; }
@@ -290,10 +388,12 @@ static void refresh(void) {
     load_chains();
     for (int i = 0; i < g_nchains; i++) read_chain(&g_chains[i]);
     scan_poll();
+    cal_poll();
     module_t *main_mod = module_named("main");
     char *p = g_snapshot, *e = g_snapshot + sizeof g_snapshot;
     p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "frames=%" PRIu64 "\nbuild=%s\nmain=%#" PRIx64 "\nchains=%s\n", g_frames, dm_main_build(), main_mod ? (uint64_t)(uintptr_t)main_mod->base : 0, g_file_state));
     for (int i = 0; i < g_nchains && p < e - 1; i++) p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "%s=%s\n", g_chains[i].name, g_chains[i].value));
+    if (g_cal_value[0] && p < e - 1) p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "guide_date=%s\nguide_date_live=%d\n", g_cal_value, g_cal_live));
     if (g_rt) { char st[256]; pn_rt_status(g_rt, st, sizeof st); if (p < e - 1) p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "rt=%s\n", st)); }   // also in logcat on each page change via the runtime's own log
     if (pthread_mutex_trylock(&g_scan_mu) == 0) {   // a running scan keeps its lines until it is done
         if (p < e - 1) p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "scan=%s\n", g_scan_state));

@@ -302,6 +302,11 @@ public final class InGamePanel {
         return PadPanel.TOGGLE;
     }
 
+    /** PEANUTS: whether the game menu, the quick menu or the side panel is open (dev.peanuts.guide.GuideFloat steps aside while one is) */
+    public static boolean anyOpen(Activity a) { SidePanel p = panel(a); return one() != null || p != null && p.isOpen() || menu != null && menu.isOpen(); }
+    /** PEANUTS: the game's own frame rate as the overlay on the game reads it (Native.fps: out[0] game frames a second, out[2] its frame time in ms), for the guide page */
+    public static boolean gameFps(float[] out) { try { return Native.fps(out); } catch (UnsatisfiedLinkError e) { return false; } }
+
     // The player's own button for the quick menu (dev.peanuts.ui.QuickButton, set up in the launcher): read at the game's start
     private static int quickKey = -1;
 

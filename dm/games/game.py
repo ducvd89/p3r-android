@@ -225,6 +225,8 @@ def header(g):
     if tsf not in ('on', 'off'): sys.exit(f'{g.id}: tex_soft must be on or off: {tsf}')
     avl = g.get('avc_low_latency', 'on')   # PEANUTS: Android: H.264 movies whose output order is their decode order on MediaCodec's low latency (movie_avc_android.c open_codec; DM_AVC_LOW_LATENCY overrides): on for every game
     if avl not in ('on', 'off'): sys.exit(f'{g.id}: avc_low_latency must be on or off: {avl}')   # PEANUTS
+    gcal = g.get('guide_calendar', '')   # PEANUTS: the date the game's calendar counts from (peanuts.c cal_poll), Y-M-D
+    if gcal and not re.fullmatch(r'\d{4}-\d{1,2}-\d{1,2}', gcal): sys.exit(f'{g.id}: guide_calendar must be Y-M-D: {gcal}')
     auc = g.get('audio_clock', 'frames')   # PEANUTS: frames = the audio follower reads the game's pace from its presented frames (peanuts_audiosync.c); own = the game steps by measured time, none counted
     if auc not in ('frames', 'own'): sys.exit(f'{g.id}: audio_clock must be frames or own: {auc}')   # PEANUTS
     ikbd = g.get('ikb_appear_delay', '0')   # PEANUTS: Calc ticks between InlineKeyboard::Appear and prompting (hle_swkbd.c h_ikb_Appear); 0 = default (1 tick)
@@ -458,6 +460,7 @@ def header(g):
          f'#define DM_GAME_VCONV_RANGE {HOST_ON_VALUE[vcr]}',   # nvn_mtl.m vc_on: 0 not set (the host's default, on), 1 on, 2 off
          f'#define DM_GAME_AVC_LOW_LATENCY {int(avl == "on")}',   # PEANUTS
          f'#define DM_GAME_AUDIO_CLOCK_OWN {int(auc == "own")}',   # PEANUTS
+         f'#define DM_GAME_GUIDE_CALENDAR {int(gcal.split("-")[0]) * 10000 + int(gcal.split("-")[1]) * 100 + int(gcal.split("-")[2]) if gcal else 0}',   # PEANUTS: peanuts.c cal_poll, YYYYMMDD (0: none)
          f'#define DM_GAME_DEPTH_MODE {1 if dmo_raw == "gl" else 2 if dmo_raw == "zero" else 0}',   # PEANUTS: vka_pso.c pcl_open
          f'#define DM_GAME_IKB_APPEAR_DELAY {int(ikbd)}',   # PEANUTS
          f'#define DM_GAME_IKB_WORD_GUARD {1 if ikbwg == "on" else 0}',   # PEANUTS

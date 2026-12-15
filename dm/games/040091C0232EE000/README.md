@@ -230,3 +230,19 @@ view, compute ones included, and the engine upscales before its UI, so text and 
   a pack made after the on-device packer's stage is rebuilt finds them itself. Testing switches: `DM_UE_DYNRES_MODE`, `DM_UE_DYNRES_MIN`, `DM_UE_DYNRES_MAX`.
 - The Render scale (GSR 2) choices (`DM_VK_RSCALE_*`, `DM_VK_RS_LIVE`) and the Upscaler row's stand-in modes (`dlss_standin`) are gone from the profile: Scene
   resolution does what they could not. The host code stays (`vka_resscale.inc`, `vka_draw.c` `taa_gsr2`, switch `DM_VK_TAA_GSR2`).
+
+## Guide (2026-12-15, AYN Thor, Turnip v27.0.0-R4)
+
+The bottom screen's Guide page (and the panel over the game) follows the in-game date with a day-by-day guide the player installs themselves (game menu ›
+Peanuts › Guide; the app ships none, `dev.peanuts.guide`). The date comes from the HUD's date object, found by the host (`dm/peanuts/peanuts.c` `cal_poll`,
+profile `guide_calendar 2009-04-01`, on with `DM_PN_GUIDE=1`):
+
+- Layout {u32 days since 2009-04-01, u32 month, u32 day, u8 weekday (0 Sunday), …}, 0x18 after the HUD widget's 960 x 540 floats. Found with the scanner
+  (`new u32 7`, then `next = 8`, `next = 9` across two in-game days: 10 candidates, one with the month before it and the weekday after it): 8, 4, 9, 4 on
+  Thursday 4/9. Its address moves every run, and the objects that pointed at it were temporary buffers, so no static pointer chain was found.
+- Hundreds of other objects agree with the calendar too (tables, schedules, zero-filled data around 4/1 to 4/5, earlier HUD instances that keep their days):
+  the finder keeps only objects with the HUD's mark and takes the latest day among them. It searches every 60 s (0.4 to 0.7 s on a worker thread over the
+  guest memory and the malloc heap, about 2 GB), and reads the object it found every two frames. Checked: after loading a 4/7 save the page showed 4/7
+  (a first search during the load saw the HUD still at 4/6).
+- The scanner (`peanuts.c` `scan_ranges`) searches the malloc heap too since this work: the game's Unreal heap is a host malloc zone (`hle_uemalloc.c`), which
+  is Scudo's heap on Android.

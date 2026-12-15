@@ -47,6 +47,10 @@ option	DM_VK_TBUF_SWEEP	Free unused buffer images	The game makes about a hundred
 # dm/games/040091C0232EE000/README.md, Memory: 11 fps within minutes without the sweep
 recommend	any	option.DM_VK_TBUF_SWEEP=on
 
+# ---- Guide ----
+# the HUD's date object {u32 days since 2009-04-01, u32 month, u32 day, u8 weekday}: 8, 4, 9, 4 on Thursday 4/9 (scanner, AYN Thor, 2026-12-15; README.md, Guide)
+guide_calendar	2009-04-01
+
 # ---- Unreal graphics ----
 # the game's own Unreal settings, written into main's console variables by the host (hle_uecvar.c ue_gfx_tick, DM_UE_*): shadow map sizes, texture bias, post effects, view distance, and the scene's size
 # (Unreal's dynamic resolution, held at one size: the game's own heuristic stays at 100 percent on the host). Live; Default leaves the game's values

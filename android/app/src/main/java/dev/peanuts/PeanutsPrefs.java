@@ -253,10 +253,12 @@ public final class PeanutsPrefs {
     public static void bottomScreenGamesPage(Context c, String page) { of(c).edit().putString("bottom_screen_games_page", page).apply(); }
     /** A black bottom screen while the game runs (the quick menu's Peanuts tab only: one game's own choice, never the default above) */
     public static final String GAMES_OFF = "off";
+    /** The game's day-by-day guide (dev.peanuts.guide: the player's own guide file, the page following the in-game date), a game's own choice like Off */
+    public static final String GAMES_GUIDE = "guide";
     /** The page the running game shows there: its own (the quick menu's Peanuts tab, in the game's prefs file, which its process writes), else the default above */
     public static String gamePage(Context c, String titleId) {
         String p = c.getSharedPreferences("peanuts_panel", Context.MODE_PRIVATE).getString("page_" + titleId, null);
-        return GAMES_STATS.equals(p) || GAMES_COVER.equals(p) || GAMES_OFF.equals(p) ? p : bottomScreenGamesPage(c);
+        return GAMES_STATS.equals(p) || GAMES_COVER.equals(p) || GAMES_OFF.equals(p) || GAMES_GUIDE.equals(p) ? p : bottomScreenGamesPage(c);
     }
     public static void gamePage(Context c, String titleId, String page) { c.getSharedPreferences("peanuts_panel", Context.MODE_PRIVATE).edit().putString("page_" + titleId, page).apply(); }
     /** The stats page's items (dev.peanuts.ui.StatsConfig.format; null: never set, every item) and its burn-in guards (StatsConfig.GUARDS, all on by default), for every game */

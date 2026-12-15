@@ -70,6 +70,7 @@ int main(int argc, char **argv) {
     printf("ikb_appear_delay=%d\n", (int)p->ikb_appear_delay);
     printf("ikb_word_guard=%d\n", (int)p->ikb_word_guard);
     printf("audio_clock_own=%d\n", (int)p->audio_clock_own);
+    printf("guide_calendar=%d\n", (int)p->guide_calendar);
     printf("depth_mode=%d\n", (int)p->depth_mode);
     printf("mem_fileback=%d\n", (int)p->mem_fileback);
     printf("pool_giveback_async=%d\n", (int)p->pool_giveback_async);

@@ -66,6 +66,7 @@ int main(void) {
     printf("ikb_appear_delay=%d\n", (int)DM_GAME_IKB_APPEAR_DELAY);
     printf("ikb_word_guard=%d\n", (int)DM_GAME_IKB_WORD_GUARD);
     printf("audio_clock_own=%d\n", (int)DM_GAME_AUDIO_CLOCK_OWN);
+    printf("guide_calendar=%d\n", (int)DM_GAME_GUIDE_CALENDAR);
     printf("depth_mode=%d\n", (int)DM_GAME_DEPTH_MODE);
     printf("mem_fileback=%d\n", (int)DM_GAME_MEM_FILEBACK);
     printf("pool_giveback_async=%d\n", (int)DM_GAME_POOL_GIVEBACK_ASYNC);
