@@ -315,6 +315,9 @@ DM_TOUCH_LOG	diagnostic	`=1` logs each touch-screen read with touch points (samp
 DM_UE_DECODE	path	`=<out dir>` (the phone's split: `PackService`) `shader_split.py`'s `main()` decodes the RomFS's Unreal shader code archives itself through `ue_ondevice.decode()` (`uepak.py`'s paks, the game's own Oodle through `DM_UE_HOST`/`DM_UE_HOST_LIB`/`DM_UE_MODULES` for Oodle-compressed titles), reusing a kept `<out dir>` whose paks still match; takes the place of `DM_UE_SHADERS` on the Mac's NSP script [PEANUTS]
 DM_UE_DIST_SHORT	player	`1` (live) r.ViewDistanceScale 0.8 and r.StaticMeshLODDistanceScale 1.5 (Persona 3 Reload's View distance option, Short)
 DM_UE_DIST_SHORTEST	player	`1` (live) r.ViewDistanceScale 0.5 and r.StaticMeshLODDistanceScale 3 (View distance, Shortest)
+DM_UE_DYNRES_MAX	switch	`10`..`100` (live) Unreal's `r.DynamicRes.MaxScreenPercentage`, over the Scene resolution choice (testing). Unset: the choice's or the game's value
+DM_UE_DYNRES_MIN	switch	`10`..`100` (live) Unreal's `r.DynamicRes.MinScreenPercentage`, over the Scene resolution choice (testing). Unset: the choice's or the game's value
+DM_UE_DYNRES_MODE	switch	`0`..`2` (live) Unreal's `r.DynamicRes.OperationMode` (0 off, 1 as the game decides, 2 always on; testing). Unset: the game's value
 DM_UE_FREE_CHECK	diagnostic	`=1` (restart) logs a block that is freed or moved by `realloc` while it holds the source of a live MapMemory (a thread stack moved into the stack region), to find the free that corrupts the stack (`hle_uemalloc.c`)
 DM_UE_FX_MINIMAL	player	`1` (live) the reduced set plus ambient occlusion, subsurface scattering and eye adaptation off (Post effects, Minimal)
 DM_UE_FX_REDUCED	player	`1` (live) screen-space reflections, depth of field and motion blur off (Persona 3 Reload's Post effects option, Reduced)
@@ -322,6 +325,10 @@ DM_UE_HOST	path	`=<command>` (`PackService`, with `DM_UE_DECODE`) runs `ue_ondev
 DM_UE_HOST_LIB	path	`=libnxhost_<title ID>.so`: the title's host library `DM_UE_HOST`'s worker `dlopen`s for its `nxhost_main`, used only by the on-device Unreal Oodle decode (`DM_UE_DECODE`/`DM_UE_HOST`) [PEANUTS]
 DM_UE_MALLOC	switch	The profile's `ue_malloc` rows (`<main build>,<layout>,<object>,<vtable>,<cut>,<cut instruction>`, `;` between rows), which the Android launcher passes: Unreal's allocator on a host malloc zone at fixed addresses of that exact main build, for a main the rewriter cannot search (Unreal Engine 3). A row that is malformed, names another build, falls outside main or finds no cut leaves the game's own allocator with a `[RED]` line (`hle_uemalloc.c`, `ue_malloc_row.h`) [PEANUTS]
 DM_UE_MODULES	path	`=<pack dir>` the rewritten modules `DM_UE_HOST`'s worker's `nxhost_main` loads before decoding Unreal Oodle shaders (`DM_UE_DECODE`); set by `PackService` to the job's pack folder [PEANUTS]
+DM_UE_RES_HIGH	player	`1` (live) Unreal's dynamic resolution held at 85 percent (Persona 3 Reload's Scene resolution option, 85%)
+DM_UE_RES_LOW	player	`1` (live) Unreal's dynamic resolution held at 67 percent (Scene resolution, 67%)
+DM_UE_RES_LOWEST	player	`1` (live) Unreal's dynamic resolution held at 50 percent (Scene resolution, 50%)
+DM_UE_RES_MED	player	`1` (live) Unreal's dynamic resolution held at 75 percent (Scene resolution, 75%)
 DM_UE_SHADERS	path	Folder of the Unreal shader code archives decoded by `uepak.py`, for `shader_split.py` (default `ue_shaders` beside the RomFS); needed when the RomFS has Unreal paks
 DM_UE_SHADOW_LOW	player	`1` (live) shadow maps held at 512 with two cascades (Persona 3 Reload's Shadows option, Low)
 DM_UE_SHADOW_MED	player	`1` (live) Unreal games whose main has the variables: r.Shadow.MaxResolution and r.Shadow.MaxCSMResolution held at 1024 (hle_uecvar.c ue_gfx_tick; Persona 3 Reload's Shadows option, Medium)
@@ -561,7 +568,7 @@ DM_VK_RSCALE_BALANCED	player	see `DM_VK_RSCALE_ULTRA`: `DM_RES_SCALE=0.58`
 DM_VK_RSCALE_NATIVE	player	see `DM_VK_RSCALE_ULTRA`: GSR2 as the anti-aliasing at 1x, `DM_RES_SCALE` unset
 DM_VK_RSCALE_PERF	player	see `DM_VK_RSCALE_ULTRA`: `DM_RES_SCALE=0.5`
 DM_VK_RSCALE_QUALITY	player	see `DM_VK_RSCALE_ULTRA`: `DM_RES_SCALE=0.67`
-DM_VK_RSCALE_ULTRA	player	`1` (Android, restart only) a render scale choice of Persona 3 Reload's option group (`rs_preset` in `vka_resscale.inc`): `DM_RES_SCALE=0.33` and `DM_VK_TAA_GSR2=1` unless set; the same for `DM_VK_RSCALE_PERF` (0.5), `DM_VK_RSCALE_BALANCED` (0.58), `DM_VK_RSCALE_QUALITY` (0.67) and `DM_VK_RSCALE_NATIVE` (1)
+DM_VK_RSCALE_ULTRA	player	`1` (Android, restart only) a render scale preset (`rs_preset` in `vka_resscale.inc`; Persona 3 Reload's Render scale (GSR 2) choices until 2026-12-15, replaced by its Scene resolution `DM_UE_RES_*`; no profile offers it now): `DM_RES_SCALE=0.33` and `DM_VK_TAA_GSR2=1` unless set; the same for `DM_VK_RSCALE_PERF` (0.5), `DM_VK_RSCALE_BALANCED` (0.58), `DM_VK_RSCALE_QUALITY` (0.67) and `DM_VK_RSCALE_NATIVE` (1)
 DM_VK_RS_KINDS	diagnostic	Set to 1 to log image kinds for shaders that fetch by pixel without a scale helper.
 DM_VK_RS_LIVE	switch	`1` (Android, restart) the resolution scale machinery (`DM_RES_SCALE`, `vka_resscale.inc`) is on even at 1x, and the wanted scale is read again every frame: a change of `DM_RES_SCALE` or of the `DM_VK_RSCALE_*` choice (live control lines) makes every scaled image 1x again at a pass boundary (`vka_rs_retarget`), and targets scale again at the new factor at their next use. Persona 3 Reload's profile option; the launcher's in-game render scale choice sends the lines
 DM_VK_RS_NOHELP	diagnostic	`1` (Android, read when a shader is made, default 0) with `DM_RES_SCALE`: a shader that fetches by pixel through no scale helper gets the scaled textures it is given brought back to 1x for the draw (vka_draw.c rs_fetch_fix). Costs a size swap per frame; Persona 3 Reload's scene still showed artefacts with it

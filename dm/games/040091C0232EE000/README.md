@@ -211,3 +211,22 @@ AYN Thor, Adreno 740, Turnip v27.0.0-R4 only, main `d6c415c3d1ff71490b10784f46ec
   (draws 1,460 → 1,325); Post effects Minimal 32.5 ms, 30.0 fps; both 31.0 ms, 31.6 fps. Back to Medium + Reduced: 34.9 ms, 28.0 fps.
 - Beyond these presets the remaining GPU time is the game's own full-screen work at 1080p: rendering the scene below 1080p (the translator route in "Why: the 31 shaders
   with no scale helper") is the remaining large lever.
+
+## Scene resolution through Unreal's dynamic resolution (2026-12-15, AYN Thor, Turnip v27.0.0-R4)
+
+The lever the previous section left open, without the translator: let Unreal draw the scene smaller itself (the idea came from Asterwake's Ocarina of Time, which edits
+that game's own dynamic-resolution table). The game runs dynamic resolution always on (`r.DynamicRes.OperationMode` 2, `r.DynamicRes.MinScreenPercentage` 65,
+`MaxScreenPercentage` 100, a 33.3 ms budget in its device profile), but on the host its heuristic stays at 100 percent. Holding min and max at one value
+(`hle_uecvar.c` presets `DM_UE_RES_HIGH/MED/LOW/LOWEST`: 85, 75, 67, 50; game menu Graphics › Scene resolution; live) shrinks every pass the engine sizes from the
+view, compute ones included, and the engine upscales before its UI, so text and HUD stay sharp. The picture is correct, softer.
+
+- `r.ScreenPercentage` (written 100 → 60 and 50, with and without `r.TemporalAA.Upsampling` 1) changes nothing: dynamic resolution decides the size.
+- Corridor of School Building 1F, standing still, 2,700 draws, Shadows Low + Textures Lowest + Post effects Reduced + View distance Shortest, live, two five-second
+  reports each: 100 % 41.2 ms GPU, 23.1 fps; 75 % 33.0 ms, 28.0 fps; 67 % 31.7 ms, 29.4 fps; 60 % 29.5 ms, 31.3 fps; 50 % 27.0 ms, 34.2 fps; back to 100 % 41.2 ms.
+  Forcing `OperationMode` 1 lets the game turn it off (41.6 ms); 2 brings the cap back.
+- Below about 60 % the replay thread (recording 22-24 ms a frame at 2,700 draws) becomes the next limit.
+- The pack needs `UE_CVAR` rows for the three variables (`ue_cvar.py` NAMES). The phone's pack has them only because they were added by hand to
+  `packs/040091C0232EE000/main.fixups.tsv` (`r.DynamicRes.OperationMode` 0x85f8830, `MinScreenPercentage` 0x85cab38, `MaxScreenPercentage` 0x85cab50);
+  a pack made after the on-device packer's stage is rebuilt finds them itself. Testing switches: `DM_UE_DYNRES_MODE`, `DM_UE_DYNRES_MIN`, `DM_UE_DYNRES_MAX`.
+- The Render scale (GSR 2) choices (`DM_VK_RSCALE_*`, `DM_VK_RS_LIVE`) and the Upscaler row's stand-in modes (`dlss_standin`) are gone from the profile: Scene
+  resolution does what they could not. The host code stays (`vka_resscale.inc`, `vka_draw.c` `taa_gsr2`, switch `DM_VK_TAA_GSR2`).

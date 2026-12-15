@@ -15,7 +15,9 @@ NAMES = ('t.MaxFPS', 'rhi.SyncInterval', 'nvn.SyncInterval', 'r.Streaming.PoolSi
          # PEANUTS: the graphics presets' variables (hle_uecvar.c UE_CV): shadow map sizes, texture streaming bias and anisotropy, effect qualities, view distance
          'r.Shadow.MaxResolution', 'r.Shadow.MaxCSMResolution', 'r.Shadow.CSM.MaxCascades', 'r.Shadow.DistanceScale', 'r.Streaming.MipBias', 'r.MipMapLODBias', 'r.MaxAnisotropy',
          'r.SSR.Quality', 'r.DepthOfFieldQuality', 'r.MotionBlurQuality', 'r.AmbientOcclusionLevels', 'r.SSS.Quality', 'r.LightFunctionQuality', 'r.EyeAdaptationQuality',
-         'r.ViewDistanceScale', 'r.StaticMeshLODDistanceScale')
+         'r.ViewDistanceScale', 'r.StaticMeshLODDistanceScale',
+         # PEANUTS: the scene's size (hle_uecvar.c DM_UE_RES_*, DM_UE_DYNRES_*)
+         'r.DynamicRes.OperationMode', 'r.DynamicRes.MinScreenPercentage', 'r.DynamicRes.MaxScreenPercentage')
 RET = 0xD65F03C0
 
 def adrp_page(w, pc):

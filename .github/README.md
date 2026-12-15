@@ -15,7 +15,9 @@
 
 A port of the Nintendo Switch 2 release of Persona 3 Reload (title `040091C0232EE000`, update `v262144`), not an emulator. It is built on [Peanuts Native](https://github.com/igawa6/peanuts-native): the game's own ARM64 code runs on the phone, the system services it calls are replaced by native code, and its NVN graphics are replayed on Vulkan. **You need your own copy of the game.** This repository contains no game files, no keys and no shader libraries, and does not explain how to obtain them.
 
-> **New in 0.1.0: first release.** The game runs standalone on the AYN Thor: title screen, gameplay and cutscenes. Shaders the game meets for the first time are built on the phone while you play and kept. On the Thor the school runs at about 28 to 31 FPS at 1080p, depending on the graphics options (see [Settings and performance](#settings-and-performance)). The app has its own icon, an original "P3R" lettermark.
+> **New in 0.2.0: Scene resolution.** The game's own Unreal engine now draws the 3D scene smaller and upscales it, with menus and text still sharp: GPU time drops from 41 to 32 ms at 67% on the Thor. The defaults are now the Thor's tested settings (Shadows Low, Textures Lowest, Post effects Reduced, View distance Shortest, Scene resolution 67%), also for players updating from 0.1.0. The Render scale (GSR 2) choices are gone: Scene resolution does what they could not. Short sleeps in the game's threads now really sleep instead of spinning.
+>
+> **Updating from 0.1.0:** install over it (your saves stay), then tap **Prepare again** on the game's card. Only the code step runs (a few minutes; shaders are kept). Without it Scene resolution has no effect.
 
 ## How to get the game running
 
@@ -30,7 +32,7 @@ The intro (logos, the caution screen and the opening movies) cannot be skipped y
 
 - **Native game code**: the game's ARM64 code runs directly, no CPU emulation.
 - **Shaders built on the phone**: shaders the game meets for the first time are captured, built on the phone in the background every 30 seconds, and picked up live. The first visit to a new area can stutter; the second does not.
-- **Snapdragon GSR 2 as the game's anti-aliasing**: Qualcomm's upscaler replaces the game's TAA, with the motion rebuilt from depth.
+- **Scene resolution**: the game's own Unreal engine draws the 3D scene at 85, 75, 67 or 50 percent and upscales it, while menus and text stay sharp. Applied live.
 - **Unreal graphics options**: Shadows, Textures, Post effects and View distance presets, applied live.
 - **Bloodframe frame generation**: Lossless Scaling (LSFG 3.1, with your own `Lossless.dll`) or the MAKO-FG model. **Not yet tested with this game.**
 - **GPU driver included**: Turnip v27.0.0-R4 for Adreno, installed on the first start.
@@ -45,21 +47,33 @@ Other Adreno phones and the phone's own Qualcomm driver are untested. Needs Andr
 
 ## Settings and performance
 
-Measured on the AYN Thor in the school entrance hall at 1080p. The game is limited by the GPU (about 35 ms a frame with the medium presets); the CPU side takes 9 to 15 ms a frame.
+Measured on the AYN Thor at 1080p. The game is limited by the GPU; the CPU side takes 9 to 24 ms a frame, depending on the scene.
+
+**Defaults (the Thor's settings):** Shadows Low, Textures Lowest, Post effects Reduced, View distance Shortest, Scene resolution 67%, a 60 FPS cap. Change them in the game menu's **Graphics** rows; each applies at once.
+
+**Scene resolution** is the biggest saving. Measured standing still in a school corridor with the other defaults:
+
+| Scene resolution | GPU time | FPS |
+|---|---|---|
+| Default (100%) | 41.2 ms | 23 |
+| 85% | not measured | |
+| 75% | 33.0 ms | 28 |
+| **67%** (default) | 31.7 ms | 29.4 |
+| 50% | 27.0 ms | 34.2 |
+
+The other Graphics options, measured in the school entrance hall at full scene resolution (Textures Lowest and View distance Shortest in every row):
 
 | Graphics options | GPU time | FPS |
 |---|---|---|
 | Shadows Medium, Post effects Reduced | 34.6 ms | 28 |
 | Shadows Low, Post effects Reduced | 33.1 ms | 29.5 |
 | Shadows Medium, Post effects Minimal | 32.5 ms | 30 |
-| **Shadows Low, Post effects Minimal** (recommended) | 31.0 ms | 31.6 |
+| Shadows Low, Post effects Minimal | 31.0 ms | 31.6 |
 
-All four rows with Textures Lowest and View distance Shortest. Other options:
+Other options:
 
 - **Free unused buffer images** (on by default): keep it on (see above).
 - **Wait for lighting shaders** (on by default): waits for compute shaders before one-time lighting work. Without it the classroom could show a green tint.
-- **Render scale (GSR 2)**: the choices change anti-aliasing only for now. The 3D scene itself still renders at full size: about 30 of the game's shaders read screen textures in a way the shader translator cannot scale yet. Lowering it does not raise the frame rate.
-- **GSR 2 or the game's TAA**: about 1 ms apart on the Thor (the game's own TAA is a 2.8 ms pass).
 
 ## Bloodframe
 
@@ -73,7 +87,6 @@ Frame generation has not been run with Persona 3 Reload yet: expect problems.
 ## Known issues
 
 - The intro cannot be skipped.
-- Render scale does not lower the 3D scene's resolution yet (see above).
 - The first visit to an area stutters while its shaders are built.
 - Only Turnip v27.0.0-R4 on the AYN Thor has been tested.
 
@@ -87,7 +100,7 @@ Open an [issue](https://github.com/ducvd89/p3r-android/issues) with your device,
 flowchart LR
   app["Android app<br>launcher, menu, input, sound"] --> game
   subgraph game["Game process (ARM64)"]
-    code["Persona 3 Reload<br>(its own ARM64 code)"] --> hle["Switch system services<br>(native replacements)"] --> nvn["NVN → Vulkan replay<br>GSR 2, Bloodframe"] --> drv["Turnip driver"]
+    code["Persona 3 Reload<br>(its own ARM64 code)"] --> hle["Switch system services<br>(native replacements)"] --> nvn["NVN → Vulkan replay<br>Bloodframe"] --> drv["Turnip driver"]
   end
   file["Your game file (.nup)"] --> prep["Prepare on the phone<br>shader translation (Ryujinx's translator)"] --> game
 ```

@@ -317,6 +317,9 @@ DM_TOUCH_LOG	developer	Diagnostics			text			both
 DM_UE_DECODE	internal	Diagnostics			text			both						Mac or iOS only
 DM_UE_DIST_SHORT	developer	Graphics			text			both						
 DM_UE_DIST_SHORTEST	developer	Graphics			text			both						
+DM_UE_DYNRES_MAX	developer	Graphics			text			both						
+DM_UE_DYNRES_MIN	developer	Graphics			text			both						
+DM_UE_DYNRES_MODE	developer	Graphics			text			both						
 DM_UE_FREE_CHECK	developer	Diagnostics			text			both						
 DM_UE_FX_MINIMAL	developer	Graphics			text			both						
 DM_UE_FX_REDUCED	developer	Graphics			text			both						
@@ -324,6 +327,10 @@ DM_UE_HOST	developer	Diagnostics			text			both
 DM_UE_HOST_LIB	developer	Diagnostics			text			both						
 DM_UE_MALLOC	internal	Game			text			both						Launcher-managed from the profile's ue_malloc rows.
 DM_UE_MODULES	developer	Diagnostics			text			both						
+DM_UE_RES_HIGH	developer	Graphics			text			both						
+DM_UE_RES_LOW	developer	Graphics			text			both						
+DM_UE_RES_LOWEST	developer	Graphics			text			both						
+DM_UE_RES_MED	developer	Graphics			text			both						
 DM_UE_SHADERS	developer	Diagnostics			text			both						
 DM_UE_SHADOW_LOW	developer	Graphics			text			both						
 DM_UE_SHADOW_MED	developer	Graphics			text			both						

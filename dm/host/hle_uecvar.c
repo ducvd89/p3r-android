@@ -24,9 +24,10 @@ static const ue_cv_t UE_CV[] = {
     {"r.Streaming.MipBias", 'f'}, {"r.MipMapLODBias", 'f'}, {"r.MaxAnisotropy", 'i'},
     {"r.SSR.Quality", 'i'}, {"r.DepthOfFieldQuality", 'i'}, {"r.MotionBlurQuality", 'i'}, {"r.AmbientOcclusionLevels", 'i'}, {"r.SSS.Quality", 'i'}, {"r.LightFunctionQuality", 'i'}, {"r.EyeAdaptationQuality", 'i'},
     {"r.ViewDistanceScale", 'f'}, {"r.StaticMeshLODDistanceScale", 'f'},
+    {"r.DynamicRes.OperationMode", 'i'}, {"r.DynamicRes.MinScreenPercentage", 'f'}, {"r.DynamicRes.MaxScreenPercentage", 'f'},
 };
 enum { UE_CV_N = sizeof UE_CV / sizeof *UE_CV };
-enum { SH_RES, SH_CSM, SH_CASC, SH_SHDIST, MIPB, MIPLOD, ANISO, SSR, DOF, MBLUR, AO, SSS, LFUNC, EYE, VDIST, LODDIST };
+enum { SH_RES, SH_CSM, SH_CASC, SH_SHDIST, MIPB, MIPLOD, ANISO, SSR, DOF, MBLUR, AO, SSS, LFUNC, EYE, VDIST, LODDIST, DRMODE, DRMIN, DRMAX };
 static const struct { const char *env; int n; struct { int cv; double v; } set[6]; } UE_PRESET[] = {
     {"DM_UE_SHADOW_MED",  2, {{SH_RES, 1024}, {SH_CSM, 1024}}},
     {"DM_UE_SHADOW_LOW",  3, {{SH_RES, 512}, {SH_CSM, 512}, {SH_CASC, 2}}},
@@ -36,6 +37,12 @@ static const struct { const char *env; int n; struct { int cv; double v; } set[6
     {"DM_UE_FX_MINIMAL",  6, {{SSR, 0}, {DOF, 0}, {MBLUR, 0}, {AO, 0}, {SSS, 0}, {EYE, 0}}},
     {"DM_UE_DIST_SHORT",  2, {{VDIST, 0.8}, {LODDIST, 1.5}}},
     {"DM_UE_DIST_SHORTEST", 2, {{VDIST, 0.5}, {LODDIST, 3}}},
+    // the scene's size: Unreal's dynamic resolution held at a single percentage of the output in each axis, upscaled by the engine before its UI. Persona 3 Reload runs dynamic resolution always on
+    // (r.DynamicRes.OperationMode 2, 65 to 100 percent) and its r.ScreenPercentage has no effect, but on the host its heuristic stays at 100: every pass sized from the view, compute too, shrinks
+    {"DM_UE_RES_HIGH",    2, {{DRMIN, 85}, {DRMAX, 85}}},
+    {"DM_UE_RES_MED",     2, {{DRMIN, 75}, {DRMAX, 75}}},
+    {"DM_UE_RES_LOW",     2, {{DRMIN, 67}, {DRMAX, 67}}},
+    {"DM_UE_RES_LOWEST",  2, {{DRMIN, 50}, {DRMAX, 50}}},
 };
 static void ue_gfx_tick(void) {
     static int tick, nred; static uint32_t orig[UE_CV_N][2]; static uint8_t have[UE_CV_N], applied[UE_CV_N]; static uint32_t last[UE_CV_N][2];
@@ -46,6 +53,11 @@ static void ue_gfx_tick(void) {
         if (!e || atoi(e) != 1) continue;
         { static uint32_t seen; if (!(seen >> k & 1)) { seen |= 1u << k; LOG("main: Unreal graphics: preset %s is on", UE_PRESET[k].env); } }
         for (int j = 0; j < UE_PRESET[k].n; j++) { want[UE_PRESET[k].set[j].cv] = 1; val[UE_PRESET[k].set[j].cv] = UE_PRESET[k].set[j].v; any = 1; } }
+    // Unreal's dynamic resolution by number, over the presets above (testing): DM_UE_DYNRES_MODE=0..2 r.DynamicRes.OperationMode, DM_UE_DYNRES_MIN / _MAX=<10..100> its screen percentages
+    { const char *e = getenv("DM_UE_DYNRES_MODE"); int pct;
+      if (e && *e >= '0' && *e <= '2' && !e[1]) { want[DRMODE] = 1; val[DRMODE] = *e - '0'; any = 1; }
+      e = getenv("DM_UE_DYNRES_MIN"); pct = e ? atoi(e) : 0; if (pct >= 10 && pct <= 100) { want[DRMIN] = 1; val[DRMIN] = pct; any = 1; }
+      e = getenv("DM_UE_DYNRES_MAX"); pct = e ? atoi(e) : 0; if (pct >= 10 && pct <= 100) { want[DRMAX] = 1; val[DRMAX] = pct; any = 1; } }
     if (!any) { int a = 0; for (int i = 0; i < UE_CV_N; i++) a |= applied[i]; if (!a) return; }
     uint8_t *base = NULL;
     for (int i = 0; i < g_nmod; i++) if (!strcmp(g_mod[i].name, "main")) base = g_mod[i].base;
@@ -55,7 +67,9 @@ static void ue_gfx_tick(void) {
         uint64_t off = dm_ue_cvar(UE_CV[i].name);
         if (!off) { if (want[i] && nred++ < 12) LOG("[RED] main: Unreal %s not found in main by the rewriter (ue_cvar.py NAMES; Prepare the game again): not applied", UE_CV[i].name); continue; }
         uint64_t v;
-        if (!rd((uint64_t)(uintptr_t)(base + off + 0x10), &v, sizeof v) || !v) continue;   // not created yet
+        if (!rd((uint64_t)(uintptr_t)(base + off + 0x10), &v, sizeof v) || !v) {   // not created yet
+            static uint64_t told; if (want[i] && !(told >> i & 1)) { told |= 1ull << i; LOG("main: Unreal graphics: %s at main+%#llx has no value yet (%#llx): waiting", UE_CV[i].name, (unsigned long long)off, (unsigned long long)v); }
+            continue; }
         for (int c = 0; c < 2; c++) {
             uint32_t *p = (uint32_t *)(uintptr_t)(v + 4 * (uint64_t)c), cur;
             if (!rd((uint64_t)(uintptr_t)p, &cur, sizeof cur)) continue;

@@ -38,30 +38,18 @@ address_space	39
 shader_groups	ShaderArchive-Global-=global ShaderArchive-=game
 shader_note	Persona 3 Reload shaders (Unreal Engine 4, Sage renderer, Switch 2 NVN2 records; the split's UE reader does not read them yet, so the pack is code-only and the device translates the shaders)
 
-# ---- Upscaler ----
-# the Upscaler row offers the DLSS stand-in's modes with Motion clarity and Temporal sharpness; the game's own TAA runs as GSR2 under DM_VK_TAA_GSR2=1 (vka_draw.c taa_gsr2)
-dlss_standin	1
-
-# ---- Render scale ----
-# the game's TAA runs as GSR 2 (vka_draw.c taa_gsr2); each choice also scales the render targets (DM_RES_SCALE, vka_resscale.inc rs_wanted), live while DM_VK_RS_LIVE is on
-option_group	gsr2_scale	Render scale (GSR 2)	Draws the 3D scene smaller and upscales it with Snapdragon GSR 2 in place of the game's own anti-aliasing. Default keeps the game's own picture.
-option	DM_VK_RSCALE_ULTRA	Ultra Performance (1/3)	The 3D scene at a third of the screen's width and height (640x360 at 1080p), upscaled by GSR 2. Fastest, softest.	live	group=gsr2_scale
-option	DM_VK_RSCALE_PERF	Performance (1/2)	The 3D scene at half the screen's width and height (960x540 at 1080p), upscaled by GSR 2.	live	group=gsr2_scale
-option	DM_VK_RSCALE_BALANCED	Balanced (0.58)	The 3D scene at 58 percent of the screen's width and height, upscaled by GSR 2.	live	group=gsr2_scale
-option	DM_VK_RSCALE_QUALITY	Quality (2/3)	The 3D scene at two thirds of the screen's width and height (1280x720 at 1080p), upscaled by GSR 2.	live	group=gsr2_scale
-option	DM_VK_RSCALE_NATIVE	Native (AA)	The 3D scene at the full size, with GSR 2 as the anti-aliasing in place of the game's own. Sharper than the game's.	live	group=gsr2_scale
-
 # ---- Buffer images ----
 # the game makes a buffer texture over a new ring-buffer address about every frame and never finalizes it: the host kept an image of each (~1 MiB) until its cache limit, past the phone's RAM
 option	DM_VK_CS_WAIT	Wait for lighting shaders	Wait for compute shaders before running one-time lighting work. The first visit to a new area may take longer.	restart
+# dm/games/040091C0232EE000/README.md, Classroom lighting test: the classroom's green tint without the compute wait
 recommend	any	option.DM_VK_CS_WAIT=on
 option	DM_VK_TBUF_SWEEP	Free unused buffer images	The game makes about a hundred small buffer images a second while the camera moves. Frees images unused for 120 frames to reduce memory use and stutter.	live
+# dm/games/040091C0232EE000/README.md, Memory: 11 fps within minutes without the sweep
 recommend	any	option.DM_VK_TBUF_SWEEP=on
-option	DM_VK_RS_LIVE	Change render scale while playing	Lets the render scale choice apply at once instead of at the next start. Experimental: turn it off if the picture breaks when you change it.	restart
-recommend	any	option.DM_VK_RS_LIVE=on
 
 # ---- Unreal graphics ----
-# the game's own Unreal settings, written into main's console variables by the host (hle_uecvar.c ue_gfx_tick, DM_UE_*): shadow map sizes, texture bias, post effects, view distance. Live; Default leaves the game's values
+# the game's own Unreal settings, written into main's console variables by the host (hle_uecvar.c ue_gfx_tick, DM_UE_*): shadow map sizes, texture bias, post effects, view distance, and the scene's size
+# (Unreal's dynamic resolution, held at one size: the game's own heuristic stays at 100 percent on the host). Live; Default leaves the game's values
 option_group	ue_shadow	Shadows	Shadow map size and cascades. Lower is faster; shadows get blockier.
 option	DM_UE_SHADOW_MED	Medium	Shadow maps at 1024.	live	group=ue_shadow
 option	DM_UE_SHADOW_LOW	Low	Shadow maps at 512 with two cascades. Fastest, blockiest.	live	group=ue_shadow
@@ -74,3 +62,10 @@ option	DM_UE_FX_MINIMAL	Minimal	Also turns off ambient occlusion, subsurface sca
 option_group	ue_distance	View distance	How far objects are drawn and how soon they drop to simpler models.
 option	DM_UE_DIST_SHORT	Short	View distance at 80 percent, models simplify at 1.5x the distance.	live	group=ue_distance
 option	DM_UE_DIST_SHORTEST	Shortest	View distance at 50 percent, models simplify at 3x the distance.	live	group=ue_distance
+option_group	ue_res	Scene resolution	Draws the 3D scene smaller and lets the game upscale it; menus and text stay sharp. The biggest saving of these settings.
+option	DM_UE_RES_HIGH	85%	The 3D scene at 85 percent of the screen's width and height.	live	group=ue_res
+option	DM_UE_RES_MED	75%	The 3D scene at 75 percent (1440x810 at 1080p).	live	group=ue_res
+option	DM_UE_RES_LOW	67%	The 3D scene at two thirds (1280x720 at 1080p).	live	group=ue_res
+option	DM_UE_RES_LOWEST	50%	The 3D scene at half (960x540 at 1080p). Fastest, softest.	live	group=ue_res
+# the AYN Thor's choices (dm/games/040091C0232EE000/README.md, Scene resolution through Unreal's dynamic resolution; 67 % 31.7 ms GPU, 29.4 fps in the corridor against 41.2 ms, 23.1 fps): the default for every phone
+recommend	any	option.DM_UE_SHADOW_LOW=on	option.DM_UE_TEX_LOWEST=on	option.DM_UE_FX_REDUCED=on	option.DM_UE_DIST_SHORTEST=on	option.DM_UE_RES_LOW=on

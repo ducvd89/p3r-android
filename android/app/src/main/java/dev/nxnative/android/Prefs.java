@@ -15,7 +15,7 @@ final class Prefs {
      */
     @SuppressWarnings("deprecation")
     static SharedPreferences open(Context c, String name) { return c.getSharedPreferences(name, Context.MODE_MULTI_PROCESS); }
-    static SharedPreferences of(Context c) { return open(c, "launcher"); }
+    static SharedPreferences of(Context c) { SharedPreferences p = open(c, "launcher"); dev.peanuts.launch.OptionReset.once(p); return p; }   // PEANUTS: OptionReset, once per release that changes the recommended options
 
     /** The overlay over the game (master switch: the frame rate and the other items top right, Overlay; the build tag top left is always shown); on by default. DM_OVERLAY=0 / 1 in env.txt overrides it for a run. */
     static boolean overlay(Context c) { return of(c).getBoolean("overlay", true); }
