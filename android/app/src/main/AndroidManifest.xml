@@ -77,6 +77,10 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.NoDisplay" />
+        <!-- PEANUTS: the app opens again after an update the player asked to restart the game with (dev.peanuts.update.Restart) -->
+        <receiver android:name="dev.peanuts.update.Restart" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
         <activity
             android:name=".MainActivity"
             android:theme="@style/Theme.Banana"

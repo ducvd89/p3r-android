@@ -45,10 +45,14 @@ final class Install {
         void failed(Problem p);
     }
 
-    /** Throws why an install would end something now: a game, or a build */
-    static void free(Context c) throws Problem {
-        if (ReuseCheck.gameRunning(c)) throw new Problem(Problem.Why.GAME_RUNS, "");
-        if (BuildPipeline.running() != 0 || ModBuildPipeline.running() != 0 || packing(c)) throw new Problem(Problem.Why.BUILD_RUNS, "");
+    /**
+     * Throws why an install would end something now: a game (unless the player agreed to end it), or a build. From inside the game (gameAgreed) the packer's
+     * work is the live shader builder's (a Prepare does not run with the game): ending it loses at most the library it was making (written under a temporary
+     * name, then renamed: dm/peanuts/live_shaders.py), which the next start makes again
+     */
+    static void free(Context c, boolean gameAgreed) throws Problem {
+        if (!gameAgreed && ReuseCheck.gameRunning(c)) throw new Problem(Problem.Why.GAME_RUNS, "");
+        if (BuildPipeline.running() != 0 || ModBuildPipeline.running() != 0 || (!gameAgreed && packing(c))) throw new Problem(Problem.Why.BUILD_RUNS, "");
     }
 
     /** Whether the packer's process works on something (a foreground service); it may also be there and idle */

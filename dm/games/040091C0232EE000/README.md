@@ -382,3 +382,9 @@ advanced fixes) and Turnip where it is installed (`recommend any driver=18`). Th
 
 The battle guide (above) and its transition cover; the Prepare list with the Thor's captures to that day (1,749 keys, 138 new). The recommended options did
 not change, so `OptionReset.EPOCH` stays 2.
+
+## 1.1.1 (2026-12-16)
+
+The in-game App update works (it failed in 1.0.0 and 1.1.0: the game's process was refused as "a game runs", then as "a build runs" while the live
+shader builder worked): App update is on the menu's main page, asks "Update and restart the game?", installs, and the game starts again. Players of 1.0.0
+and 1.1.0 install 1.1.1 by hand once. No new shader captures since 1.1.0 (the Prepare list stays at 1,749 keys); `OptionReset.EPOCH` stays 2.

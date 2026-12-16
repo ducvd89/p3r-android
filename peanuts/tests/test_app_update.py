@@ -60,8 +60,13 @@ class Wiring(unittest.TestCase):
         for what in ('ReuseCheck.gameRunning(c)', 'BuildPipeline.running() != 0', 'ModBuildPipeline.running() != 0'):
             self.assertIn(what, i)
         up = read(UPDATE / 'Updates.java')
-        body = up[up.index('public static void install(Activity a)'):]
-        self.assertLess(body.index('Install.free(app)'), body.index('Install.commit('))
+        body = up[up.index('public static void install(Activity a, boolean gameAgreed)'):]
+        self.assertLess(body.index('Install.free(app, gameAgreed)'), body.index('Install.commit('))
+        self.assertIn('if (!gameAgreed && ReuseCheck.gameRunning(c))', i, 'a running game stops an install unless the player agreed to end it')
+        self.assertIn('Updates.install(act, true)', read(UPDATE.parent.parent / 'nxnative' / 'android' / 'SoloMenu.java'), 'the in-game menu installs with the player\'s agreement')
+        self.assertIn('(!gameAgreed && packing(c))', i, 'from inside the game the live shader builder does not stop the install')
+        self.assertIn('if (p.why == Problem.Why.ABORTED) {', up, 'a closed question leaves the download ready to install again')
+        self.assertLess(body.index('watch(a);'), body.index('Install.free(app, gameAgreed)'), 'the question shows at once in the game\'s process too')
         self.assertLess(body.index('Install.check(app, apk)'), body.index('Install.commit('))
         self.assertIn('if (resumed && !gone(a)) Updates.ask(a); else waiting = true;', up, 'the question waits for the app to be in front')
 

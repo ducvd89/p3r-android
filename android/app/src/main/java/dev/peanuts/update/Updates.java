@@ -62,7 +62,7 @@ public final class Updates {
     private static Phase failedIn = Phase.NONE;   // what a FAILED state was doing: CHECKING, RUNNING or INSTALLING
     private static Intent confirm;                // Android's question, not yet shown or closed without an answer
     private static AtomicBoolean job = new AtomicBoolean();   // the download's stop, one object each: a stopped one that still ends is known by it
-    private static boolean checkedThisStart, askedPermission, resumed;
+    private static boolean checkedThisStart, askedPermission, resumed, watching;
     private static boolean runningBeta;           // the version that runs is a pre-release (Source.beta at the last check)
     private static boolean again;                 // Beta updates changed while a check ran: one more when it ends
     private static boolean waiting;               // Android's question came while the app was in the background
@@ -112,8 +112,7 @@ public final class Updates {
     public static void onStart(Activity a, Source src, boolean available, Runnable open) {
         if (checkedThisStart) return;
         checkedThisStart = true;
-        a.getApplication().registerActivityLifecycleCallbacks(FRONT);
-        front = new WeakReference<>(a);
+        watch(a);
         Context app = a.getApplicationContext();
         WORK.execute(() -> {
             try { tidy(app); } catch (RuntimeException e) { Log.w(TAG, "update: " + e); }
@@ -304,12 +303,20 @@ public final class Updates {
     // ---- The install
 
     /** Hands the download to Android, which asks the player. Says why when something runs, or when installs from this app are not allowed yet */
-    public static void install(Activity a) {
+    public static void install(Activity a) { install(a, false); }
+
+    /**
+     * gameAgreed: the player started the install from inside the running game (the one-game app's menu, SoloMenu) and confirmed that it closes the game, so a
+     * running game does not stop it (Android's installer ends the game's process); a running build still does
+     */
+    public static void install(Activity a, boolean gameAgreed) {
         if (offer == null || phase == Phase.RUNNING || phase == Phase.CHECKING) return;
+        watch(a);
+        resumed = true;   // the player pressed install on this screen: it is in front (the game's process starts no Home check that would have said so)
         Context app = a.getApplicationContext();
         if (phase == Phase.INSTALLING) { if (confirm != null) ask(a); return; }
         Offer o = offer;
-        try { Install.free(app); } catch (Problem p) { fail(Phase.INSTALLING, p); return; }
+        try { Install.free(app, gameAgreed); } catch (Problem p) { fail(Phase.INSTALLING, p); return; }
         if (!app.getPackageManager().canRequestPackageInstalls()) { fail(Phase.INSTALLING, new Problem(Problem.Why.NOT_ALLOWED, "")); return; }
         set(Phase.INSTALLING, null);
         prefs(app).edit().putString("installing", o.tag).putString("installing_version", o.version).apply();
@@ -338,8 +345,19 @@ public final class Updates {
             if (resumed && !gone(a)) Updates.ask(a); else waiting = true;   // when the app is in front again: Android drops a screen opened from the background
         }
         @Override public void done() { confirm = null; Log.i(TAG, "update installed"); }
-        @Override public void failed(Problem p) { confirm = null; if (phase == Phase.INSTALLING) fail(Phase.INSTALLING, p); }
+        @Override public void failed(Problem p) {
+            confirm = null;
+            if (phase != Phase.INSTALLING) return;
+            if (p.why == Problem.Why.ABORTED) { Log.i(TAG, "update: Android's question was closed; the download is kept"); set(Phase.READY, null); return; }   // install again any time
+            fail(Phase.INSTALLING, p);
+        }
     };
+
+    /** Follows which of the app's screens is in front, in this process (Home's process, or the game's: SoloMenu installs from inside the game), once */
+    private static void watch(Activity a) {
+        if (!watching) { watching = true; a.getApplication().registerActivityLifecycleCallbacks(FRONT); }
+        front = new WeakReference<>(a);
+    }
 
     private static void ask(Activity a) {
         try { a.startActivity(confirm); }

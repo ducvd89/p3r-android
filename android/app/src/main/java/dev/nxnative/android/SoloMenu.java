@@ -123,12 +123,23 @@ final class SoloMenu extends View {
 
     void close() {
         if (!open) return;
-        open = false; armed = -1;
+        open = false; armed = -1; askQ = null; askYes = null;
         ui.removeCallbacks(tick); ui.removeCallbacks(repeat);
         animate().translationX(-panelW()).setDuration(SLIDE_MS).withEndAction(() -> { if (!open) setVisibility(GONE); }).start();
     }
 
-    private final Runnable tick = new Runnable() { @Override public void run() { if (!open) return; invalidate(); ui.postDelayed(this, 500); } };
+    private final Runnable tick = new Runnable() { @Override public void run() { if (!open) return; checkAnswered(); invalidate(); ui.postDelayed(this, 500); } };
+
+    // the player's update check: its answer as a note (a check that finds nothing newer leaves the row as it was, so it says so)
+    private boolean checkAsked, upToDate;
+    private void checkAnswered() {
+        if (!checkAsked || dev.peanuts.update.Updates.phase() == dev.peanuts.update.Updates.Phase.CHECKING) return;
+        checkAsked = false;
+        dev.peanuts.update.Updates.Phase ph = dev.peanuts.update.Updates.phase();
+        if (ph == dev.peanuts.update.Updates.Phase.NONE) { upToDate = true; note("You have the latest version, v" + Updater.version(act) + "."); }
+        else if (ph == dev.peanuts.update.Updates.Phase.FOUND && dev.peanuts.update.Updates.offer() != null) note(dev.peanuts.update.Updates.offer().tag + " is available. Press again to download it.");
+        else if (ph == dev.peanuts.update.Updates.Phase.FAILED) { dev.peanuts.update.Problem p = dev.peanuts.update.Updates.problem(); note("The check failed" + (p == null || p.getMessage() == null ? "." : ": " + p.getMessage())); }
+    }
 
     private float panelW() { int w = getWidth() > 0 ? getWidth() : act.getWindow().getDecorView().getWidth(); return w * PANEL_FRAC; }
 
@@ -138,6 +149,7 @@ final class SoloMenu extends View {
         rows = new ArrayList<>();
         if (page < 0) {
             for (int i = 0; i < cats.size(); i++) { final int c = i; rows.add(new Row(cats.get(i), CAT) { @Override void activate() { mainSel = sel; page = c; sel = 0; scroll = 0; armed = -1; build(); } }); }
+            rows.add(updateRow());   // the main page's last row before Close (owner, 2026-12-16): not inside a category
             rows.add(new Row("Close menu", CLOSE) { @Override void activate() { close(); } });
         } else if (sub != null) {   // a page under a category's row (Graphics › GPU driver)
             if (sub.equals("driver")) driverRows(); else driverDownloads();
@@ -613,7 +625,6 @@ final class SoloMenu extends View {
                 if (pressAgain()) importSave(importZip);
             }
         });
-        rows.add(updateRow());
         rows.add(new Row("Quit game", ACTION) {
             @Override String value() { return "›"; }
             @Override String arm() { return "Press again to quit"; }
@@ -635,10 +646,9 @@ final class SoloMenu extends View {
                     case READY: return (o == null ? "" : o.tag + " ") + "ready: install ›";
                     case INSTALLING: return "Installing…";
                     case FAILED: { dev.peanuts.update.Problem p = dev.peanuts.update.Updates.problem(); return "Failed" + (p == null || p.getMessage() == null ? "" : ": " + p.getMessage()) + " ›"; }
-                    default: return "v" + Updater.version(act) + ": check ›";
+                    default: return "v" + Updater.version(act) + (upToDate ? ": latest ›" : ": check ›");
                 }
             }
-            @Override String arm() { return "Press again: the game closes and Android installs the update"; }
             @Override void activate() {
                 dev.peanuts.update.Updates.Phase ph = dev.peanuts.update.Updates.phase();
                 if (!Updater.available(act)) { note("This build has no update source."); return; }
@@ -650,10 +660,14 @@ final class SoloMenu extends View {
                             act.startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + act.getPackageName())));
                             break;
                         }
-                        if (pressAgain()) dev.peanuts.update.Updates.install(act);
+                        if (ph == dev.peanuts.update.Updates.Phase.INSTALLING) { dev.peanuts.update.Updates.install(act, true); break; }   // Android's question again
+                        ask("Update and restart the game?", "Save first: the game closes, Android installs the update, then the game starts again.", () -> {
+                            dev.peanuts.update.Restart.after(act);   // the app opens again once the update is in
+                            dev.peanuts.update.Updates.install(act, true);   // the player agreed: the game closes
+                        });
                         break;
                     case CHECKING: case RUNNING: break;
-                    default: dev.peanuts.update.Updates.check(act, Updater.source(act)); break;
+                    default: checkAsked = true; upToDate = false; dev.peanuts.update.Updates.check(act, Updater.source(act)); break;
                 }
             }
         };
@@ -790,6 +804,12 @@ final class SoloMenu extends View {
         });
     }
 
+    // ---- a yes / no question over the menu: left / right choose (No first), confirm answers, B and Back are no; a tap on Yes or No answers
+    private String askQ, askSub; private Runnable askYes; private int askSel = 1;
+    private final RectF askYesR = new RectF(), askNoR = new RectF();
+    private void ask(String q, String sub, Runnable yes) { askQ = q; askSub = sub; askYes = yes; askSel = 1; armed = -1; invalidate(); }
+    private void answer(boolean yes) { Runnable r = yes ? askYes : null; askQ = null; askYes = null; invalidate(); if (r != null) r.run(); }
+
     private void note(String m) { msg = m; msgUntil = System.currentTimeMillis() + 4000; invalidate(); }
 
     // ---- input
@@ -806,6 +826,21 @@ final class SoloMenu extends View {
         if (controls != null && controls.editing() && (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_MODE)) {   // the layout editor: Back is its Done
             if (k == KeyEvent.KEYCODE_BACK && down && e.getRepeatCount() == 0) controls.endEditLayout();
             return true;
+        }
+        if (open && askQ != null) {   // the question takes every key until it is answered
+            boolean pad = (e.getSource() & (InputDevice.SOURCE_GAMEPAD | InputDevice.SOURCE_DPAD | InputDevice.SOURCE_JOYSTICK)) != 0;
+            if (!down || e.getRepeatCount() > 0) return pad || isNav(k) || k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_MODE;
+            switch (k) {
+                case KeyEvent.KEYCODE_DPAD_LEFT: askSel = 0; invalidate(); return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: askSel = 1; invalidate(); return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: answer(askSel == 0); return true;
+                case KeyEvent.KEYCODE_BUTTON_A: case KeyEvent.KEYCODE_BUTTON_B: {
+                    boolean confirmKey = (k == KeyEvent.KEYCODE_BUTTON_A) == MAP_XBOX.equals(face(layoutMap()));
+                    answer(confirmKey && askSel == 0); return true;
+                }
+                case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_BUTTON_MODE: answer(false); return true;
+                default: return pad || isNav(k);
+            }
         }
         if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_MODE) {
             if (down && e.getRepeatCount() == 0) { if (open && k == KeyEvent.KEYCODE_BACK && page >= 0) back(); else toggle(); }
@@ -833,7 +868,7 @@ final class SoloMenu extends View {
     // the hat and the left stick as directions, with a repeat while held
     private int heldDir;   // 1 up, 2 down, 3 left, 4 right
     private final Runnable repeat = new Runnable() { @Override public void run() { if (!open || heldDir == 0) return; dir(heldDir); ui.postDelayed(this, REPEAT_MS); } };
-    private void dir(int d) { if (d == 1) move(-1); else if (d == 2) move(1); else if (d == 3) change(-1); else if (d == 4) change(1); }
+    private void dir(int d) { if (askQ != null) { if (d == 3 || d == 4) { askSel = d == 3 ? 0 : 1; invalidate(); } return; } if (d == 1) move(-1); else if (d == 2) move(1); else if (d == 3) change(-1); else if (d == 4) change(1); }
 
     /** GameActivity.dispatchGenericMotionEvent first: while open the sticks and the hat are the menu's. true: taken */
     boolean motion(MotionEvent e) {
@@ -856,10 +891,12 @@ final class SoloMenu extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: downX = e.getX(); downY = e.getY(); downScroll = scroll; dragging = false; return true;
             case MotionEvent.ACTION_MOVE:
+                if (askQ != null) return true;
                 if (Math.abs(e.getY() - downY) > 24 * S) dragging = true;
                 if (dragging) { scroll = Math.max(0, Math.min(maxScroll, downScroll - (e.getY() - downY))); invalidate(); }
                 return true;
             case MotionEvent.ACTION_UP:
+                if (askQ != null) { if (askYesR.contains(e.getX(), e.getY())) answer(true); else if (askNoR.contains(e.getX(), e.getY())) answer(false); return true; }
                 if (dragging) return true;
                 if (e.getX() > P) { close(); return true; }
                 for (int i = 0; i < rows.size(); i++) {
@@ -942,6 +979,27 @@ final class SoloMenu extends View {
         }
         text(c, "D-pad: move/change   A: confirm   B: back   Back: close", 28 * S, hintY, 19 * S, false, Solo.DIM, 0);
         text(c, Solo.CREDIT, 28 * S, h - 12 * S, 16 * S, false, Solo.DIM, 0);
+        if (askQ != null) drawAsk(c, S);
+    }
+
+    /** The question: the screen dimmed, a box in its middle with the question, a smaller line under it, and Yes / No (the chosen one filled) */
+    private void drawAsk(Canvas c, float S) {
+        float w = getWidth(), h = getHeight(), bw = Math.min(760 * S, w - 80 * S), bh = 330 * S, x0 = (w - bw) / 2, y0 = (h - bh) / 2;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(0xA0000000); c.drawRect(0, 0, w, h, p);
+        p.setColor(Solo.BG); c.drawRoundRect(new RectF(x0, y0, x0 + bw, y0 + bh), 24 * S, 24 * S, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * S); p.setColor(0x50FFFFFF); c.drawRoundRect(new RectF(x0, y0, x0 + bw, y0 + bh), 24 * S, 24 * S, p); p.setStyle(Paint.Style.FILL);
+        float qs = 38 * S; while (qs > 24 * S && measure(askQ, qs, true) > bw - 64 * S) qs -= 1.5f * S;
+        text(c, askQ, w / 2, y0 + 92 * S, qs, true, Solo.TEXT, 1);
+        if (askSub != null) wrapText(c, askSub, x0 + 40 * S, y0 + 146 * S, bw - 80 * S, 24 * S, Solo.DIM);
+        float btW = 200 * S, btH = 76 * S, gap = 40 * S, by = y0 + bh - btH - 32 * S, bx = w / 2 - btW - gap / 2;
+        askYesR.set(bx, by, bx + btW, by + btH); askNoR.set(w / 2 + gap / 2, by, w / 2 + gap / 2 + btW, by + btH);
+        for (int i = 0; i < 2; i++) {
+            RectF r = i == 0 ? askYesR : askNoR; boolean on = askSel == i;
+            p.setColor(on ? Solo.SEL : Solo.TRACK); c.drawRoundRect(r, 16 * S, 16 * S, p);
+            if (on) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3 * S); p.setColor(Solo.ACCENT); c.drawRoundRect(r, 16 * S, 16 * S, p); p.setStyle(Paint.Style.FILL); }
+            text(c, i == 0 ? "Yes" : "No", r.centerX(), r.centerY() + 12 * S, 32 * S, true, on ? Solo.TEXT : Solo.DIM, 1);
+        }
     }
 
     private Profile.Option sceneRes() {

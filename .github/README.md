@@ -15,6 +15,8 @@
 
 A port of the Nintendo Switch 2 release of Persona 3 Reload (title `040091C0232EE000`, update `v262144`), not an emulator. It is built on [Peanuts Native](https://github.com/igawa6/peanuts-native): the game's own ARM64 code runs on the phone, the system services it calls are replaced by native code, and its NVN graphics are replayed on Vulkan. **You need your own copy of the game.** This repository contains no game files, no keys and no shader libraries, and does not explain how to obtain them.
 
+> **New in 1.1.1** — App update works from inside the game: it is on the in-game menu's main page, asks "Update and restart the game?", installs, and starts the game again. **On 1.0.0 or 1.1.0, install 1.1.1 by hand once** from [Releases](https://github.com/ducvd89/p3r-android/releases/latest): their own update button cannot install it.
+>
 > **New in 1.1.0** — A battle guide on the bottom screen: when a fight starts, the screen switches to the enemies you face, their HP and how each one takes every element, read from your own game file and the running game. Prepare's list grows to 1,749 shader keys.
 >
 > **Upgrading** — Install over the previous version and let Prepare finish if it appears. From 1.0.0 your saved options stay as they are. From 0.x the app resets saved game options once to apply the new defaults, including TAA upscaling.
@@ -134,7 +136,7 @@ The full source is in this repository. On a Mac or Linux with JDK 21 and the And
 ```bash
 cd android/app
 ./gradlew apk -PnxApp=peanuts -PnxAppId=p3r -PnxPackage=com.cid.p3r \
-  -PnxLabel="Persona 3 Reload" -PnxGames=040091C0232EE000 -PnxIcon=p3r -PnxVersion=1.1.0 -PnxSolo=true -PnxUpdateRepo=ducvd89/p3r-android \
+  -PnxLabel="Persona 3 Reload" -PnxGames=040091C0232EE000 -PnxIcon=p3r -PnxVersion=1.1.1 -PnxSolo=true -PnxUpdateRepo=ducvd89/p3r-android \
   -PnxPackStage=<on-device packer stage> -PnxBloodframe=<bloodframe pack>
 ```
 
