@@ -73,6 +73,8 @@ public final class PackService extends Service {
     static final int MSG_MOD_SHADERS = 6, MSG_MOD_SHADERS_DONE = 7, MSG_MOD_SHADERS_STOP = 8;
     /** PEANUTS: the shaders a running game met (liveShaders below, dev.peanuts.build.LiveShaders): asked with replyTo, answered with MSG_LIVE_SHADERS_DONE */
     static final int MSG_LIVE_SHADERS = dev.peanuts.build.LiveShaders.MSG_LIVE_SHADERS, MSG_LIVE_SHADERS_DONE = dev.peanuts.build.LiveShaders.MSG_LIVE_SHADERS_DONE;
+    /** The battle guide's enemy table (enemyTable below, dev.peanuts.guide.EnemyTable): asked with replyTo, answered with MSG_ENEMY_TABLE_DONE */
+    static final int MSG_ENEMY_TABLE = dev.peanuts.guide.EnemyTable.MSG_ENEMY_TABLE, MSG_ENEMY_TABLE_DONE = dev.peanuts.guide.EnemyTable.MSG_ENEMY_TABLE_DONE;
     private static final String TAG = "nxpack", CHANNEL = "pack";
     private static final int NOTE = 1;
     /** Starts of one step the process may not live through before the job fails (Job.start) */
@@ -1172,6 +1174,74 @@ public final class PackService extends Service {
         t.start();
     }
 
+    /**
+     * MSG_ENEMY_TABLE from a running game (dev.peanuts.guide.EnemyTable): the game's profile tool dm/games/&lt;title ID&gt;/enemy_table.py reads the game's own enemy
+     * tables from its game file into the pack's enemies.tsv (nothing of the game is in the app). A short tool, one at a time with the others: busy (code 2) while a
+     * build or another short tool runs. Answered with MSG_ENEMY_TABLE_DONE (code, a line); the output goes to files/enemy_table/&lt;title ID&gt;.log
+     */
+    private void enemyTable(Message m) {
+        Messenger to = m.replyTo;
+        Bundle d = m.getData();
+        String title = d.getString(dev.peanuts.guide.EnemyTable.KEY_TITLE, ""), pack = d.getString(dev.peanuts.guide.EnemyTable.KEY_PACK, ""),
+                game = d.getString(dev.peanuts.guide.EnemyTable.KEY_GAME, ""), lang = d.getString(dev.peanuts.guide.EnemyTable.KEY_LANG, "en");
+        if (to == null) return;
+        String tool = "dm/games/" + title + "/enemy_table.py";
+        boolean hasTool;
+        try { hasTool = new File(PackNative.repo(), tool).isFile(); } catch (java.io.IOException e) { hasTool = false; }
+        String busy = !title.matches("[0-9A-Fa-f]{16}") || pack.isEmpty() || game.isEmpty() ? "nothing to read"
+                : !hasTool ? "this game has no enemy table tool"
+                : engine.simulated() ? "a simulated packer" : worker != null ? "a build or a full check runs" : shortTool != null ? shortTool + " runs" : null;
+        if (busy != null) { enemyTableDone(to, busy.startsWith("a ") || busy.endsWith(" runs") ? 2 : 1, busy); return; }
+        shortTool = "the enemy table";
+        File log = new File(getFilesDir(), "enemy_table/" + title + ".log");
+        Thread t = new Thread(() -> {
+            int code = 1;
+            String line = "";
+            long t0 = SystemClock.elapsedRealtime();
+            try {
+                File dir = log.getParentFile();
+                if (dir != null) dir.mkdirs();
+                String nupFd = "";   // a .nup used where it is (PickedNup): read through a descriptor this process holds (DM_NUP_FD), as live_shaders.py
+                if (Nup.picked(new File(game))) nupFd = nupFd(new File(game)) + ":" + new File(game).getAbsolutePath();
+                String[][] env = {{"DM_GAME", title}, {"DM_NUP_FD", nupFd}, {"TMPDIR", getCacheDir().getPath()}};
+                for (String[] kv : env) PackEngine.setenv(kv[0], kv[1]);
+                Files.write(log.toPath(), ("--- " + new java.util.Date() + "\n").getBytes(StandardCharsets.UTF_8), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+                code = engine.run(tool, new String[] {pack, game, lang}, log.getPath());
+                line = code == PackEngine.INTERRUPTED ? "stopped" : lastLine(log, "enemy table:");
+                if (line.isEmpty()) line = code == 0 ? "done" : "the tool ended with code " + code;
+            } catch (Throwable e) {
+                Log.e(TAG, "enemy table", e);
+                line = String.valueOf(e);
+            } finally {
+                Log.i(TAG, "enemy table: " + title + ": code " + code + " after " + (SystemClock.elapsedRealtime() - t0) + " ms: " + line + " (log " + log + ")");
+                final int c = code;
+                final String l = line;
+                main.post(() -> {
+                    enemyTableDone(to, c, l);
+                    finishShortTool();
+                });
+            }
+        }, "nxpack-enemy-table");
+        t.start();
+    }
+
+    private static String lastLine(File log, String prefix) {
+        try {
+            java.util.List<String> ls = Files.readAllLines(log.toPath(), StandardCharsets.UTF_8);
+            for (int i = ls.size() - 1; i >= 0; i--) if (ls.get(i).startsWith(prefix)) return ls.get(i);
+        } catch (java.io.IOException ignored) { }
+        return "";
+    }
+
+    private static void enemyTableDone(Messenger to, int code, String line) {
+        Message r = Message.obtain(null, MSG_ENEMY_TABLE_DONE);
+        Bundle b = new Bundle();
+        b.putInt(dev.peanuts.guide.EnemyTable.KEY_CODE, code);
+        b.putString(dev.peanuts.guide.EnemyTable.KEY_LINE, line);
+        r.setData(b);
+        try { to.send(r); } catch (RemoteException e) { Log.w(TAG, "enemy table: the game is gone: " + e); }
+    }
+
     private static String lastLine(File log) {
         try {
             java.util.List<String> ls = Files.readAllLines(log.toPath(), StandardCharsets.UTF_8);
@@ -2001,6 +2071,9 @@ public final class PackService extends Service {
                 return true;
             case MSG_LIVE_SHADERS:   // PEANUTS: the shaders a running game met
                 liveShaders(m);
+                return true;
+            case MSG_ENEMY_TABLE:   // the battle guide's enemy table, from the player's game file
+                enemyTable(m);
                 return true;
             case MSG_MOD_SHADERS_STOP:   // PEANUTS: Play without them
                 if (modShadersRunning) engine.interrupt();

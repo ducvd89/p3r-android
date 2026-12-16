@@ -79,6 +79,10 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private final HashSet<Integer> panelKeys = new HashSet<>();
     private final Runnable comboHeld = () -> { if (panel != null && combo.fire(android.os.SystemClock.uptimeMillis())) { if (this.soloMenu != null) this.soloMenu.toggle(); else InGamePanel.toggle(this, true); } };
     private SoloMenu soloMenu;   // PEANUTS: a one-game app's side menu (dev.peanuts.solo.Solo), null otherwise   // PEANUTS: − and + held open the game menu (InGamePanel)
+    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {   // a one-game app's GPU driver .zip (SoloMenu: Install from a .zip file)
+        if (request == SoloMenu.REQ_DRIVER_ZIP) { if (result == RESULT_OK && data != null && soloMenu != null) soloMenu.driverPicked(data.getData()); return; }
+        super.onActivityResult(request, result, data);
+    }
     private File log;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private PadMotion padMotion;   // a gamepad's own gyroscope and accelerometer as its player's six-axis sensor (PadMotion), the phone's own sensors stay the host's
@@ -733,6 +737,10 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         Lsfg.env(this, id, env);   // frame generation: the user's Lossless.dll and the settings (on / off: the game's own, else Settings')
         GameUpscaler.env(this, id, env);   // the Upscaler (Game settings, the in-game panel): the game's own upscaler and the present's scaling
         if (dev.peanuts.guide.Guide.installed(this, id)) env.add("DM_PN_GUIDE=1");   // PEANUTS: the host follows the in-game date for the player's guide (peanuts.c cal_poll)
+        {   // the battle guide: the host finds the fight's enemies with the pack's enemy table (peanuts.c btl_poll; the table is made on the phone, dev.peanuts.guide.EnemyTable)
+            File enemies = new File(AppStorage.pack(this, id), "enemies.tsv");
+            if (id != null && "040091C0232EE000".equalsIgnoreCase(id)) env.add("DM_PN_ENEMIES=" + enemies.getAbsolutePath());
+        }
         env.add(CrtFilter.line(this, id));   // PEANUTS: the CRT filter (Settings › Display, Game settings, the in-game panel; CrtFilter)
         if (Prefs.drsGame(id)) { int[] drs = Prefs.DRS[Prefs.drs(this, id)]; env.add("DM_DRS=" + drs[0] + "," + drs[1]); }   // dynamic resolution range (Prefs.DRS)
         fpsModeAtStart = onScreen(Prefs.paceCap(this, id));   // PEANUTS: what runs, a stored 120 on a 60 Hz display runs at 60 (fps_plan_120 then starts its 60 fps mode)
@@ -1047,6 +1055,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             if (readinessHold(id, pack)) return;   // after the pack's own checks (a missing pack says so first), before the save is locked or anything is written (PEANUTS: pack build)
             if (dev.peanuts.play.PlayMode.hold(this, id, overlay, this::start)) return;   // PEANUTS: a Local start, or one that may go online, reads its mods' files first, off this thread; then start() again (PlayMode)
             if (liveShaders == null) liveShaders = dev.peanuts.build.LiveShaders.start(this, id, packDir.getPath(), game.getPath(), "native".equals(BuildConfig.NX_PACK_ENGINE));   // PEANUTS: the shaders met while playing, built on the phone (LiveShaders)
+            dev.peanuts.guide.EnemyTable.where(packDir, game.getPath(), id);   // the battle guide's enemy table: made from this game file on the phone
             // A .nup used where it is (PickedNup): the host gets a descriptor of it, fd:<n>/<name>, wherever it would get the file's path (DM_ROMFS, the add-on links);
             // it stays open for this process's life, and the host duplicates it for each image it opens (nup_image.h)
             int nupFd = PickedNup.is(this, game.getPath()) ? PickedNup.detachedFd(this, game) : -1;

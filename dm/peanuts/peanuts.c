@@ -421,6 +421,335 @@ search:;
     pthread_attr_destroy(&at);
 }
 
+// ---- battle finder (diagnostic) ----
+// Control line "btlfind <enemies.tsv> <out file> [min HP]" (dm/games/040091C0232EE000/enemy_table.py's table: id, level, max HP, ...): one search of the guest's
+// memory for records that hold an enemy's max HP (u32, at least min HP, default 100) twice within 0x40 bytes (max and current: equal when a fight starts), with that
+// enemy's id (u16 at an even offset, 2 and up) and level (u8) within 0x100 bytes of the first. Every layout (the id's, the level's and the second HP's offsets from
+// the first HP) goes to the out file with its hits, its distinct ids and up to four addresses: numbers only, no names. A search in a fight and one outside it,
+// compared, show the layout of the fight's units (its ids are the fight's enemies).
+#define BTL_MAX_ID 1024
+#define BTL_LAYOUTS 65536
+typedef struct { int16_t id_off, lvl_off, hp2_off; uint8_t used; uint32_t hits, ids; uint64_t addr[4]; uint16_t idv[4]; uint8_t seen[BTL_MAX_ID / 8]; } btl_layout_t;
+typedef struct { uint32_t hp; uint16_t id; uint8_t lvl; } btl_row_t;
+static _Atomic int g_btl_busy;
+static char g_btl_out[512]; static uint32_t g_btl_minhp;
+static int btl_row_cmp(const void *a, const void *b) { uint32_t x = ((const btl_row_t *)a)->hp, y = ((const btl_row_t *)b)->hp; return x < y ? -1 : x > y; }
+static void *btl_thread(void *arg) {
+    char *path = arg; btl_row_t *rows = malloc(sizeof(btl_row_t) * BTL_MAX_ID); int nrow = 0;
+    FILE *f = rows ? fopen(path, "r") : NULL; char line[512];
+    while (f && nrow < BTL_MAX_ID && fgets(line, sizeof line, f)) {
+        unsigned id, lvl, hp; if (line[0] == '#' || sscanf(line, "%u\t%u\t%u", &id, &lvl, &hp) != 3) continue;
+        if (id >= 2 && id < BTL_MAX_ID && lvl && lvl < 256 && hp >= g_btl_minhp) { rows[nrow].hp = hp; rows[nrow].id = (uint16_t)id; rows[nrow].lvl = (uint8_t)lvl; nrow++; }
+    }
+    if (f) fclose(f);
+    if (!nrow) { LOG("[RED] [peanuts] btlfind: no rows read from %s", path); free(rows); free(path); atomic_store(&g_btl_busy, 0); return NULL; }
+    qsort(rows, (size_t)nrow, sizeof *rows, btl_row_cmp);
+    uint32_t hp_lo = rows[0].hp, hp_hi = rows[nrow - 1].hp;
+    btl_layout_t *lay = calloc(BTL_LAYOUTS, sizeof *lay); int nlay = 0; uint64_t hits = 0, dropped = 0;
+    struct timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
+    range_t *r = malloc(sizeof(range_t) * 2048); int nr = r ? scan_ranges(r, 2048) : 0;
+    uint8_t *buf = malloc(CHUNK + 0x200);
+    for (int i = 0; i < nr && buf && lay; i++)
+        for (uint64_t a = r[i].a; a < r[i].b; a += CHUNK) {
+            uint64_t s = a >= r[i].a + 0x100 ? a - 0x100 : r[i].a;   // 0x100 before the chunk and after it: a record across a chunk's edge
+            size_t len = (size_t)((r[i].b - s) < CHUNK + 0x200 ? r[i].b - s : CHUNK + 0x200);
+            if (len < 0x200 || plat_mem_read(s, buf, len)) continue;
+            size_t first = (size_t)(a - s);
+            for (size_t o = first; o + 4 <= len && o < first + CHUNK; o += 4) {
+                uint32_t hp; memcpy(&hp, buf + o, 4); if (hp < hp_lo || hp > hp_hi) continue;
+                int lo = 0, hi = nrow; while (lo < hi) { int m = (lo + hi) / 2; if (rows[m].hp < hp) lo = m + 1; else hi = m; }
+                if (lo >= nrow || rows[lo].hp != hp) continue;
+                size_t w0 = o >= 0x100 ? o - 0x100 : 0, w1 = o + 0x100 < len ? o + 0x100 : len;
+                for (size_t h2 = o + 4; h2 + 4 <= len && h2 <= o + 0x40; h2 += 4) {   // the second HP after the first (each pair once)
+                    uint32_t v2; memcpy(&v2, buf + h2, 4); if (v2 != hp) continue;
+                    for (int k = lo; k < nrow && rows[k].hp == hp; k++)
+                        for (size_t p = w0 & ~(size_t)1; p + 2 <= w1; p += 2) {
+                            uint16_t v; memcpy(&v, buf + p, 2); if (v != rows[k].id || (p >= o && p < o + 4) || (p >= h2 && p < h2 + 4)) continue;
+                            for (size_t q = w0; q < w1; q++) {
+                                if (buf[q] != rows[k].lvl || (q >= o && q < o + 4) || (q >= h2 && q < h2 + 4) || (q >= p && q < p + 2)) continue;
+                                int16_t io = (int16_t)((long)p - (long)o), lv = (int16_t)((long)q - (long)o), h2o = (int16_t)(h2 - o); hits++;
+                                uint32_t hsh = ((uint32_t)(uint16_t)io * 73856093u ^ (uint32_t)(uint16_t)lv * 19349663u ^ (uint32_t)h2o * 83492791u) & (BTL_LAYOUTS - 1);
+                                int probe = 0; btl_layout_t *L = NULL;
+                                for (; probe < 64; probe++, hsh = (hsh + 1) & (BTL_LAYOUTS - 1)) {
+                                    btl_layout_t *c = &lay[hsh];
+                                    if (!c->used) { if (nlay >= BTL_LAYOUTS * 3 / 4) break; c->used = 1; c->id_off = io; c->lvl_off = lv; c->hp2_off = h2o; nlay++; L = c; break; }
+                                    if (c->id_off == io && c->lvl_off == lv && c->hp2_off == h2o) { L = c; break; }
+                                }
+                                if (!L) { dropped++; continue; }
+                                if (L->hits < 4) { L->addr[L->hits] = s + o; L->idv[L->hits] = rows[k].id; }
+                                L->hits++; if (!(L->seen[rows[k].id >> 3] & (1u << (rows[k].id & 7)))) { L->seen[rows[k].id >> 3] |= (uint8_t)(1u << (rows[k].id & 7)); L->ids++; }
+                            }
+                        }
+                }
+            }
+        }
+    struct timespec t1; clock_gettime(CLOCK_MONOTONIC, &t1);
+    LOG("[peanuts] btlfind: %d table rows (HP >= %u), %d ranges, %" PRIu64 " hits in %d layouts (%" PRIu64 " dropped), %.0f ms → %s", nrow, g_btl_minhp, nr, hits, nlay, dropped,
+        (t1.tv_sec - t0.tv_sec) * 1e3 + (t1.tv_nsec - t0.tv_nsec) / 1e6, g_btl_out);
+    FILE *o = lay ? fopen(g_btl_out, "w") : NULL;
+    if (o) {
+        fprintf(o, "# id_off\tlvl_off\thp2_off\thits\tnids\tids\taddrs\n");
+        for (int j = 0; j < BTL_LAYOUTS; j++) {
+            btl_layout_t *L = &lay[j]; if (!L->used) continue;
+            fprintf(o, "%d\t%d\t%d\t%u\t%u\t", L->id_off, L->lvl_off, L->hp2_off, L->hits, L->ids);
+            int c = 0; for (int id = 0; id < BTL_MAX_ID && c < 64; id++) if (L->seen[id >> 3] & (1u << (id & 7))) fprintf(o, c++ ? ",%d" : "%d", id);
+            fputc('\t', o);
+            for (unsigned k = 0; k < L->hits && k < 4; k++) fprintf(o, k ? ",%#" PRIx64 ":%u" : "%#" PRIx64 ":%u", L->addr[k], L->idv[k]);
+            fputc('\n', o);
+        }
+        fclose(o);
+    } else LOG("[RED] [peanuts] btlfind: %s not written", g_btl_out);
+    free(buf); free(r); free(lay); free(rows); free(path);
+    atomic_store(&g_btl_busy, 0);
+    return NULL;
+}
+void peanuts_btl_find(const char *args) {
+    if (atomic_exchange(&g_btl_busy, 1)) { LOG("[peanuts] btlfind: a search runs already"); return; }
+    char path[512] = "", out[512] = ""; unsigned minhp = 100;
+    if (sscanf(args, "%511s %511s %u", path, out, &minhp) < 2) { LOG("[RED] [peanuts] btlfind wants <enemies.tsv> <out file> [min HP]"); atomic_store(&g_btl_busy, 0); return; }
+    snprintf(g_btl_out, sizeof g_btl_out, "%s", out); g_btl_minhp = minhp;
+    char *p = strdup(path); pthread_t th; pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+    if (!p || pthread_create(&th, &at, btl_thread, p)) { free(p); atomic_store(&g_btl_busy, 0); LOG("[RED] [peanuts] btlfind: not started"); }
+    else LOG("[peanuts] btlfind: searching with %s (HP >= %u)", path, minhp);
+    pthread_attr_destroy(&at);
+}
+
+// ---- battle transition trace (diagnostic) ----
+// DM_PN_BTL_TRACE=1: to find what in the game's memory starts its encounter transition, a thread compares main's writable segments (data and bss) every
+// 33 ms with their last copy and writes each changed u32 to $HOME/peanuts/btltrace.tsv as "<CLOCK_REALTIME ms> w <main offset> <old> <new>". Words that move
+// 3 times in the first 15 s (counters, timers) and any word after its 16th change are left out. The same file gets the battle units' changes ("units ..."),
+// player 1's buttons ("pad <mask>") and, on Persona 3 Reload's build d6c415c3d1ff7149, Unreal's object count ("objs <n>", GUObjectArray at main+0x7e83440).
+static FILE *g_bt_f; static pthread_mutex_t g_bt_mu = PTHREAD_MUTEX_INITIALIZER; static int g_bt_on = -1;
+__attribute__((weak)) uint64_t dm_buttons_held(void);
+static long long bt_ms(void) { struct timespec rt; clock_gettime(CLOCK_REALTIME, &rt); return (long long)rt.tv_sec * 1000 + rt.tv_nsec / 1000000; }
+static void bt_note(const char *line) {
+    pthread_mutex_lock(&g_bt_mu);
+    if (g_bt_f) fprintf(g_bt_f, "%lld\t%s\n", bt_ms(), line);
+    pthread_mutex_unlock(&g_bt_mu);
+}
+static void *bt_thread(void *arg) {
+    (void)arg;
+    module_t *m = module_named("main"); if (!m) return NULL;
+    uint64_t base = (uint64_t)(uintptr_t)m->base, top = base + m->size;
+    range_t r[16]; int nr = 0; size_t words = 0;
+    FILE *mf = fopen("/proc/self/maps", "r"); char line[512];
+    while (mf && nr < 16 && fgets(line, sizeof line, mf)) {
+        uint64_t a, b; char perm[8];
+        if (sscanf(line, "%" SCNx64 "-%" SCNx64 " %7s", &a, &b, perm) != 3 || perm[0] != 'r' || perm[1] != 'w' || b <= base || a >= top) continue;
+        if (a < base) a = base; if (b > top) b = top;
+        r[nr].a = a; r[nr].b = b; nr++; words += (size_t)(b - a) / 4;
+    }
+    if (mf) fclose(mf);
+    uint32_t *prev = malloc(words * 4); uint8_t *cnt = calloc(words, 1);
+    if (!prev || !cnt) { free(prev); free(cnt); return NULL; }
+    for (int i = 0, k = 0; i < nr; k += (int)((r[i].b - r[i].a) / 4), i++) memcpy(prev + k, (const void *)(uintptr_t)r[i].a, (size_t)(r[i].b - r[i].a));
+    LOG("[peanuts] battle trace: %d range(s) of main, %zu KiB, every 33 ms → %s/peanuts/btltrace.tsv", nr, words / 256, home());
+    int objs_on = !strncmp(dm_main_build(), "d6c415c3d1ff7149", 16); uint32_t objs = 0; uint64_t pad = 0;
+    long long t0 = bt_ms(), flushed = t0; uint64_t logged = 0, dropped = 0;
+    for (;;) {
+        struct timespec ts = {0, 33000000}; nanosleep(&ts, NULL);
+        long long now = bt_ms(); int warm = now - t0 < 15000; char l[128];
+        size_t k = 0;
+        for (int i = 0; i < nr; i++) {
+            const uint32_t *live = (const uint32_t *)(uintptr_t)r[i].a; size_t n = (size_t)(r[i].b - r[i].a) / 4;
+            for (size_t j = 0; j < n; j += 16) {
+                size_t len = n - j < 16 ? n - j : 16;
+                if (!memcmp(live + j, prev + k + j, len * 4)) continue;
+                for (size_t q = j; q < j + len; q++) {
+                    uint32_t v = live[q], o = prev[k + q]; if (v == o) continue;
+                    prev[k + q] = v; uint8_t *c = &cnt[k + q];
+                    if (*c == 255) continue;
+                    if (warm) { if (++*c >= 3) *c = 255; continue; }
+                    if (++*c > 16) { *c = 255; dropped++; continue; }
+                    snprintf(l, sizeof l, "w\t%#" PRIx64 "\t%#x\t%#x", r[i].a + q * 4 - base, o, v); bt_note(l); logged++;
+                }
+            }
+            k += n;
+        }
+        if (objs_on) { uint32_t v = 0; memcpy(&v, (const void *)(uintptr_t)(base + 0x7e83440 + 0x14), 4); if (v != objs) { snprintf(l, sizeof l, "objs\t%u", v); bt_note(l); objs = v; } }
+        uint64_t b = dm_buttons_held ? dm_buttons_held() : 0; if (b != pad) { snprintf(l, sizeof l, "pad\t%#" PRIx64, b); bt_note(l); pad = b; }
+        if (now - flushed >= 1000) { pthread_mutex_lock(&g_bt_mu); if (g_bt_f) fflush(g_bt_f); pthread_mutex_unlock(&g_bt_mu); flushed = now;
+            static long long said; if (now - said >= 30000) { said = now; LOG("[peanuts] battle trace: %" PRIu64 " changes logged, %" PRIu64 " words dropped", logged, dropped); } }
+    }
+    return NULL;
+}
+static int bt_start(void) {
+    if (g_bt_on >= 0) return g_bt_on;
+    const char *e = getenv("DM_PN_BTL_TRACE"); g_bt_on = 0;
+    if (!e || atoi(e) != 1) return 0;
+    char path[512]; snprintf(path, sizeof path, "%s/peanuts/btltrace.tsv", home());
+    g_bt_f = fopen(path, "a"); if (!g_bt_f) { LOG("[RED] [peanuts] battle trace: %s not opened", path); return 0; }
+    fprintf(g_bt_f, "%lld\tstart\tmain %#" PRIx64 "\n", bt_ms(), module_named("main") ? (uint64_t)(uintptr_t)module_named("main")->base : 0);
+    pthread_t th; if (pthread_create(&th, NULL, bt_thread, NULL)) return 0;
+    pthread_detach(th); g_bt_on = 1; return 1;
+}
+
+// ---- battle units (the battle guide: dev.peanuts.guide.BattleGuide) ----
+// DM_PN_ENEMIES=<enemies.tsv> (the app sets it; the pack's table, dm/games/040091C0232EE000/enemy_table.py): Persona 3 Reload's battle units, found by their shape in
+// the heap. Seen on the AYN Thor (build d6c415c3d1ff7149, 2026-12-16; two level 16 shadows: the HP word followed a hit, 31, and the kill, 0): a record of u32 words
+// with the enemy's id at +0x00 and again at +0x1C, its current HP at +0x04 (0..the table's max HP), SP at +0x08, 0 at +0x0C, a state word at +0x10 (0x80000: down
+// in this fight), its level at +0x14 (the table's) and 0 at +0x18. The records stay in the heap after the fight, HP 0 and the state word cleared: a record is of the
+// fight on screen while its HP is above 0 or it is marked down (an escaped fight's enemies keep their HP: they count until the next fight). A search every 4 s on a
+// worker thread over the heap (and every 250 ms over the heap mappings the last units were in: each fight's records come from the same pool, so a new fight shows within a quarter second); the records found are read again at each refresh. The snapshot's battle_ids line lists the fight's ids (address order) and battle_hp their current HP, in the same order; none outside a fight.
+// (The earlier shapes, id / max HP +0x4C / HP +0x84 / level +0x108, were runs of counting numbers that fit by chance: values beside an n+1 / n-1 are a table, not a unit)
+#define BTL_UNITS 16
+#define BTL_REC 0x28   // read from 8 bytes before the id: two words of the unit's header come first
+#define BTL_DOWN 0x80000u
+static uint32_t *g_btl_maxhp; static uint8_t *g_btl_lvl; static int g_btl_nid;   // by id
+static uint64_t g_bu[BTL_UNITS]; static int g_bun; static pthread_mutex_t g_bu_mu = PTHREAD_MUTEX_INITIALIZER;
+static _Atomic int g_bu_busy; static uint64_t g_bu_next_ns; static char g_bu_value[96], g_bu_hp[128], g_bu_logged[96];
+static _Atomic uint32_t g_bu_near;   // records of the shape whose header words differ (logged: an enemy kind the header check would miss)
+static range_t g_bu_hot[4]; static int g_bu_nhot; static _Atomic int g_bu_full;   // the heap mappings units were last found in (each fight's records come from the same pool), searched every 250 ms; the whole heap every 4 s
+// p: 8 bytes before the id. 1: a unit record (of any fight); *live: of the fight on screen. The two header words before the id, 0xA001 and 2, were the same on the
+// fight's units and not on small-number data that fits the rest by chance (a record of 1 / 4 / 0 / 0 / 0 / 4 in the field); without them: 2 (near, not taken)
+static int btl_unit(const uint8_t *p, uint16_t *id_out, uint32_t *hp_out, int *live) {
+    uint32_t h0, h1, w[8]; memcpy(&h0, p, 4); memcpy(&h1, p + 4, 4); memcpy(w, p + 8, sizeof w);
+    uint32_t id = w[0]; if (!id || id >= (uint32_t)g_btl_nid || !g_btl_maxhp[id] || w[7] != id) return 0;
+    if (w[5] != g_btl_lvl[id] || w[3] || w[6] || w[1] > g_btl_maxhp[id] || w[2] > 9999) return 0;
+    if (id_out) *id_out = (uint16_t)id; if (hp_out) *hp_out = w[1]; if (live) *live = w[1] > 0 || (w[4] & BTL_DOWN);
+    return h0 == 0xA001u && h1 == 2 ? 1 : 2;
+}
+// The table's "# signal <main build> <name> <module>+0x<offset>" rows (the title's own tool writes them: dm/games/<title>/enemy_table.py), taken only when main's
+// build ID starts with the row's build: seq, a u32 the game adds one to when its encounter transition starts (and again later in the fight), and core, a u64 that
+// is non-zero exactly while a fight is on
+static uint64_t g_bs_seq, g_bs_core;
+static unsigned g_be_count; static uint32_t g_be_last; static int g_be_read, g_be_core; static uint64_t g_bu_fast_ns;
+static void btl_signal(const char *line) {
+    char build[40], name[16], where[64]; unsigned long long off; char mod[24];
+    if (sscanf(line, "# signal %39s %15s %63s", build, name, where) != 3 || strncmp(dm_main_build(), build, strlen(build)) || strlen(build) < 8) return;
+    const char *plus = strchr(where, '+'); if (!plus || plus - where >= (long)sizeof mod) return;
+    memcpy(mod, where, (size_t)(plus - where)); mod[plus - where] = 0; off = strtoull(plus + 1, NULL, 16);
+    module_t *m = module_named(mod); if (!m || !off || off + 8 > m->size) return;
+    uint64_t a = (uint64_t)(uintptr_t)m->base + off;
+    if (!strcmp(name, "seq")) g_bs_seq = a; else if (!strcmp(name, "core")) g_bs_core = a; else return;
+    LOG("[peanuts] battle guide: signal %s at %s", name, where);
+}
+static void btl_load(const char *path) {
+    FILE *f = fopen(path, "r"); if (!f) return;
+    uint32_t *mx = calloc(BTL_MAX_ID, 4); uint8_t *lv = calloc(BTL_MAX_ID, 1); char line[512]; int n = 0, top = 0;
+    while (mx && lv && fgets(line, sizeof line, f)) {
+        if (!strncmp(line, "# signal ", 9)) { btl_signal(line); continue; }
+        unsigned id, l, hp; if (line[0] == '#' || sscanf(line, "%u\t%u\t%u", &id, &l, &hp) != 3 || id >= BTL_MAX_ID || !l || l > 255 || !hp) continue;
+        mx[id] = hp; lv[id] = (uint8_t)l; n++; if ((int)id + 1 > top) top = (int)id + 1;
+    }
+    fclose(f);
+    if (!n) { free(mx); free(lv); return; }
+    g_btl_maxhp = mx; g_btl_lvl = lv; g_btl_nid = top;   // set once (never freed: the worker may be reading them)
+    LOG("[peanuts] battle guide: %d enemies from %s", n, path);
+}
+// The heap's ranges only (Scudo's): the guest block and the modules hold tables that fit the shape by chance (a 25 HP row matched at three addresses 8 bytes apart)
+static int heap_ranges(range_t *r, int max) {
+    int n = 0; FILE *f = fopen("/proc/self/maps", "r"); char line[512];
+    while (f && n < max && fgets(line, sizeof line, f)) {
+        uint64_t a, b; char perm[8];
+        if (sscanf(line, "%" SCNx64 "-%" SCNx64 " %7s", &a, &b, perm) != 3 || perm[0] != 'r' || perm[1] != 'w' || !strstr(line, "[anon:scudo:")) continue;
+        r[n].a = a; r[n].b = b; n++;
+    }
+    if (f) fclose(f);
+    return n;
+}
+static void *bu_thread(void *arg) {
+    (void)arg;
+    int full = atomic_load(&g_bu_full);
+    range_t *r = malloc(sizeof(range_t) * 2048); int nr = 0;
+    if (r && full) nr = heap_ranges(r, 2048);
+    else if (r) { pthread_mutex_lock(&g_bu_mu); for (int i = 0; i < g_bu_nhot; i++) r[nr++] = g_bu_hot[i]; pthread_mutex_unlock(&g_bu_mu); }
+    uint8_t *buf = malloc(CHUNK + 0x200); uint64_t found[BTL_UNITS]; int nf = 0; range_t hot[4]; int nhot = 0;
+    if (full) atomic_store(&g_bu_near, 0);
+    for (int i = 0; i < nr && buf; i++)
+        for (uint64_t a = r[i].a; a < r[i].b && nf < BTL_UNITS; a += CHUNK) {
+            size_t len = (size_t)((r[i].b - a) < CHUNK + 0x200 ? r[i].b - a : CHUNK + 0x200);
+            if (len < BTL_REC || plat_mem_read(a, buf, len)) continue;
+            for (size_t o = 0; o + BTL_REC <= len && o < CHUNK && nf < BTL_UNITS; o += 4) {
+                int live, k = btl_unit(buf + o, NULL, NULL, &live);
+                if (k == 1 && live) {   // a past fight's records are left out
+                    found[nf++] = a + o;
+                    int h = 0; while (h < nhot && (hot[h].a != r[i].a)) h++;
+                    if (h == nhot && nhot < 4) hot[nhot++] = r[i];
+                }
+                else if (k == 2 && live && full) atomic_fetch_add(&g_bu_near, 1);
+            }
+        }
+    free(buf); free(r);
+    pthread_mutex_lock(&g_bu_mu);   // each search replaces the list: a unit no longer in the heap's shape goes, a new fight's units come in
+    if (full || nf) { memcpy(g_bu, found, sizeof(uint64_t) * (size_t)nf); g_bun = nf; }   // (a hot search that finds nothing leaves the list to the refresh's checks)
+    if (nhot) { memcpy(g_bu_hot, hot, sizeof hot[0] * (size_t)nhot); g_bu_nhot = nhot; }
+    pthread_mutex_unlock(&g_bu_mu);
+    atomic_store(&g_bu_busy, 0);
+    return NULL;
+}
+// Control line "btlunits <file>" (diagnostic): each unit of the list with its first 0x200 bytes as hex, to compare a fight's units with those an earlier fight left
+void peanuts_btl_units(const char *path) {
+    FILE *f = fopen(path, "w"); if (!f) { LOG("[RED] [peanuts] btlunits: %s not written", path); return; }
+    pthread_mutex_lock(&g_bu_mu);
+    for (int i = 0; i < g_bun; i++) {
+        uint8_t raw[0x200]; if (plat_mem_read(g_bu[i], raw, sizeof raw)) continue;
+        fprintf(f, "%#" PRIx64 "\t", g_bu[i]); for (int k = 0; k < 0x200; k++) fprintf(f, "%02x", raw[k]); fputc('\n', f);
+    }
+    int n = g_bun;
+    pthread_mutex_unlock(&g_bu_mu);
+    fclose(f);
+    LOG("[peanuts] btlunits: %d unit(s) → %s", n, path);
+}
+static void btl_poll(void) {
+    static int state;   // 0 not looked at, 1 on, -1 off
+    if (state == 0) { const char *e = getenv("DM_PN_ENEMIES"); state = -1; if (e && *e) { btl_load(e); if (g_btl_maxhp) state = 1; } bt_start(); }
+    if (state < 0) return;
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); uint64_t now = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+    if (g_bs_core) { uint64_t c = 0; g_be_core = !plat_mem_read(g_bs_core, &c, 8) && c; }
+    if (g_bs_seq) {   // the game's encounter transition: its seq moving while no fight is on (the second step, later in the fight, is not counted)
+        uint32_t q = 0;
+        if (!plat_mem_read(g_bs_seq, &q, 4)) {
+            if (g_be_read && q != g_be_last && !g_be_core && !g_bu_value[0]) {
+                g_be_count++; g_bu_fast_ns = now + 8000000000ull;   // the units come 2 to 3 s later: searched every 50 ms until then
+                struct timespec rt; clock_gettime(CLOCK_REALTIME, &rt);
+                LOG("[peanuts] battle guide: the encounter starts (seq %u -> %u, #%u) at %lld.%03ld", g_be_last, q, g_be_count, (long long)rt.tv_sec, rt.tv_nsec / 1000000);
+                if (g_bt_on == 1) bt_note("enter");
+            }
+            g_be_last = q; g_be_read = 1;
+        }
+    }
+    int gone = g_bs_core && !g_be_core;   // no fight on: a record still alive (an escaped fight's) is not listed
+    char v[96] = "", h[128] = ""; size_t n = 0, nh = 0;
+    pthread_mutex_lock(&g_bu_mu);
+    int k = 0;
+    for (int i = 0; i < g_bun; i++) {   // the units found still agree: kept, in address order
+        uint8_t raw[BTL_REC]; uint16_t id; uint32_t hp; int live;
+        if (plat_mem_read(g_bu[i], raw, sizeof raw) || btl_unit(raw, &id, &hp, &live) != 1 || !live) continue;
+        g_bu[k++] = g_bu[i];
+        if (gone) continue;
+        if (n < sizeof v - 8 && nh < sizeof h - 12) { n += (size_t)snprintf(v + n, sizeof v - n, n ? ",%u" : "%u", id); nh += (size_t)snprintf(h + nh, sizeof h - nh, nh ? ",%u" : "%u", hp); }
+    }
+    g_bun = k;
+    for (int i = 1; i < g_bun; i++) for (int j = i; j > 0 && g_bu[j - 1] > g_bu[j]; j--) { uint64_t t = g_bu[j]; g_bu[j] = g_bu[j - 1]; g_bu[j - 1] = t; }
+    pthread_mutex_unlock(&g_bu_mu);
+    snprintf(g_bu_value, sizeof g_bu_value, "%s", v); snprintf(g_bu_hp, sizeof g_bu_hp, "%s", h);
+    if (strcmp(v, g_bu_logged)) {   // a log line when the fight's units change: each unit's address, id and HP (the shape's check on the next devices)
+        char d[512] = ""; size_t m = 0;
+        pthread_mutex_lock(&g_bu_mu);
+        for (int i = 0; i < g_bun && m < sizeof d - 64; i++) { uint8_t raw[BTL_REC]; uint16_t id; uint32_t hp; int live;
+            if (!plat_mem_read(g_bu[i], raw, sizeof raw) && btl_unit(raw, &id, &hp, &live) == 1) m += (size_t)snprintf(d + m, sizeof d - m, " %#" PRIx64 " id %u HP %u/%u;", g_bu[i], id, hp, g_btl_maxhp[id]); }
+        pthread_mutex_unlock(&g_bu_mu);
+        struct timespec rt; clock_gettime(CLOCK_REALTIME, &rt);   // wall-clock time: lined up with a screen recording of the game's own transition
+        LOG("[peanuts] battle guide: units [%s]%s (records of the shape with other header words, last search: %u) at %lld.%03ld", v, d, atomic_load(&g_bu_near),
+            (long long)rt.tv_sec, rt.tv_nsec / 1000000);
+        snprintf(g_bu_logged, sizeof g_bu_logged, "%s", v);
+        if (g_bt_on == 1) { char l[640]; snprintf(l, sizeof l, "units\t[%s]%s", v, d); bt_note(l); }
+    }
+    static uint64_t full_next;
+    if (gone && !g_bt_on) return;   // no fight on: nothing to search for (the trace keeps searching, for its timing)
+    if (atomic_load(&g_bu_busy) || now < g_bu_next_ns) return;
+    int fast = g_bt_on == 1 || (now < g_bu_fast_ns && !g_bu_value[0]);   // the transition's units, or the trace's timing: to the frame or so
+    int full = now >= full_next || !g_bu_nhot;
+    if (full) full_next = now + (fast ? 1000000000ull : 4000000000ull);
+    g_bu_next_ns = now + (fast ? 50000000ull : 250000000ull);
+    atomic_store(&g_bu_full, full);
+    atomic_store(&g_bu_busy, 1);
+    pthread_t th; pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+    if (pthread_create(&th, &at, bu_thread, NULL)) atomic_store(&g_bu_busy, 0);
+    pthread_attr_destroy(&at);
+}
+
 // ---- snapshot ----
 // The next write position after snprintf returned n at p: a line that did not fit leaves p on the buffer's last byte (its terminator), so later lines are dropped
 static char *snap_adv(char *p, char *e, int n) { return n < 0 ? p : (size_t)n >= (size_t)(e - p) ? e - 1 : p + n; }
@@ -429,11 +758,14 @@ static void refresh(void) {
     for (int i = 0; i < g_nchains; i++) read_chain(&g_chains[i]);
     scan_poll();
     cal_poll();
+    btl_poll();
     module_t *main_mod = module_named("main");
     char *p = g_snapshot, *e = g_snapshot + sizeof g_snapshot;
     p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "frames=%" PRIu64 "\nbuild=%s\nmain=%#" PRIx64 "\nchains=%s\n", g_frames, dm_main_build(), main_mod ? (uint64_t)(uintptr_t)main_mod->base : 0, g_file_state));
     for (int i = 0; i < g_nchains && p < e - 1; i++) p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "%s=%s\n", g_chains[i].name, g_chains[i].value));
     if (g_cal_value[0] && p < e - 1) p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "guide_date=%s\nguide_date_live=%d\n", g_cal_value, g_cal_live));
+    if (g_bu_value[0] && p < e - 1) p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "battle_ids=%s\nbattle_hp=%s\n", g_bu_value, g_bu_hp));   // the battle guide's fight (btl_poll)
+    if (g_bs_seq && p < e - 1) p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "battle_enter=%u\nbattle_core=%d\n", g_be_count, g_be_core));   // encounters started, a fight on (the table's signals)
     if (g_rt) { char st[256]; pn_rt_status(g_rt, st, sizeof st); if (p < e - 1) p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "rt=%s\n", st)); }   // also in logcat on each page change via the runtime's own log
     if (pthread_mutex_trylock(&g_scan_mu) == 0) {   // a running scan keeps its lines until it is done
         if (p < e - 1) p = snap_adv(p, e, snprintf(p, (size_t)(e - p), "scan=%s\n", g_scan_state));

@@ -15,9 +15,9 @@
 
 A port of the Nintendo Switch 2 release of Persona 3 Reload (title `040091C0232EE000`, update `v262144`), not an emulator. It is built on [Peanuts Native](https://github.com/igawa6/peanuts-native): the game's own ARM64 code runs on the phone, the system services it calls are replaced by native code, and its NVN graphics are replayed on Vulkan. **You need your own copy of the game.** This repository contains no game files, no keys and no shader libraries, and does not explain how to obtain them.
 
-> **New in 1.0.0** — A dedicated launch screen and in-game menu, multiple guides, GPU driver management and in-app updates. Prepare builds shaders from your game file using a list of 1,611 shader keys plus paired shaders.
+> **New in 1.1.0** — A battle guide on the bottom screen: when a fight starts, the screen switches to the enemies you face, their HP and how each one takes every element, read from your own game file and the running game. Prepare's list grows to 1,749 shader keys.
 >
-> **Upgrading from 0.x** — Install over the previous version and let Prepare finish if it appears. The app resets saved game options once to apply the new defaults, including TAA upscaling. Review your graphics settings after updating.
+> **Upgrading** — Install over the previous version and let Prepare finish if it appears. From 1.0.0 your saved options stay as they are. From 0.x the app resets saved game options once to apply the new defaults, including TAA upscaling.
 
 ## How to get the game running
 
@@ -34,6 +34,7 @@ The intro (logos, the caution screen and the opening movies) cannot be skipped y
 - **Shaders built on the phone**: shaders the game meets for the first time are captured, built on the phone in the background every 30 seconds, and picked up live. The first visit to a new area can stutter; later visits can reuse those shaders.
 - **Scene resolution**: the game's own Unreal engine draws the 3D scene at 85, 75, 67 or 50 percent and upscales it, while menus and text stay sharp. Applied live.
 - **Day-by-day guide**: your own guide file, on the bottom screen or over the game, turning to the current in-game day by itself.
+- **Battle guide**: during a fight the bottom screen shows its enemies, their HP and their weaknesses and resistances, from your own game file.
 - **Unreal graphics options**: Shadows, Textures, Post effects and View distance presets, applied live.
 - **Bloodframe frame generation**: Lossless Scaling (LSFG 3.1, with your own `Lossless.dll`) or the MAKO-FG model. **Not yet tested with this game.**
 - **GPU driver included**: Turnip v27.0.0-R4 for Adreno, installed on the first start.
@@ -88,6 +89,12 @@ Use **Import another guide** to keep several files and switch between them with 
 
 The original guide format is a JSON object with `by_date.main`, mapping `"MM-DD"` to a list of entry IDs, and `entries`, mapping each ID to `{ "topic", "blocks": [...] }`. Blocks are `heading`, `paragraph`, `note` (each with `text`), `list` and `ordered_list` (`items`), and `table` (`rows` of cells). A day with no entries shows the last earlier day the guide covers. Optional `game`, `author` and `version` fields name it on the page.
 
+## Battle guide
+
+With **Bottom screen › Guide** chosen, a fight takes over the bottom screen by itself. When the game starts its move into battle, the bottom screen plays a short animation of its own, then opens onto one card per enemy: name, level, an HP bar that follows the fight, and the ten elements marked weak, resist, null, repel or drain. When the fight ends, or you escape, the day's guide comes back.
+
+The enemy table is made once on the phone from **your own game file** (about a minute, the first time a fight needs it). The app and this repository contain none of the game's data. Every affinity is shown, including those not yet revealed in your game.
+
 ## Bloodframe
 
 Bloodframe is the frame generation engine ([ducvd89/bloodframe](https://github.com/ducvd89/bloodframe), based on lsfg-vk, MIT), chosen in the frame generation rows of the game menu:
@@ -127,7 +134,7 @@ The full source is in this repository. On a Mac or Linux with JDK 21 and the And
 ```bash
 cd android/app
 ./gradlew apk -PnxApp=peanuts -PnxAppId=p3r -PnxPackage=com.cid.p3r \
-  -PnxLabel="Persona 3 Reload" -PnxGames=040091C0232EE000 -PnxIcon=p3r -PnxVersion=1.0.0 -PnxSolo=true -PnxUpdateRepo=ducvd89/p3r-android \
+  -PnxLabel="Persona 3 Reload" -PnxGames=040091C0232EE000 -PnxIcon=p3r -PnxVersion=1.1.0 -PnxSolo=true -PnxUpdateRepo=ducvd89/p3r-android \
   -PnxPackStage=<on-device packer stage> -PnxBloodframe=<bloodframe pack>
 ```
 

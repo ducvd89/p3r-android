@@ -205,18 +205,27 @@ final class SoloMenu extends View {
                 }
             });
         }
-        List<File> zips = new ArrayList<>(GpuDriver.found(act));
-        File dl = downloads();
-        File[] inDl = dl == null ? null : dl.listFiles((x, n) -> n.toLowerCase(java.util.Locale.ROOT).endsWith(".zip") && !n.startsWith("save-"));
-        if (inDl != null) { java.util.Arrays.sort(inDl); for (File f : inDl) if (f.isFile()) zips.add(f); }
-        for (File z : zips) rows.add(new Row("Install " + z.getName(), ACTION) {
-            @Override String value() { return driverWork != null ? "" : "›"; }
-            @Override void activate() { driverJob("Installing " + z.getName(), () -> GpuDriver.install(act, z)); }
+        rows.add(new Row("Install from a .zip file", ACTION) {   // Android's file picker: the player chooses the one .zip (no listing of every .zip on the phone)
+            @Override String value() { return driverWork != null ? driverWork : "›"; }
+            @Override void activate() {
+                if (driverWork != null) return;
+                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        .setType("*/*").putExtra(android.content.Intent.EXTRA_MIME_TYPES, new String[] {"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+                try { act.startActivityForResult(i, REQ_DRIVER_ZIP); } catch (RuntimeException e) { note("No file picker on this phone: " + e.getMessage()); }
+            }
         });
         rows.add(new Row("Download from GitHub", ACTION) {
             @Override String value() { return driverWork != null ? driverWork : "›"; }
             @Override void activate() { sub = "driver-get"; sel = 0; scroll = 0; armed = -1; driverList(); build(); }
         });
+    }
+
+    static final int REQ_DRIVER_ZIP = 0x5d21;   // GameActivity.onActivityResult hands the picked file to driverPicked
+
+    /** The .zip the player picked (Install from a .zip file): installed and picked for the game, as a download is */
+    void driverPicked(android.net.Uri uri) {
+        if (uri == null) return;
+        driverJob("Installing the driver", () -> GpuDriver.install(act, uri));
     }
 
     private void driverDownloads() {

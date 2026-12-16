@@ -293,27 +293,83 @@ constants, so `taa_gsr2` (`vka_draw.c`) runs it as Snapdragon GSR 2 as well.
 - Story cutscenes (`MS_Event_Main_*_M_Movi.usm`) carry two ADX audio streams, the intro movie one. `DM_AUDREN_HIST` (env file) logs each output's loudest
   sample a second and each renderer's commands, to tell which output carries a sound.
 
-## Battle enemy panel (started 2026-12-15, stopped at step 1 on the owner's word; nothing built)
+## Battle guide (2026-12-16, AYN Thor, Turnip v27.0.0-R4)
 
-Goal: during a battle, the bottom screen shows the enemies in the fight and their affinities (weak / resist / null / repel / drain), read live from the
-game (nothing of the game shipped). Plan: (1) find Unreal's name pool and object array, so the host can find objects and fields by name; (2) in a battle,
-map the battle object, its enemy list and the affinity table the game's own Analyze screen reads; (3) a guide-style panel on the bottom screen while a
-battle runs. Open question for the owner: all affinities, or only those revealed in game (as Analyze shows them).
+Goal: while a fight runs, the bottom screen shows its enemies and how each takes every element, read from the player's own game (nothing of the game in the
+app or the repository). Owner's choices: data from the game file plus the live fight; all affinities shown (not only those revealed in game); no tabs: the page
+replaces the date guide by itself when a fight starts and goes back when it ends.
 
-What is known (AYN Thor, this build `d6c415c3d1ff7149`):
-- `main` keeps the middleware's symbols (CRI, NVN, ICU, PhysX) but not the game's own classes. Unreal's reflection names are there as strings:
-  `BtlCore`, `BattleCore`, `AttrData`, `AttrID`, `Affinity`, `BtlAnalyzeAffinityIcon`, `BattleDataTableAsset`, `BattleNameTableAsset`, … .
-- Segments: text 0x0 (+0x5638120), read-only 0x5639000 (+0x1793000), data 0x6dcc000 (+0xb1e918); data and bss run to 0x9704000. The base moves
-  per run (the log's `main: base …` line; 0x709083f000 in the run looked at).
-- **GUObjectArray's ObjObjects** (FChunkedFixedUObjectArray: Objects**, PreAllocatedObjects*, MaxElements, NumElements, MaxChunks, NumChunks) at
-  **main+0x7e83440**: found in a dump of main's data and bss by its shape (MaxElements 2,162,688, NumElements 81,153 in a battle, 2 of 33 chunks; the
-  chunk table on the heap). One match.
-- The FNamePool was not found yet: the search for its block list (CurrentBlock, CurrentByteCursor, Blocks[]) gave only false matches; the next try was
-  16-byte-aligned block pointers at any 4-byte position of the counts. Another way: an object's NamePrivate (block << 16 | offset >> 1) and the block
-  whose first entry is "None".
-- Tools used, all read-only on a running game: the control file's `memdump <addr> <bytes> <path>`, the scanner (`files/peanuts/scan.txt` in the app's
-  external files folder: `ptr <hi> <range>`, `new`, `next`; results in `scan-out.txt`). A new build ends the game, so live mapping waits for a battle.
+### Enemy table from the game file (`enemy_table.py`, this folder)
+- `enemy_table.py <pack dir> <game file> [<language>]` writes `<pack>/enemies.tsv`: `# enemies v1 <lang>`, then `id, level, max HP, name, ten letters`
+  (`-` neutral, `W` weak, `R` resist, `N` null, `P` repel, `D` drain). 601 rows, 1.6 s on the Mac.
+- Reads three cooked assets with tagged properties (FPropertyTag; no class layout needed) from the IoStore containers (encrypted: the key from main through
+  `uepak.Keys`; the chunks are Zlib, no Oodle): `Content/xrd777/Battle/Tables/DatEnemyDataAsset` (`Data[id]`: level, maxhp, maxsp, ...),
+  `.../DatEnemyAffinityDataAsset` (`Data[id].attr[0..18]`, u16 each) and `Content/L10N/<lang>/Xrd777/Blueprints/common/Names/DatEnemyNameDataAsset`
+  (`Data[id].Name`, FText; the base asset's names are Japanese).
+- **Use the `xrd777` tables, not `Astrea`.** `Content/Astrea/...` holds a second set with other levels and HP (likely Episode Aigis). The first table read
+  Astrea's; the game's Analyze screen (a level 16 shadow, id 138) matched only the xrd777 row. Paths are compared without case (the L10N folders spell `Xrd777`).
+- Affinity u16: low byte the damage rate in 20ths (0x14 normal), high byte one flag: `0x0800` weak (`0x8800` on Light/Dark: weak too), `0x1000` resist,
+  `0x2000` and `0x0100` null, `0x0200` repel, `0x0400` drain. Element order of attr[0..9]: Slash, Strike, Pierce, Fire, Ice, Elec, Wind, Almighty, Light,
+  Dark (attr[10..18] ailments, not shown). Checked against the game's own Analyze screen with every affinity revealed (drain, weak, resist, neutral all as the
+  table says) and against three shadows on a public page (one variant differed on two elements there).
+- Also in the containers, not used yet: `DatEncountTableDataAsset` (1,951 encounters: `id[0..4]` the enemies, flags, ...).
 
+### On the phone (`dev.peanuts.guide.EnemyTable`, PackService `MSG_ENEMY_TABLE` 11 / `_DONE` 12)
+- GameActivity tells EnemyTable the pack, the game file and title (`EnemyTable.where`); the battle page asks the packer for the table when `enemies.tsv` is missing.
+  PackService runs `dm/games/<title>/enemy_table.py` as a short tool (busy while a build or another short tool runs), DM_NUP_FD for a picked .nup; log
+  `files/enemy_table/<title>.log`. The language follows the phone's when the game has it, else English.
+- Not yet run on the phone: the Thor's `enemies.tsv` was pushed from the Mac. The phone's Python has lz4 (stage site-packages) and the tool and its modules are in
+  the APK's tools.zip; the AES path off the Mac (`_nxaes`) is untested here. To test: delete `packs/040091C0232EE000/enemies.tsv` and open the page.
+
+### Finding the fight's units in memory (`peanuts.c` `btl_poll`)
+- **Unit record (checked on the Thor, 2026-12-16):** u32 words, from 8 bytes before the id: `0xA001`, `2` (header), enemy id (+0x00), current HP (+0x04, 0..the
+  table's max HP), SP (+0x08), 0 (+0x0C), a state word (+0x10: `0x80000` = down in this fight), level (+0x14, the table's), 0 (+0x18), the id again (+0x1C).
+  Found by following one shadow's HP: 214 at the start, 31 after hits (about a fifth of the bar on screen), 0 at the kill; the record had no counting numbers
+  around it. The two header words were the same on both shadows' records and not on small-number data that fits the rest by chance (a 25 HP row in the field).
+- **After the fight** the records stay in the heap: HP 0 and the state word cleared. A record counts as of the fight on screen while its HP is above 0 or it is
+  marked down, and (with the table's signals, below) while a fight is on: an escaped fight's enemies keep their HP but are not listed.
+- Search: the Scudo heap only (`/proc/self/maps` `[anon:scudo:`; the guest block and the modules hold tables that fit by chance), every 4 s over all of it and
+  every 250 ms over the heap mappings the last units were in (each fight's records came from the same pool, `0x7220...` in both fights seen), so a new fight shows
+  within a quarter second; each search replaces the list (up to 16). The records found are read again at each refresh.
+- Output: snapshot lines `battle_ids=<id>,...` and `battle_hp=<hp>,...` (address order); a log line `battle guide: units [...] <addr> id HP cur/max; (records of
+  the shape with other header words: <n>) at <CLOCK_REALTIME>` when the set changes. A non-zero count there would mean an enemy kind with other header words.
+- Checked on the Thor: field (Tartarus entrance) shows nothing; a fight with two shadows lists both with their HP; the page leaves after the fight.
+- **Wrong turns, for the record:** two earlier shapes (`id / max HP +0x4C / HP +0x84 / level +0x108`, then `id -0x30 / HP / max +0x130 / level +0x184`) were
+  runs of counting numbers that held the right values by chance: a value with n-1 / n+1 beside it is a lookup table, not a unit. The first table-based finder
+  (`btlfind`) matched ~250,000 layouts. Methods that worked: the scanner (`peanuts/scan.txt` in the app's external files: `new u32 <max HP>`, a hit,
+  `next < <max HP>`), then `memdump` around the few values that fit the HP bar, checking the neighbours for counting runs.
+- Diagnostics kept: control lines `btlfind <enemies.tsv> <out> [min HP]` (layout statistics) and `btlunits <file>` (each listed unit's first 0x200 bytes).
+
+### The page (`dev.peanuts.guide.BattleGuide`, in `GuideStage`)
+- Only the fight on screen: one card per enemy (×2 for two of the same), its name and level, a bar per unit with current / max HP (green, yellow under half,
+  red under a fifth; updated in place), and the ten elements in the order Slash, Strike, Pierce, Fire, Ice, Elec, Wind, Light, Dark, Almighty: a disc in the
+  element's colour with a symbol drawn here (blade, burst, arrow, flame, snowflake, bolt, gusts, sun, crescent, star; no art of the game's), a ring and a word
+  under it for anything but neutral (WEAK red, RESIST blue, NULL grey, REPEL purple, DRAIN green; neutral a faint dash). Owner: "look good" (2026-12-16).
+- GuideStage opens the transition's cover onto it (Transition, below) or, without the signals, slides it in from the right (320 ms) when `battle_ids` appears
+  during play; out (260 ms) when it goes. No tabs (owner). The table is read once EnemyTable knows the pack (the bottom screen is made before the game's start sets it: the first page was empty).
+- The en name table has about 200 untranslated rows (unused enemies, Japanese names): the page shows only the fight's enemies, which have English names.
+
+### Transition (2026-12-16, read from the game's memory)
+- Found with `DM_PN_BTL_TRACE=1` (`peanuts.c` `bt_thread`, diagnostic): every 33 ms each changed u32 of main's data and bss, with CLOCK_REALTIME, beside the
+  units' changes and the pad's buttons, into `peanuts/btltrace.tsv` (words that moved 3 times in the first 15 s and any word after 16 changes left out). Three
+  fights started by a field strike (the owner over-levelled: the shadows ran), no screen recording.
+- **main+0x855c1b4** (u32) is the first word to change after the strike in all three, and changes nowhere else: +1 0.5 to 0.9 s after the attack press
+  (2.1 to 3.0 s before the units are in the heap), +1 again when the battle proper starts (0.4 to 2.1 s after the units), nothing at the fight's end. The
+  pointer at main+0x85ef778 changes with it each time (the field's own object before the fight and after it, a new one for each step): a scene state.
+- **main+0x794d8e0** (u64) is set 0.6 s into the transition and cleared 0.1 to 0.3 s after the fight's end (the units gone): non-zero exactly while a fight is on.
+- `enemy_table.py` writes both as `# signal d6c415c3d1ff7149 seq|core main+0x...` rows into `enemies.tsv`; the host takes a row only on that main build
+  (`btl_signal`). The snapshot gets `battle_enter` (encounters started: seq moving while no fight is on) and `battle_core`; while core is 0 no unit is listed,
+  which ends an escaped fight's page too. After an encounter starts the unit search runs every 50 ms (the whole heap every 1 s) until the units are found.
+- The page: `BattleEnter` covers the bottom screen when battle_enter moves (a flash, the navy ground in from the right behind a red edge, BATTLE, red strokes
+  while the fight loads; drawn here, nothing of the game's), and splits open along its slant onto the enemies when their units are listed. A cover with no
+  fight behind it (core not set in 1.8 s, or no units in 9 s) fades. GuideStage reads the snapshot every 50 ms. Owner, on the Thor: "look good".
+- Cost of the trace: it compares about 41 MB every 33 ms; leave it off outside such a search.
+
+### Open
+- The phone has not made the table itself yet (`enemies.tsv` was pushed from the Mac, the signal rows added by hand); a fight the shadow starts (an ambush) and
+  set fights were not in the trace; a scene change other than a fight that moves seq would show the cover for up to 1.8 s (none seen); the CPU cost of the
+  full search not measured.
+- Enemies with the same name and different stats (areas, Monad) are separate rows.
 
 ## 1.0.0 defaults (2026-12-15)
 
@@ -321,3 +377,8 @@ The owner's AYN Thor settings on 2026-12-15 are 1.0.0's defaults (game.tsv): Gra
 Low, Textures Lowest, Post effects Reduced, View distance Shortest, compute wait, buffer-image sweep), and from the Thor's own choices a 60 fps cap
 (`recommend any fps_cap=60`), Console mode handheld (`screen_mode always`), soft textures (`tex_soft on`; the Thor had `DM_VK_TEX_SOFT` on in its
 advanced fixes) and Turnip where it is installed (`recommend any driver=18`). The Prepare list has the Thor's captures to that day (1,611 keys).
+
+## 1.1.0 (2026-12-16)
+
+The battle guide (above) and its transition cover; the Prepare list with the Thor's captures to that day (1,749 keys, 138 new). The recommended options did
+not change, so `OptionReset.EPOCH` stays 2.

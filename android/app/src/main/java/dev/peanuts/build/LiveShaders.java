@@ -27,6 +27,9 @@ public final class LiveShaders {
     public static final int MSG_LIVE_SHADERS = 9, MSG_LIVE_SHADERS_DONE = 10;   // PackService's numbers
     static final long PERIOD_MS = 30_000;
 
+    /** The packer's service (the :pack process), for the other short tools a running game asks for (dev.peanuts.guide.EnemyTable) */
+    public static android.content.Intent packBindIntent(Context c) throws ClassNotFoundException { return Upstream.packBind(c); }
+
     /** The folder the game saves the shaders its library lacks into (DM_NVN_SHDUMP) */
     public static File captureDir(Context c) { File f = c.getExternalFilesDir(null); return new File(f != null ? f : c.getFilesDir(), "shdump"); }
     public static File logFile(File filesDir, String titleId) { return new File(filesDir, "live_shaders/" + titleId + ".log"); }

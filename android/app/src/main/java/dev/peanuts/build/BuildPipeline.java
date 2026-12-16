@@ -594,7 +594,9 @@ public final class BuildPipeline {
             BuildRequest req = reqs.get(k);
             BuildListener l = ls.get(k);
             String why = check(ctx, req);
-            if (why != null) { if (l != null) MAIN.post(() -> l.done(false, why, BuildListener.OTHER)); continue; }
+            // a base file that was never picked or is gone: FILE_MISSING, so a screen can offer the picker (the one-game app's prepare screen has no game page)
+            String whyCode = req != null && (req.base == null || !req.base.exists()) && req.titleId != null && req.titleId.matches("[0-9A-Fa-f]{16}") ? BuildListener.FILE_MISSING : BuildListener.OTHER;
+            if (why != null) { if (l != null) MAIN.post(() -> l.done(false, why, whyCode)); continue; }
             BuildQueue.Item was = q.of(req.titleId);
             if (was != null && was.waiting()) there.add(req.titleId.toUpperCase(java.util.Locale.ROOT));
             go.add(req); anyway.add(buildAnyway.get(k)); at.add(k);

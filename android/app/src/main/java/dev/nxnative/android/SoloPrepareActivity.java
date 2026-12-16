@@ -128,6 +128,13 @@ public final class SoloPrepareActivity extends Activity {
                 if (ended) return;
                 ended = true;
                 if (ok) play();
+                else if (BuildListener.FILE_MISSING.equals(code)) {   // the game file is gone (moved, deleted, or its access was lost): this app has no game page, so pick it here
+                    buttons.removeAllViews();
+                    buttons.addView(button("Pick game file", v -> { GameFilePick.open(SoloPrepareActivity.this, false, BuildConfig.NX_GAMES); finish(); }));
+                    buttons.addView(button("Close", v -> finish()));
+                    screen.set("Preparing stopped", "", "", -1, "The game file cannot be found. It may have been moved or deleted, or the app lost access to it.", "Pick the game file again to go on.");
+                    buttons.setVisibility(View.VISIBLE); buttons.getChildAt(0).requestFocus();
+                }
                 else { screen.set("Preparing stopped", "", "", -1, message, "Retry goes on where it stopped."); buttons.setVisibility(View.VISIBLE); buttons.getChildAt(0).requestFocus(); }
             }
         };
