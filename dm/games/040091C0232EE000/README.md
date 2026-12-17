@@ -388,3 +388,9 @@ not change, so `OptionReset.EPOCH` stays 2.
 The in-game App update works (it failed in 1.0.0 and 1.1.0: the game's process was refused as "a game runs", then as "a build runs" while the live
 shader builder worked): App update is on the menu's main page, asks "Update and restart the game?", installs, and the game starts again. Players of 1.0.0
 and 1.1.0 install 1.1.1 by hand once. No new shader captures since 1.1.0 (the Prepare list stays at 1,749 keys); `OptionReset.EPOCH` stays 2.
+
+## 1.1.2 (2026-12-17)
+
+Prepare works for a .nup picked without All files access (GitHub issues 3 and 4: "The game file cannot be found" at once). Such a file has a stand-in
+path in app storage where nothing exists; Prepare's checks asked whether that path exists. Checked on the Thor with All files access denied, no card and
+no pack: Prepare ran from the picked file. Prepare list and options unchanged.

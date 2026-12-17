@@ -595,7 +595,7 @@ public final class BuildPipeline {
             BuildListener l = ls.get(k);
             String why = check(ctx, req);
             // a base file that was never picked or is gone: FILE_MISSING, so a screen can offer the picker (the one-game app's prepare screen has no game page)
-            String whyCode = req != null && (req.base == null || !req.base.exists()) && req.titleId != null && req.titleId.matches("[0-9A-Fa-f]{16}") ? BuildListener.FILE_MISSING : BuildListener.OTHER;
+            String whyCode = req != null && (req.base == null || !dev.nxnative.android.GameFiles.present(req.base)) && req.titleId != null && req.titleId.matches("[0-9A-Fa-f]{16}") ? BuildListener.FILE_MISSING : BuildListener.OTHER;
             if (why != null) { if (l != null) MAIN.post(() -> l.done(false, why, whyCode)); continue; }
             BuildQueue.Item was = q.of(req.titleId);
             if (was != null && was.waiting()) there.add(req.titleId.toUpperCase(java.util.Locale.ROOT));
@@ -677,7 +677,8 @@ public final class BuildPipeline {
         if (r == null) return "Nothing to build.";
         if (r.titleId == null || !r.titleId.matches("[0-9A-Fa-f]{16}")) return "The app cannot tell which game this is. Rescan your games, then build again.";
         if (r.base == null) return "Pick the game's base file first.";
-        if (!r.base.exists()) { Log.w(TAG, "check: the base file is missing: " + r.base); return "The game's base file is missing. Open the game page to pick it again."; }
+        if (!dev.nxnative.android.GameFiles.present(r.base)) { Log.w(TAG, "check: the base file is missing: " + r.base);   // (a picked .nup's stand-in path exists nowhere: it is there when it opens)
+            return "The game's base file is missing. Open the game page to pick it again."; }
         if (r.needsImport() && r.gameDir == null && r.buildDestination == null && dev.peanuts.PeanutsPrefs.buildDir(ctx) == null)
             return "Add a game folder in Settings › Library, or pick a Build destination, then build.";
         return null;

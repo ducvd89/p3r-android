@@ -550,6 +550,7 @@ public final class BuildService extends Service {
 
     private static String fileLine(File f) {
         if (f == null) return "none";
+        if (dev.nxnative.android.GameFiles.picked(f)) return f + (dev.nxnative.android.GameFiles.present(f) ? " (picked with the file picker)" : " (picked with the file picker; it does not open)");
         if (!f.exists()) return f + " (missing)";
         return f + (f.isFile() ? " (" + BuildLogBundle.size(f.length()) + ", " + BuildLogBundle.time(f.lastModified()) + ")" : " (a folder)");
     }
@@ -797,8 +798,8 @@ public final class BuildService extends Service {
 
     /** (a) the .nup or direct NSP/XCI ExeFS folder from an NSP/XCI, or the base as it is */
     private File stepImport(BuildRequest r) throws IOException {
-        if (r.base == null || !r.base.exists()) throw new BuildListener.Failure("The game's base file is missing." + (r.base == null ? "" : "\n" + r.base), BuildListener.FILE_MISSING);
-        if (r.update != null && !r.update.exists()) throw new BuildListener.Failure("The game's update file is missing.\n" + r.update, BuildListener.FILE_MISSING);
+        if (r.base == null || !dev.nxnative.android.GameFiles.present(r.base)) throw new BuildListener.Failure("The game's base file is missing." + (r.base == null ? "" : "\n" + r.base), BuildListener.FILE_MISSING);
+        if (r.update != null && !dev.nxnative.android.GameFiles.present(r.update)) throw new BuildListener.Failure("The game's update file is missing.\n" + r.update, BuildListener.FILE_MISSING);
         if (NspDirect.isDirect(r.base)) {
             NspDirect.Manifest cur = NspDirect.read(r.base);
             if (!cur.base.isFile()) throw new BuildListener.Failure("The game's base NSP/XCI file is missing.\n" + cur.base, BuildListener.FILE_MISSING);

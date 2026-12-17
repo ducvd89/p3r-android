@@ -386,6 +386,8 @@ public final class NupJvmTest {
         };
         try {
             check(!stand.exists() && Nup.picked(stand) && !Nup.picked(raw) && Nup.isNup(stand), "the stand-in: nothing there, a picked .nup");
+            check(GameFiles.present(stand) && GameFiles.picked(stand) && GameFiles.present(raw) && !GameFiles.picked(raw) && !GameFiles.present(new File(t, "missing.nup")),
+                    "the builds' check: a picked .nup that opens is there (Prepare said \"the base file is missing\" without All files access), a missing file is not");
             Nup x = Nup.open(stand);
             check(x.programId().equals(TID) && x.packages.size() == 3 && Nup.open(stand) == x, "read through the opener, cached");
             byte[] main = x.read(x.lookup(x.find("update/458752"), "exefs/main"), -1);
@@ -401,6 +403,7 @@ public final class NupJvmTest {
             check(PickedPath.forHost(link, stand, 7).equals("fd:7/Game Name.nup"), "the add-on link's target: the descriptor " + link);
             check(PickedPath.forHost("/x/romfs", stand, 7).equals("/x/romfs"), "another path as it is");
             lost[0] = true;
+            check(!GameFiles.present(stand), "a picked .nup that no longer opens is not there");
             try { Nup.open(stand); check(false, "a lost file opens"); } catch (IOException e) { check(e.getMessage().contains("no longer open"), "a lost file: " + e.getMessage()); }
             check(String.valueOf(DumpLayout.find(stand).error).contains("The app cannot open " + stand.getName() + ". Pick it again"), "a lost file says so: " + DumpLayout.find(stand).error);   // PEANUTS: build text in the player's words (0.1.8)
         } finally {
