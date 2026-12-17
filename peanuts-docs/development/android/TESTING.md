@@ -52,6 +52,17 @@ adb shell appops set --uid dev.nxnative.android MANAGE_EXTERNAL_STORAGE allow
 
 Without it, Add game offers **A .nup file (used where it is)**, read through the file picker's permission with nothing copied, and **A dump folder (copied into the app)** ([The launcher](../../../android/README.md#the-launcher)): the copy lands in `Android/data/<app>/files/games/`; both run without All files access, and Back up saves then exports a `.zip` through the picker. To try that path on a phone that has it on, turn it off first (`adb shell appops set --uid dev.nxnative.android MANAGE_EXTERNAL_STORAGE default`) and back on afterwards.
 
+### Without All files access (every release)
+
+New players usually do not grant All files access, so check that path before each release and after any change to Add game, the file picker, Prepare, saves or packs. A phone that has the access uses each game's own path; without it a picked `.nup` gets a stand-in path in app storage (`files/picked/<key>/<name>.nup`, `PickedPath`) where **nothing exists**, read through the picker's permission. Anything that asks `File.exists` of that path fails (`GameFiles.present` is the check that knows it): through 1.1.1 Prepare stopped at once with "The game file cannot be found" for every such player.
+
+To start as a new player without losing anything (the app's package for `<app>`):
+
+1. Stop the app and take the access away: `adb shell am force-stop <app>`, `adb shell appops set <app> MANAGE_EXTERNAL_STORAGE deny`. A file the app read by path before may stay readable until a reboot, so the next steps matter more than this one.
+2. Set the game's card and pack aside so the app asks for the file and Prepare runs: copy `shared_prefs/games.xml` (`run-as <app>`) to `files/games.xml.bak` and write an empty list (`<string name="list">[]</string>`; push the file to `/data/local/tmp` and `run-as <app> cp` it in), rename `files/packs/<title ID>` to `<title ID>.bak`.
+3. Open the app, pick the `.nup` in Android's picker and let Prepare finish. The build log must name the stand-in path "(picked with the file picker)" and no "base file is missing" line may appear; then the game starts.
+4. Put it back: the access (`appops set <app> MANAGE_EXTERNAL_STORAGE allow`), the old `games.xml` and pack (or keep the new ones).
+
 ### ADB control
 
 The launcher's adb commands in this guide (`--es game`, `add_game`, `save`, `run`, `no_pause`, `ondevice_*`, `show_when_locked`, `gpu_driver_zip`, `gpu_driver`, `pack_*`, `release_page_sample` (the release page with a sample body, `--ez release_page_sample true`); the full list is `AdbControl.EXTRAS`) work in the test app `dev.nxnative.android` as they are. The play and release apps ignore them, with a toast and the logcat line `launcher intent from <referrer> with [<extras>] ignored: ADB control is off`, until **Settings › Help › ADB control (debug)** is on: their launcher is exported, as every launcher is, so any app on the phone could otherwise add a game, start Prepare or install a GPU driver through it. The switch is off by default, asks before it turns on and is shown only in those apps; turn it off again after testing. Starting a game from a frontend (the `.Launch` and `.Open` aliases, [FRONTENDS.md](FRONTENDS.md)) is not a command and is unchanged. Ported from Anka Native 0.2.2 (EddizEge, MIT). Tests: `python3 dm/tools/tests/test_android_adbcontrol.py` (every extra the handlers read is in the list; the gate's rule on the JVM).
