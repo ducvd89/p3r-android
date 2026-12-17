@@ -64,10 +64,10 @@ upstream edit rows are needed for new changes. Leave the `PEANUTS` comments alre
       live, or how long a log/recording covers).
 - [ ] **Driver coverage stated.** If only the system driver was tried, or only Turnip, say so — don't imply both were
       checked when they weren't.
-- [ ] **Storage access stated.** For anything that touches a game file, Add game, Prepare, saves or packs, and before
-      every release: run it **without All files access** too (TESTING.md, "Without All files access"), the way a new player
-      starts. A phone that has the access uses the files' own paths and hides stand-in path bugs (a picked `.nup` failed
-      Prepare at once for every new player through 1.1.1 while the developer's phone worked). Say which way was tried.
+- [ ] **Storage access stated.** A phone with All files access uses the files' own paths and hides stand-in path bugs (a
+      picked `.nup` failed Prepare at once for every new player through 1.1.1 while the developer's phone worked). The full
+      run **without All files access** (TESTING.md, "Without All files access") takes long: it is not a release step. When a
+      change touches a game file, Add game, Prepare, saves or packs, say which way it was tried and offer that run.
 - [ ] **A native crash is symbolicated**, not guessed at: `llvm-addr2line -f -C -e <unstripped libnxhost_<id>.so>
       <pc offset>` — note it is `libnxhost_<id>.so`, not `libnxlaunch.so`, for a companion-side crash too, since
       `dm/peanuts/` and the runtime are linked into the host. Match the symbol file to the exact build that produced

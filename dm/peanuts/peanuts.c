@@ -626,14 +626,15 @@ static void btl_signal(const char *line) {
 }
 static void btl_load(const char *path) {
     FILE *f = fopen(path, "r"); if (!f) return;
-    uint32_t *mx = calloc(BTL_MAX_ID, 4); uint8_t *lv = calloc(BTL_MAX_ID, 1); char line[512]; int n = 0, top = 0;
+    uint32_t *mx = calloc(BTL_MAX_ID, 4); uint8_t *lv = calloc(BTL_MAX_ID, 1); char line[512], sig[4][512]; int n = 0, top = 0, ns = 0;
     while (mx && lv && fgets(line, sizeof line, f)) {
-        if (!strncmp(line, "# signal ", 9)) { btl_signal(line); continue; }
+        if (!strncmp(line, "# signal ", 9)) { if (ns < 4) snprintf(sig[ns++], sizeof sig[0], "%s", line); continue; }   // taken with the table only (btl_poll may read it again)
         unsigned id, l, hp; if (line[0] == '#' || sscanf(line, "%u\t%u\t%u", &id, &l, &hp) != 3 || id >= BTL_MAX_ID || !l || l > 255 || !hp) continue;
         mx[id] = hp; lv[id] = (uint8_t)l; n++; if ((int)id + 1 > top) top = (int)id + 1;
     }
     fclose(f);
     if (!n) { free(mx); free(lv); return; }
+    for (int i = 0; i < ns; i++) btl_signal(sig[i]);
     g_btl_maxhp = mx; g_btl_lvl = lv; g_btl_nid = top;   // set once (never freed: the worker may be reading them)
     LOG("[peanuts] battle guide: %d enemies from %s", n, path);
 }
@@ -692,10 +693,18 @@ void peanuts_btl_units(const char *path) {
     LOG("[peanuts] btlunits: %d unit(s) → %s", n, path);
 }
 static void btl_poll(void) {
-    static int state;   // 0 not looked at, 1 on, -1 off
-    if (state == 0) { const char *e = getenv("DM_PN_ENEMIES"); state = -1; if (e && *e) { btl_load(e); if (g_btl_maxhp) state = 1; } bt_start(); }
+    // 0 not looked at, 1 on, -1 off, 2 the table not there yet: a new player's first run, where the app makes it while the game runs (dev.peanuts.guide.EnemyTable,
+    // about a minute, written whole by a rename): looked for again every 5 s, so the guide works from then on, not only from the next start
+    static int state; static uint64_t retry_ns;
+    if (state == 0) { const char *e = getenv("DM_PN_ENEMIES"); state = -1; if (e && *e) { btl_load(e); state = g_btl_maxhp ? 1 : 2; } bt_start(); }
     if (state < 0) return;
     struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); uint64_t now = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+    if (state == 2) {
+        if (now < retry_ns) return;
+        retry_ns = now + 5000000000ull; btl_load(getenv("DM_PN_ENEMIES"));
+        if (!g_btl_maxhp) return;
+        state = 1; LOG("[peanuts] battle guide: the enemy table came while the game runs: fights are followed from now on");
+    }
     if (g_bs_core) { uint64_t c = 0; g_be_core = !plat_mem_read(g_bs_core, &c, 8) && c; }
     if (g_bs_seq) {   // the game's encounter transition: its seq moving while no fight is on (the second step, later in the fight, is not counted)
         uint32_t q = 0;

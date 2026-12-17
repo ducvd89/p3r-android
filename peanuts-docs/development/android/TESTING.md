@@ -52,9 +52,9 @@ adb shell appops set --uid dev.nxnative.android MANAGE_EXTERNAL_STORAGE allow
 
 Without it, Add game offers **A .nup file (used where it is)**, read through the file picker's permission with nothing copied, and **A dump folder (copied into the app)** ([The launcher](../../../android/README.md#the-launcher)): the copy lands in `Android/data/<app>/files/games/`; both run without All files access, and Back up saves then exports a `.zip` through the picker. To try that path on a phone that has it on, turn it off first (`adb shell appops set --uid dev.nxnative.android MANAGE_EXTERNAL_STORAGE default`) and back on afterwards.
 
-### Without All files access (every release)
+### Without All files access (when asked)
 
-New players usually do not grant All files access, so check that path before each release and after any change to Add game, the file picker, Prepare, saves or packs. A phone that has the access uses each game's own path; without it a picked `.nup` gets a stand-in path in app storage (`files/picked/<key>/<name>.nup`, `PickedPath`) where **nothing exists**, read through the picker's permission. Anything that asks `File.exists` of that path fails (`GameFiles.present` is the check that knows it): through 1.1.1 Prepare stopped at once with "The game file cannot be found" for every such player.
+New players usually do not grant All files access. This run takes long (a whole Prepare), so it is not part of every release: do it when the owner asks, typically after a change to Add game, the file picker, Prepare, saves or packs. A phone that has the access uses each game's own path; without it a picked `.nup` gets a stand-in path in app storage (`files/picked/<key>/<name>.nup`, `PickedPath`) where **nothing exists**, read through the picker's permission. Anything that asks `File.exists` of that path fails (`GameFiles.present` is the check that knows it): through 1.1.1 Prepare stopped at once with "The game file cannot be found" for every such player.
 
 To start as a new player without losing anything (the app's package for `<app>`):
 

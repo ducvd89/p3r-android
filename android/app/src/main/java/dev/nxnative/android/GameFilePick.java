@@ -73,18 +73,29 @@ public final class GameFilePick extends Activity {
                 else if ((g = FrontendLaunch.ready(this, f, id)) == null && dev.peanuts.solo.Solo.on() && !fromGame()) {
                     // PEANUTS: a one-game app (dev.peanuts.solo.Solo): the game's card as Home makes it (MainActivity.cardFor: its pack folder the app's packs/<id>), then the
                     // prepare screen makes the pack from this file and starts the game
+                    // The card is this file's, and the title's other cards go: a card of a moved or deleted file stayed first in the list, and the prepare screen
+                    // (SoloPrepareActivity.soloGame, the title's first card) made the missing file again, then asked for the file again
                     List<Game> list = Game.load(this);
-                    if (GameList.matches(list, id, f.getPath(), Game.key(f.getPath(), id), Game::key).isEmpty()) {
-                        Profile p = Profile.of(id);
-                        Game.put(this, new Game(id, p == null ? id : p.name, f.getPath(), AppStorage.pack(this, id).getPath()));
-                    }
+                    List<Integer> same = GameList.matches(list, id, f.getPath(), Game.key(f.getPath(), id), Game::key);
+                    Profile p = Profile.of(id);
+                    String packDir = same.isEmpty() ? AppStorage.pack(this, id).getPath() : list.get(same.get(0)).packDir;
+                    Game.put(this, new Game(id, p == null ? id : p.name, f.getPath(), packDir), otherFiles(list, id, f.getPath()));
                     soloPrepare = true;
                 }
+                else if (g != null && dev.peanuts.solo.Solo.on()) g = Game.put(this, g, otherFiles(Game.load(this), id, g.gameDir));   // a one-game app: one card, the picked one
                 else if (g == null) err = "This game's pack does not fit " + f.getName() + " (another version of the game, or the pack is missing). Pick the .nup the pack was made from.";
             } catch (IOException e) { err = e.getMessage(); }
             Game fg = g; String fe = err;
             ui.post(() -> { if (!isFinishing()) done(fg, fe); });
         }, "nx-game-file").start();
+    }
+
+    /** The title's cards of other files than path (a one-game app keeps the card of the file picked last only) */
+    static List<String> otherFiles(List<Game> list, String id, String path) {
+        List<String> out = new java.util.ArrayList<>();
+        String c = GameList.canon(path);
+        for (Game x : list) if (x.titleId.equalsIgnoreCase(id) && !GameList.canon(x.gameDir).equals(c)) out.add(x.gameDir);
+        return out;
     }
 
     private volatile boolean soloPrepare;   // PEANUTS: the picked file needs its pack made (a one-game app): the prepare screen next

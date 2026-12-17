@@ -2,12 +2,14 @@
 # PEANUTS: the shaders a game met while it runs, built on the phone and kept for later runs (the launcher's live shader builds, PackService MSG_LIVE_SHADERS).
 # The game saves each shader its library lacks (DM_NVN_SHDUMP: <key>.ctl / <key>.code) and skips its draws; this tool, in the packer's process while the game plays:
 #   0. the game's main program: <game file>:<the pack's romfs row's node>/../exefs/main (pack.tsv, a .nup's node), else the pack's main.orig.bin;
-#   1. reads the keys the pack's libraries already hold: shaders/v-<V>/dmsh_vk.lib and every shaders/live/*.lib (vk_android_delta.Library);
+#   1. reads the keys the game's libraries already hold (vk_android_delta.Library): the library the game reads, shaders/v-<V>/dmsh_vk.lib of the host's version
+#      (dm/gfx/nvn/dmsh_chain_vk.h; when it is missing the newest v-*, as vka_shader.c lib_load falls back), and the shaders/live/*.lib the game takes (its version or
+#      its ABI): a key only an older version's library holds is not drawn, so it is built;
 #   2. when the capture folder holds keys none of them has: the split over the captures (shader_split.py with DM_NVN_SHDUMP_DIR, an empty RomFS and the pack's main.orig.bin)
 #      into <work>/pkg, then vk_android_build.py of just those keys into <work>/out;
 #   3. writes the library as shaders/live/lib-<UTC time>.lib (a temporary name, then a rename: the game looks at the folder about every two seconds, vka_shader.c
 #      vka_shader_live_poll, and takes a new file whole, with no restart; at the game's next start it is loaded with the game's library).
-#   4. folds: the game takes at most 40 added libraries (vka_shader.c VKA_MOD_LIBS, mods included), so once shaders/live holds FOLD_AT of them the build takes every
+#   4. folds (fewer files to open at the game's start: the running game keeps each library it took, vka_shader.c mlib_next): once shaders/live holds FOLD_AT of them the build takes every
 #      captured key the game's own library lacks into one library and removes the live libraries whose keys it all holds (one with a key whose capture is gone stays).
 # Usage: live_shaders.py <pack dir> <capture dir> <work dir> [<game file>]   (environment: DM_GAME, and what vk_android_build.py takes on the phone: XLATE, SPIRV_VAL, J, ...)
 # Exit 0 (prints "live shaders: none new" or "live shaders: <n> built → <file>"), 1 on a failure (the tool's message). Not a shader chain file: the library it writes
@@ -24,6 +26,32 @@ def lib_keys(path):
     import vk_android_delta as delta
     L = delta.Library(path)
     try: return {(k if isinstance(k, str) else f'{k:016x}').lower() for k in L.index}   # (its index: the keys as 16 hex digits)
+    finally: L.close()
+
+
+def host_version():
+    """The host's library version and ABI (DMSH_VK_CHAIN, DMSH_VK_ABI of dm/gfx/nvn/dmsh_chain_vk.h, which the game was built with); (None, None) when not read"""
+    import re
+    try: t = open(os.path.join(REPO, 'dm', 'gfx', 'nvn', 'dmsh_chain_vk.h'), encoding='utf-8').read()
+    except OSError: return None, None
+    c, a = re.search(r'#define DMSH_VK_CHAIN "([0-9a-f]+)"', t), re.search(r'#define DMSH_VK_ABI "([0-9a-f]+)"', t)
+    return (c.group(1) if c else None), (a.group(1) if a else None)
+
+
+def game_libraries(pack, version):
+    """The pack's main libraries the game reads: v-<version>/dmsh_vk.lib, else (not there, or the version not known) the newest v-*/dmsh_vk.lib"""
+    mains = glob.glob(os.path.join(pack, 'shaders', 'v-*', 'dmsh_vk.lib'))
+    own = os.path.join(pack, 'shaders', 'v-' + version, 'dmsh_vk.lib') if version else None
+    if own and os.path.isfile(own): return [own]
+    return [max(mains, key=os.path.getmtime)] if mains else []
+
+
+def taken(lib, version, abi):
+    """A live library the game takes (vka_shader.c lib_add_locked: its version, or its ABI); True when the host's version is not known (as before)"""
+    if not version: return True
+    import vk_android_delta as delta
+    L = delta.Library(lib)
+    try: return L.version == version or bool(abi and L.abi == abi)
     finally: L.close()
 
 
@@ -63,12 +91,15 @@ def main():
     pack, caps, work = sys.argv[1:4]; game_file = sys.argv[4] if len(sys.argv) == 5 else ''
     game = os.environ.get('DM_GAME') or sys.exit('DM_GAME is not set')
     have, own, lives = set(), set(), sorted(glob.glob(os.path.join(pack, 'shaders', 'live', '*.lib')))
-    live_keys = {}
-    for lib in sorted(glob.glob(os.path.join(pack, 'shaders', 'v-*', 'dmsh_vk.lib'))) + lives:
+    live_keys = {}; version, abi = host_version()
+    for lib in game_libraries(pack, version) + lives:
         try:
-            ks = lib_keys(lib); have |= ks
-            if lib in lives: live_keys[lib] = ks
+            ks = lib_keys(lib)
+            if lib in lives:
+                live_keys[lib] = ks   # (one the game does not take goes in a fold too when the new library holds its keys)
+                if not taken(lib, version, abi): print(f'live shaders: {lib} is not for this version: its keys are built again', file=sys.stderr); continue
             else: own |= ks
+            have |= ks
         except Exception as e: print(f'live shaders: {lib} not read ({e}): its keys are built again', file=sys.stderr)
     caught = {f[:-4] for f in os.listdir(caps) if f.endswith('.ctl') and len(f) == 20} if os.path.isdir(caps) else set()
     usable = {k for k in caught if os.path.isfile(os.path.join(caps, k + '.code'))}

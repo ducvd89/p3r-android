@@ -114,6 +114,8 @@ final class SoloMenu extends View {
         if (open) return;
         open = true; page = -1; sel = mainSel; armed = -1; scroll = 0;
         build();
+        String failed = takeImportFailed(act);   // a failed Import save, said where the player looks for it
+        if (failed != null) { msg = failed; msgUntil = System.currentTimeMillis() + 12000; }
         if (release != null) release.run();   // the game sees every key let go and the sticks centred
         setVisibility(VISIBLE);
         setTranslationX(-panelW());
@@ -731,6 +733,18 @@ final class SoloMenu extends View {
 
     static File importBase(Context c) { return new File(AppStorage.root(c), "save-import-menu"); }
     static boolean importPending(Context c) { return new File(importBase(c), "pending").isFile(); }
+    /** Why the last Import save was not restored at a start (applyImport), until the player has seen it (the side menu's next open) */
+    static File importFailedFile(Context c) { return new File(AppStorage.root(c), "save-import-failed.txt"); }
+    static String importFailedText(String why) {
+        return "The save you imported was not used: " + why + ". Your own save is as it was. Import it again from App & save data.";
+    }
+    private static String takeImportFailed(Context c) {
+        File f = importFailedFile(c);
+        if (!f.isFile()) return null;
+        try { return importFailedText(new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim()); }
+        catch (IOException e) { return importFailedText("the reason was not read"); }
+        finally { f.delete(); }
+    }
 
     /**
      * Import save: the zip unpacked into a staging folder of the app (SaveZip.unpack refuses a zip slip; SaveZip.importRoot finds the save in it; SaveStore.source
@@ -771,8 +785,12 @@ final class SoloMenu extends View {
         try {
             File from = new File(new String(java.nio.file.Files.readAllBytes(new File(base, "pending").toPath()), StandardCharsets.UTF_8).trim());
             SaveStore.Restored r = SaveStore.restore(from, save, backups, SaveUi.stamp());
+            importFailedFile(c).delete();
             return "the save imported in the side menu replaced the save (" + r.now.files + " files" + (r.before != null ? "; the old one is in " + r.before.dir : "") + ")";
         } catch (IOException | RuntimeException e) {
+            // the player is told (GameActivity's start note, and the side menu's next open), not only the log: they would play on with their old save unawares.
+            // The staged copy still goes: when it is what cannot be read, keeping it would fail the same way at every start
+            try { java.nio.file.Files.write(importFailedFile(c).toPath(), String.valueOf(e.getMessage()).getBytes(StandardCharsets.UTF_8)); } catch (IOException ignored) {}
             return "[RED] the save imported in the side menu was not restored (" + e.getMessage() + "); the save is as it was";
         } finally {
             SaveStore.deleteTree(base);

@@ -553,7 +553,15 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         if (testSave == null && chosen != null && !dir.isDirectory()) throw new IOException(GameFile.saveGoneText(dir.getName()));
         // The save's lock first (kept while the game runs), then a restore (Restore saves…) or swap stopped part way is finished (SaveStore's journal, the host's
         // rules); one that cannot be finished stops the start: never a half save
-        if (testSave == null && saveLock == null && SoloMenu.on() && SoloMenu.importPending(this)) importNote = SoloMenu.applyImport(this, id, dir, SaveUi.target(this, InGamePanel.game(this)));   // a one-game app's Import save (SoloMenu), before the lock: SaveStore.restore takes it itself
+        if (testSave == null && saveLock == null && SoloMenu.on() && SoloMenu.importPending(this)) {   // a one-game app's Import save (SoloMenu), before the lock: SaveStore.restore takes it itself
+            importNote = SoloMenu.applyImport(this, id, dir, SaveUi.target(this, InGamePanel.game(this)));
+            if (importNote != null && importNote.startsWith("[RED]")) {   // the player is told now (and again at the side menu's next open)
+                File why = SoloMenu.importFailedFile(this); String text;
+                try { text = SoloMenu.importFailedText(new String(java.nio.file.Files.readAllBytes(why.toPath()), java.nio.charset.StandardCharsets.UTF_8).trim()); }
+                catch (IOException e) { text = SoloMenu.importFailedText("see the log"); }
+                String t = text; ui.post(() -> dev.peanuts.ui.Toasts.makeText(this, t, android.widget.Toast.LENGTH_LONG).show());
+            }
+        }
         holdLock(dir);
         try {
             if (SaveStore.recoverLocked(dir)) saveNote = "a save restore or swap that was stopped was finished first";

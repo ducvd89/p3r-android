@@ -394,3 +394,32 @@ and 1.1.0 install 1.1.1 by hand once. No new shader captures since 1.1.0 (the Pr
 Prepare works for a .nup picked without All files access (GitHub issues 3 and 4: "The game file cannot be found" at once). Such a file has a stand-in
 path in app storage where nothing exists; Prepare's checks asked whether that path exists. Checked on the Thor with All files access denied, no card and
 no pack: Prepare ran from the picked file. Prepare list and options unchanged.
+
+## 1.1.3 (2026-12-17)
+
+Fixes from a code review (all built and installed on the Thor; not yet tried on the device):
+- A one-game build keeps only the picked file's card: a card of a moved file stayed first and Prepare asked for the file again (`GameFilePick.otherFiles`).
+- The battle guide's host side looks for `enemies.tsv` every 5 s while it is missing (`peanuts.c btl_poll`): the table the phone makes during a new player's first
+  run is taken then, not at the next start.
+- The live shader builder counts only the library the game reads (`v-<DMSH_VK_CHAIN>`) and live libraries of its version or ABI (`live_shaders.py`): a key only an
+  older version's library held was taken as present.
+- A side-menu Import save that cannot be applied at start is told (a toast and the side menu's next open), not only logged.
+- Added shader libraries no longer stop at 40 in a run (`vka_shader.c`: blocks of 64, limit 4,096).
+Prepare list 1,750 keys (one new capture). Options unchanged (`OptionReset.EPOCH` 2).
+
+## Over-bright scene after a save load (open, 2026-12-17, AYN Thor, Turnip v27.0.0-R4)
+
+Seen 3 times, at Tartarus: Entrance, sometimes after loading a save: a white-green haze, large bloom blobs on the lamps, the protagonist glowing. It stays until an area
+change (teleport away and back). Not a missing shader (no red lines, no captures). Measured live in the bad state (`DM_VK_IMG_DUMP`, `DM_VK_RT_LOG`, `DM_VK_DISPATCH_SKIP`), then
+after a teleport:
+
+- The scene colour of the G-buffer pass (1288x724 RGBA16F at 67 %, its c0) is already wrong: median 0.124 (healthy 0.113), p99 449 (5.6), max 21,248 (182). 4,715 texels
+  above 1000, 4,696 of them green-dominant (blue at most 0.03), all in rows 418-479. The TAA upsampling (`48613c29ab1fbb62`) and bloom (960x540, max 1,504 vs 0.9) only
+  carry it. Not a global scale, so not exposure or pre-exposure: the tonemapper's 1x1 exposure image (0.6, 0.6, 1.0, 1.2) is the same in both states.
+- Skipping the compute dispatch `84791510b7baadb9` (81x46 groups over the scene) leaves the hot texels.
+- Lead (a second opinion, checked): the G-buffer materials (`f245be5abd12fc53`, `83c449fec552a1e8`, ...) read eight 1280x15x5 volumes (one B10G11R11 float, six RGBA8,
+  one R8) and a 32x48x16 RGBA8_UINT one: Unreal's volumetric lightmap (brick atlas and indirection), rebuilt per area load and added to scene colour in the base pass.
+  Healthy, the float volume is nearly all zero (`DM_VK_TEX_STATS`). No bad-state copy of them yet: `DM_VK_IMG_DUMP` copies only slice 0 of a 3D image.
+- Next occurrence, before the area changes: `DM_VK_TEX_STATS=f245be5abd12fc53,83c449fec552a1e8` with `DM_VK_TEX_STATS_DRAWS=8` (whole volumes, live) against the
+  healthy lines; if a volume is wrong, compare the GPU copy with its guest storage (wrong only on the GPU: a host upload bug); if all are right, the constants
+  (`DM_VK_UB_DEFER=0`, `DM_VK_UB_DEFER_OUTSIDE=0` live as a test). The captures and a capture-and-compare script are kept in the work folder (`<work dir>/flare`).

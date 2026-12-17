@@ -118,27 +118,37 @@ unsigned vka_shader_lib_differs(void) { return g_lib_state > 0 ? g_lib.differs :
 // game's library lacks (dm/peanuts/mods/mod_shaders.py; the launcher passes those of the mods a start takes files from, first mod first, separated by ':'). They are
 // opened when the game's library is, checked as it is (versions or ABI, game), and taken only when the replay reads them as it reads the game's (the same translator
 // answers and ABI differences); a key the game's library lacks is looked up in them in their order (lib_find)
-#define VKA_MOD_LIBS 40   // PEANUTS: the mods' libraries and the ones added while the game runs (vka_shader_lib_add)
-static vka_shlib g_mlib[VKA_MOD_LIBS]; static unsigned g_nmlib;
+// PEANUTS: the mods' libraries and the ones added while the game runs (vka_shader_lib_add), in blocks of VKA_MLIB_BLOCK that never move once made: lib_find
+// reads them without the lock (the count is published after its slot and block are written). A long run adds one library each time the phone's builder makes
+// one (every 30 s while new shaders come; the fold of live_shaders.py makes a new file too): the limit is past any run (4,096)
+#define VKA_MLIB_BLOCK 64
+#define VKA_MLIB_BLOCKS 64
+static vka_shlib *g_mblk[VKA_MLIB_BLOCKS]; static unsigned g_nmlib;   // (written under g_mu)
+static vka_shlib *mlib_at(unsigned i) { return &g_mblk[i / VKA_MLIB_BLOCK][i % VKA_MLIB_BLOCK]; }
+static vka_shlib *mlib_next(void) {   // the slot the next library goes in (its block made); NULL past the limit or with no memory
+    unsigned b = g_nmlib / VKA_MLIB_BLOCK; if (b >= VKA_MLIB_BLOCKS) return NULL;
+    if (!g_mblk[b]) { vka_shlib *n = calloc(VKA_MLIB_BLOCK, sizeof *n); if (!n) return NULL; __atomic_store_n(&g_mblk[b], n, __ATOMIC_RELEASE); }
+    return &g_mblk[b][g_nmlib % VKA_MLIB_BLOCK];
+}
 static void mod_libs_load(void) {
     const char *env = getenv("DM_VK_SHLIB_MODS"); char *list = env && *env ? strdup(env) : NULL, *save = NULL;
     for (char *p = list ? strtok_r(list, ":", &save) : NULL; p; p = strtok_r(NULL, ":", &save)) {
-        char err[256] = ""; vka_shlib *L = &g_mlib[g_nmlib];
-        if (g_nmlib == VKA_MOD_LIBS) { VRED("mod shader library %s left out: only %d are read", p, VKA_MOD_LIBS); continue; }
+        char err[256] = ""; vka_shlib *L = mlib_next();
+        if (!L) { VRED("mod shader library %s left out: only %d are read", p, VKA_MLIB_BLOCK * VKA_MLIB_BLOCKS); continue; }
         if (!vka_shlib_open(L, p, DMSH_CHAIN, DMSH_VK_CHAIN, DM_GAME_ID, DMSH_VK_ABI, err, sizeof err)) { VRED("mod shader library %s refused: %s; the mod's own shaders are not drawn", p, err); continue; }
         if (L->differs != g_lib.differs || L->h->subgroup_size != g_lib.h->subgroup_size || L->h->ssbo_align != g_lib.h->ssbo_align) {
             VRED("mod shader library %s refused: made for other translator answers or another ABI than the game's library (subgroups %u / %u, storage buffers %u / %u); the mod's own "
                  "shaders are not drawn", p, L->h->subgroup_size, g_lib.h->subgroup_size, L->h->ssbo_align, g_lib.h->ssbo_align);
             vka_shlib_close(L); continue;
         }
-        VLOG("mod shader library %s: %u shaders, %.1f MB, searched after the game's", p, L->h->entry_count, L->size / 1e6); g_nmlib++;
+        VLOG("mod shader library %s: %u shaders, %.1f MB, searched after the game's", p, L->h->entry_count, L->size / 1e6); __atomic_store_n(&g_nmlib, g_nmlib + 1, __ATOMIC_RELEASE);
     }
     free(list);
 }
 static const dmsh_vk_entry *lib_find(uint64_t key, const vka_shlib **L) {
     const dmsh_vk_entry *e = vka_shlib_find(&g_lib, key); *L = &g_lib;
     unsigned n = __atomic_load_n(&g_nmlib, __ATOMIC_ACQUIRE);   // (vka_shader_lib_add publishes a library after it is opened)
-    for (unsigned i = 0; !e && i < n; i++) if ((e = vka_shlib_find(&g_mlib[i], key))) *L = &g_mlib[i];
+    for (unsigned i = 0; !e && i < n; i++) { const vka_shlib *m = mlib_at(i); if ((e = vka_shlib_find(m, key))) *L = m; }
     return e;
 }
 // PEANUTS end
@@ -1212,10 +1222,11 @@ void vka_prog_put(uint64_t serial, const vka_progsh *ps) { pthread_mutex_lock(&g
 // about every two seconds (vka_shader_live_poll), so a library written there while the game runs is taken without a restart
 static _Atomic unsigned g_lib_gen;   // raised at each added library, for the caches of program results elsewhere (vka_draw.c prog_ps)
 unsigned vka_shader_lib_gen(void) { return atomic_load_explicit(&g_lib_gen, memory_order_acquire); }
-static char g_added[VKA_MOD_LIBS][96]; static unsigned g_nadded;   // the file names taken from shaders/live/ (under g_mu)
+typedef char vka_libname[96];
+static vka_libname *g_added; static unsigned g_nadded, g_addcap;   // the file names taken from shaders/live/ (under g_mu)
 static int lib_add_locked(const char *path, char *err, size_t errn) {   // caller holds g_mu, the game's library loaded; → 1 taken
-    if (g_nmlib == VKA_MOD_LIBS) { snprintf(err, errn, "already %d added libraries", VKA_MOD_LIBS); return 0; }
-    vka_shlib *L = &g_mlib[g_nmlib];
+    vka_shlib *L = mlib_next();
+    if (!L) { snprintf(err, errn, "already %d added libraries: the shaders it holds are drawn from the next start", VKA_MLIB_BLOCK * VKA_MLIB_BLOCKS); return 0; }
     if (!vka_shlib_open(L, path, DMSH_CHAIN, DMSH_VK_CHAIN, DM_GAME_ID, DMSH_VK_ABI, err, errn)) return 0;
     if (L->differs != g_lib.differs || L->h->subgroup_size != g_lib.h->subgroup_size || L->h->ssbo_align != g_lib.h->ssbo_align) {
         snprintf(err, errn, "made for other translator answers or another ABI than the game's library (subgroups %u / %u, storage buffers %u / %u)",
@@ -1235,19 +1246,23 @@ static void live_dir(char *out, size_t n) { const char *dir = dm_module_dir(); s
 static int name_cmp(const void *a, const void *b) { return strcmp((const char *)a, (const char *)b); }
 static void live_scan_locked(void) {   // caller holds g_mu, the game's library loaded: the shaders/live/*.lib not taken yet, oldest name first
     char d[1024]; live_dir(d, sizeof d); DIR *dp = opendir(d); if (!dp) return;
-    char names[VKA_MOD_LIBS][96]; unsigned nn = 0; struct dirent *de;
-    while ((de = readdir(dp)) && nn < VKA_MOD_LIBS) {
+    vka_libname *names = NULL; unsigned nn = 0, cap = 0; struct dirent *de;
+    while ((de = readdir(dp))) {
         size_t l = strlen(de->d_name); if (l < 5 || l >= sizeof names[0] || strcmp(de->d_name + l - 4, ".lib")) continue;
         int seen = 0; for (unsigned i = 0; i < g_nadded; i++) if (!strcmp(g_added[i], de->d_name)) seen = 1;
-        if (!seen) snprintf(names[nn++], sizeof names[0], "%s", de->d_name);
+        if (seen) continue;
+        if (nn == cap) { vka_libname *g = realloc(names, sizeof *names * (cap = cap ? 2 * cap : 16)); if (!g) break; names = g; }
+        snprintf(names[nn++], sizeof names[0], "%s", de->d_name);
     }
     closedir(dp);
-    qsort(names, nn, sizeof names[0], name_cmp);
-    for (unsigned i = 0; i < nn && g_nadded < VKA_MOD_LIBS; i++) {
+    if (nn) qsort(names, nn, sizeof names[0], name_cmp);
+    for (unsigned i = 0; i < nn; i++) {
+        if (g_nadded == g_addcap) { vka_libname *g = realloc(g_added, sizeof *g_added * (g_addcap ? 2 * g_addcap : 64)); if (!g) break; g_added = g; g_addcap = g_addcap ? 2 * g_addcap : 64; }
         char p[1200], err[256] = ""; snprintf(p, sizeof p, "%s/%s", d, names[i]);
         snprintf(g_added[g_nadded++], sizeof g_added[0], "%s", names[i]);   // (refused or taken: not tried again this run)
         if (!lib_add_locked(p, err, sizeof err)) VRED("shader library %s not added: %s", p, err);
     }
+    free(names);
 }
 void vka_shader_live_poll(void) {   // the replay, once a frame: about every 120 frames, the folder again when it changed
     static unsigned n; static struct timespec last; if (++n % 120) return;
