@@ -17,6 +17,10 @@ A native port of the Nintendo Switch 2 release of Persona 3 Reload (title `04009
 
 **You need your own copy of the game.** This repository contains no game files, keys or shader libraries, and does not explain how to obtain them.
 
+> **New in 1.1.3**: the battle guide works in the first session, re-picking a moved game file works, a failed save import says so, and shaders built while playing are no longer left out.
+>
+> **New in 1.1.2**: Prepare works with a game file picked without "All files access".
+
 ## Requirements
 
 - An arm64 Android 12+ device with an Adreno GPU. Only the AYN Thor (Snapdragon 8 Gen 2, Adreno 740, 16 GB RAM) has been tested.
