@@ -68,6 +68,11 @@ class Wiring(unittest.TestCase):
         self.assertIn('if (p.why == Problem.Why.ABORTED) {', up, 'a closed question leaves the download ready to install again')
         self.assertLess(body.index('watch(a);'), body.index('Install.free(app, gameAgreed)'), 'the question shows at once in the game\'s process too')
         self.assertLess(body.index('Install.check(app, apk)'), body.index('Install.commit('))
+        self.assertLess(body.index('ApkDownload.verify(apk, o.apk)'), body.index('Install.check(app, apk)'), 'the SHA-256 is checked again before the installer gets the file')
+        self.assertIn('if (bad.why == Problem.Why.MISMATCH) ApkDownload.clear(dir(app));', body, 'a file that is not the release\'s is deleted')
+        solo = read(UPDATE.parent.parent / 'nxnative' / 'android' / 'SoloMenu.java')
+        self.assertIn('ask("Download the update again?"', solo, 'the in-game menu asks to download a damaged update again')
+        self.assertIn('p.why.next == dev.peanuts.update.Problem.Next.AGAIN', solo)
         self.assertIn('if (resumed && !gone(a)) Updates.ask(a); else waiting = true;', up, 'the question waits for the app to be in front')
 
     def test_every_next_step_has_its_button(self):

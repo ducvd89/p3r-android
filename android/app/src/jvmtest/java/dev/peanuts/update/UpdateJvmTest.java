@@ -397,8 +397,22 @@ public final class UpdateJvmTest {
         eq("1.0 GB", Problem.mb(1L << 30), "size");
     }
 
+    /** The file is read again just before the installer gets it (Updates.install): the release's file passes; a changed, cut or lost one is MISMATCH, whose button downloads again */
+    static void verify() throws Exception {
+        fresh();
+        File kept = run();
+        byte[] bad = FILE.clone();
+        bad[7] ^= 1;
+        ApkDownload.verify(kept, want(FILE));
+        eq(Problem.Next.AGAIN, fails(Problem.Why.MISMATCH, () -> { Files.write(kept.toPath(), bad); ApkDownload.verify(kept, want(FILE)); return kept; }, "changed after its download").why.next, "its button");
+        fails(Problem.Why.MISMATCH, () -> { Files.write(kept.toPath(), Arrays.copyOf(FILE, 10)); ApkDownload.verify(kept, want(FILE)); return kept; }, "cut after its download");
+        fails(Problem.Why.MISMATCH, () -> { kept.delete(); ApkDownload.verify(kept, want(FILE)); return kept; }, "gone (Android emptied the cache)");
+        fails(Problem.Why.NO_CHECKSUM, () -> { ApkDownload.verify(kept, new ApkDownload.Want("v1", "app.apk", URL, FILE.length, null)); return kept; }, "a release with no checksum");
+    }
+
     public static void main(String[] a) throws Exception {
         download();
+        verify();
         http();
         apk();
         words();

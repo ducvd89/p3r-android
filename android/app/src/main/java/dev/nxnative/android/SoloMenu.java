@@ -647,7 +647,11 @@ final class SoloMenu extends View {
                     case RUNNING: { long t = dev.peanuts.update.Updates.total(), d = dev.peanuts.update.Updates.done(); return "Downloading " + (t > 0 ? (int) (100 * d / t) + " %" : "…"); }
                     case READY: return (o == null ? "" : o.tag + " ") + "ready: install ›";
                     case INSTALLING: return "Installing…";
-                    case FAILED: { dev.peanuts.update.Problem p = dev.peanuts.update.Updates.problem(); return "Failed" + (p == null || p.getMessage() == null ? "" : ": " + p.getMessage()) + " ›"; }
+                    case FAILED: {
+                        dev.peanuts.update.Problem p = dev.peanuts.update.Updates.problem();
+                        if (again(p)) return p.why.title + ": download again ›";
+                        return "Failed" + (p == null || p.getMessage() == null ? "" : ": " + p.getMessage()) + " ›";
+                    }
                     default: return "v" + Updater.version(act) + (upToDate ? ": latest ›" : ": check ›");
                 }
             }
@@ -669,11 +673,23 @@ final class SoloMenu extends View {
                         });
                         break;
                     case CHECKING: case RUNNING: break;
+                    case FAILED:
+                        if (again(dev.peanuts.update.Updates.problem()) && o() != null) {   // the file is not the release's (its SHA-256): deleted, never installed
+                            ask("Download the update again?", "The downloaded file does not match the release's checksum, so it was deleted and not installed.", () -> {
+                                dev.peanuts.update.Updates.download(act, true);
+                                note("Downloading " + o().tag + " again.");
+                            });
+                            break;
+                        }
+                        // other failures: check again (a later press downloads or installs what the check finds)
                     default: checkAsked = true; upToDate = false; dev.peanuts.update.Updates.check(act, Updater.source(act)); break;
                 }
             }
         };
     }
+
+    /** A failure whose fix is a new download (a damaged or changed file: Problem.Next.AGAIN) */
+    private static boolean again(dev.peanuts.update.Problem p) { return p != null && p.why.next == dev.peanuts.update.Problem.Next.AGAIN; }
 
     private File downloads() { return Environment.isExternalStorageManager() ? Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) : null; }
     private File exportsDir() { return act.getExternalFilesDir("exports"); }

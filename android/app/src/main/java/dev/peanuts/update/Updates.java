@@ -325,7 +325,7 @@ public final class Updates {
             Problem bad = null;
             File apk = ApkDownload.apk(dir(app));
             try {
-                if (!apk.isFile() || apk.length() != o.apk.size) throw new Problem(Problem.Why.MISMATCH, "the file is gone");   // Android may empty the cache
+                ApkDownload.verify(apk, o.apk);   // size and SHA-256 again (Android may have emptied the cache, or the file changed): MISMATCH deletes it and asks for a new download
                 Install.check(app, apk);
                 Install.commit(app, apk, o.apk.sha256, TOLD);
             }

@@ -133,6 +133,20 @@ public final class ApkDownload {
         return apk;
     }
 
+    /**
+     * Throws MISMATCH unless the file's size and SHA-256 are the release's: read again just before it goes to Android's installer, since a download that was
+     * checked may wait there (cache, a restart of the app) and change. The installer's copy is hashed once more as it is written (Install.commit)
+     */
+    public static void verify(File apk, Want w) throws Problem {
+        if (w.sha256 == null || !w.sha256.matches("[0-9a-f]{64}")) throw new Problem(Problem.Why.NO_CHECKSUM, w.name);
+        if (!apk.isFile() || apk.length() != w.size) throw new Problem(Problem.Why.MISMATCH, apk.isFile() ? apk.length() + " bytes of " + w.size : "the file is gone");
+        String got;
+        try { got = sha(apk, w.size, null, () -> false); }
+        catch (Problem e) { throw e; }
+        catch (IOException e) { throw new Problem(Problem.Why.MISMATCH, "not readable: " + e); }
+        if (!got.equals(w.sha256)) throw new Problem(Problem.Why.MISMATCH, "SHA-256 " + got + ", the release says " + w.sha256);
+    }
+
     /** Fills the part to the release's size */
     private static void fetch(File dir, Want w, Predicate<String> host, Web web, Device d, Progress p, BooleanSupplier stop) throws Problem {
         File part = part(dir);
