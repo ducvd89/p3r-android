@@ -93,6 +93,30 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private AudioFocusRequest focus;
     private final AudioFocus focusState = new AudioFocus();
     private boolean requestFocus() { boolean g = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED; focusState.requested(g); return g; }
+
+    /**
+     * PEANUTS: the game's audio focus as Play with other apps' sound says (PeanutsPrefs.mixAudio): at the start, and live from the one-game menu's Audio page
+     * (SoloMenu). mix: no focus, so music or a video of another app keeps playing beside the game, and only a phone call interrupts it, through the audio mode
+     * (AudioFocus.interrupts). Off: the focus request, which pauses the other app's playing; a loss of it interrupts the game's sound (AudioFocus)
+     */
+    void audioShare(boolean mix) {
+        if (audio == null) return;
+        if (mix) {
+            if (focus != null) { audio.abandonAudioFocusRequest(focus); focus = null; }   // no listener calls any more: a loss it had reported ends below
+            if (audioMode == null) { audioMode = m -> Native.audioInterrupt(AudioFocus.interrupts(m)); audio.addOnModeChangedListener(getMainExecutor(), audioMode); }
+            Native.audioInterrupt(AudioFocus.interrupts(audio.getMode()));
+            Native.note("audio: playing with other apps' sound, no audio focus");
+            return;
+        }
+        if (audioMode != null) { audio.removeOnModeChangedListener(audioMode); audioMode = null; }
+        if (focus == null) focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_UNKNOWN).build())
+                .setOnAudioFocusChangeListener(f -> Native.audioInterrupt(focusState.changed(f)), ui)
+                .build();
+        // Granted at once calls no listener: an interruption the screen that went saw (a call while in the background) is over for this one
+        if (requestFocus()) Native.audioInterrupt(false);
+        else Native.note("audio focus not granted");
+    }
     private AudioManager.OnModeChangedListener audioMode;   // PEANUTS: Play with other apps' sound: no focus, a phone call interrupts the sound through the audio mode (AudioFocus.interrupts)
     private volatile AudioDeviceCallback route;
     private boolean routeReady;
@@ -1708,20 +1732,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // PEANUTS begin: Settings › App › Extras › Play with other apps' sound (PeanutsPrefs.mixAudio, off by default; #819). On: no audio focus, so the game plays
         // beside a video in picture-in-picture or music, and only a phone call interrupts it, through the audio mode (AudioFocus.interrupts), which also ends an
         // interruption the screen that went saw once the call is over. Off: the focus request below, as before
-        if (dev.peanuts.PeanutsPrefs.mixAudio(this)) {
-            audioMode = m -> Native.audioInterrupt(AudioFocus.interrupts(m));
-            audio.addOnModeChangedListener(getMainExecutor(), audioMode);
-            Native.audioInterrupt(AudioFocus.interrupts(audio.getMode()));
-            Native.note("audio: playing with other apps' sound, no audio focus (Settings › App › Extras)");
-        } else {
-            focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_UNKNOWN).build())
-                    .setOnAudioFocusChangeListener(f -> Native.audioInterrupt(focusState.changed(f)), ui)
-                    .build();
-            // Granted at once calls no listener: an interruption the screen that went saw (a call while in the background) is over for this one
-            if (requestFocus()) Native.audioInterrupt(false);
-            else Native.note("audio focus not granted at start");
-        }
+        audioShare(dev.peanuts.PeanutsPrefs.mixAudio(this));
         // PEANUTS end
         // The callback first reports the devices already there: only later changes reopen the streams
         route = new AudioDeviceCallback() {

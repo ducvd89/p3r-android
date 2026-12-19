@@ -17,9 +17,9 @@ A native port of the Nintendo Switch 2 release of Persona 3 Reload (title `04009
 
 **You need your own copy of the game.** This repository contains no game files, keys or shader libraries, and does not explain how to obtain them.
 
-> **New in 1.1.3**: the battle guide works in the first session, re-picking a moved game file works, a failed save import says so, and shaders built while playing are no longer left out.
+> **New in 1.1.4**: your music and videos keep playing during the game (game menu, Audio › Other apps' sound), and App update checks the download's SHA-256 again before installing it, offering to download it again if it does not match.
 >
-> **New in 1.1.2**: Prepare works with a game file picked without "All files access".
+> **New in 1.1.3**: the battle guide works in the first session, re-picking a moved game file works, a failed save import says so, and shaders built while playing are no longer left out.
 
 ## Requirements
 
@@ -57,7 +57,7 @@ With JDK 21 and the Android SDK and NDK:
 ```bash
 cd android/app
 ./gradlew apk -PnxApp=peanuts -PnxAppId=p3r -PnxPackage=com.cid.p3r \
-  -PnxLabel="Persona 3 Reload" -PnxGames=040091C0232EE000 -PnxIcon=p3r -PnxVersion=1.1.3 -PnxSolo=true -PnxUpdateRepo=ducvd89/p3r-android \
+  -PnxLabel="Persona 3 Reload" -PnxGames=040091C0232EE000 -PnxIcon=p3r -PnxVersion=1.1.4 -PnxSolo=true -PnxUpdateRepo=ducvd89/p3r-android \
   -PnxPackStage=<on-device packer stage> -PnxBloodframe=<bloodframe pack>
 ```
 

@@ -27,8 +27,12 @@ class Wiring(unittest.TestCase):
     # mode stands in for a phone call
     def test_play_with_other_apps_sound(self):
         t = ACTIVITY.read_text(encoding='utf-8')
-        i = t.index('if (dev.peanuts.PeanutsPrefs.mixAudio(this)) {')
-        on, off = t[i:t.index('// PEANUTS end', i)].split('} else {')
+        self.assertIn('audioShare(dev.peanuts.PeanutsPrefs.mixAudio(this));', t)            # the start takes the setting
+        i = t.index('void audioShare(boolean mix) {')
+        body = t[i:t.index('\n    }\n', i)]
+        on, off = body[body.index('if (mix) {'):].split('return;\n', 1)
+        self.assertIn('audio.abandonAudioFocusRequest(focus); focus = null;', on)         # switched on while playing: the focus goes
+        self.assertIn('removeOnModeChangedListener(audioMode); audioMode = null;', off)  # switched off: the mode listener goes
         self.assertIn('Native.audioInterrupt(AudioFocus.interrupts(m))', on)              # the mode listener goes through AudioFocus
         self.assertIn('addOnModeChangedListener(', on)
         self.assertNotIn('requestFocus()', on)                                              # on: no focus asked for
@@ -38,7 +42,16 @@ class Wiring(unittest.TestCase):
         start = t[t.index('protected void onStart()'):t.index('protected void onResume()')]
         self.assertIn('if (audio != null && audioMode != null) Native.audioInterrupt(AudioFocus.interrupts(audio.getMode()));', start)
         self.assertLess(start.index('AudioFocus.interrupts(audio.getMode())'), start.index('Native.lifecycle(2)'))   # the return follows the mode as it is now
-        self.assertIn('getBoolean("mix_audio", false)', PREFS.read_text(encoding='utf-8'))  # off by default
+        prefs = PREFS.read_text(encoding='utf-8')
+        self.assertIn('getBoolean("mix_audio", MIX_AUDIO_DEFAULT)', prefs)
+        self.assertIn('MIX_AUDIO_DEFAULT = dev.nxnative.android.BuildConfig.SOLO;', prefs)  # off in the launcher, on in a one-game app (P3R-Android)
+
+    def test_one_game_menu_switches_it_live(self):
+        menu = (ACTIVITY.parent / 'SoloMenu.java').read_text(encoding='utf-8')
+        row = menu[menu.index('new Row("Other apps\' sound", TOGGLE)'):]
+        row = row[:row.index('});')]
+        self.assertIn('dev.peanuts.PeanutsPrefs.mixAudio(act, mix);', row)                # the same setting as the launcher's row
+        self.assertIn('act.audioShare(mix);', row)                                          # applied to the running game at once
 
     def test_settings_value_follows_the_audio_preference(self):
         settings = (PREFS.parent / 'ui/LibrarySettings.java').read_text(encoding='utf-8')

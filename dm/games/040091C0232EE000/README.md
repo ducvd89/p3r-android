@@ -395,6 +395,16 @@ Prepare works for a .nup picked without All files access (GitHub issues 3 and 4:
 path in app storage where nothing exists; Prepare's checks asked whether that path exists. Checked on the Thor with All files access denied, no card and
 no pack: Prepare ran from the picked file. Prepare list and options unchanged.
 
+## 1.1.4 (2026-12-19)
+
+- Other apps' music and videos keep playing during the game (owner): `PeanutsPrefs.MIX_AUDIO_DEFAULT = BuildConfig.SOLO`, so the one-game app asks for no audio
+  focus by default; a phone call still interrupts the game's sound through the audio mode. The game menu's Audio › Other apps' sound switches it live
+  (`GameActivity.audioShare`). Installed on the Thor; not yet tried with music playing.
+- App update reads the downloaded APK again (size and SHA-256 against the release's digest, `ApkDownload.verify`) right before Android's installer gets it; a mismatch
+  deletes it and the game menu asks "Download the update again?". Not run on the device.
+- Issue 7 (Snapdragon 685 / SM6225): SIGILL on `CASA` in sdk at `nnosInitialize`; the game's code needs ARMv8.1 atomics, so Cortex-A53/A73-only phones cannot run it.
+Prepare list unchanged (1,750 keys). Options unchanged (`OptionReset.EPOCH` 2).
+
 ## 1.1.3 (2026-12-17)
 
 Fixes from a code review (all built and installed on the Thor; not yet tried on the device):

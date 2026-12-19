@@ -567,6 +567,17 @@ final class SoloMenu extends View {
                 try { am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0); } catch (SecurityException e) { note("Android did not allow the change: use the volume buttons."); }
             }
         });
+        // Play with other apps' sound (PeanutsPrefs.mixAudio, the launcher's Settings › App › Extras row): music or a video keeps playing beside the game. Live
+        rows.add(new Row("Other apps' sound", TOGGLE) {
+            @Override boolean on() { return dev.peanuts.PeanutsPrefs.mixAudio(act); }
+            @Override String value() { return on() ? "Play beside the game" : "Pause while playing"; }
+            @Override void change(int dir) {
+                boolean mix = !on();
+                dev.peanuts.PeanutsPrefs.mixAudio(act, mix);
+                act.audioShare(mix);
+                note(mix ? "Music and videos of other apps keep playing with the game." : "The game pauses other apps' music and videos.");
+            }
+        });
     }
 
     private void screen() {
