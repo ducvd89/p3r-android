@@ -24,7 +24,7 @@ A native port of the Nintendo Switch 2 release of Persona 3 Reload (title `04009
 ## Requirements
 
 - An arm64 Android 12+ device with an Adreno GPU. Only the AYN Thor (Snapdragon 8 Gen 2, Adreno 740, 16 GB RAM) has been tested.
-- Your game as a `.nup` file (the game package that Peanuts Native's app makes when it imports a game), made from your own copy with update `v262144`.
+- Your game as a `.nup` game package, made from your own copy with update `v262144`.
 
 ## Install and play
 
@@ -65,6 +65,6 @@ The packer stage comes from `android/ondevice/build.sh <work dir> all`, then `pe
 
 ## Credits and licence
 
-Started from [Peanuts Native](https://github.com/igawa6/peanuts-native), Banana Native and [nxnative](https://github.com/seedds/nxnative). Also uses Swap2-Native contributors' work, EddizEge's file-backed memory pools, [Ryujinx](https://github.com/Ryujinx/Ryujinx)'s shader translator, [Eden](https://git.eden-emu.dev/eden-emu/eden), [Mesa](https://gitlab.freedesktop.org/mesa/mesa) Turnip, [libadrenotools](https://github.com/bylaws/libadrenotools), [Snapdragon GSR](https://github.com/SnapdragonStudios/snapdragon-gsr), [AMD FidelityFX](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK), [lsfg-vk](https://github.com/PancakeTAS/lsfg-vk), MAKO FG by Eugenio Segala and [ooz](https://github.com/powzix/ooz). Full list: [android/NOTICE.md](../android/NOTICE.md) and [dm/third_party/README.md](../dm/third_party/README.md).
+Contains code from Peanuts Native, Banana Native and [nxnative](https://github.com/seedds/nxnative), and is not affiliated with those projects. Also uses Swap2-Native contributors' work, EddizEge's file-backed memory pools, [Ryujinx](https://github.com/Ryujinx/Ryujinx)'s shader translator, [Eden](https://git.eden-emu.dev/eden-emu/eden), [Mesa](https://gitlab.freedesktop.org/mesa/mesa) Turnip, [libadrenotools](https://github.com/bylaws/libadrenotools), [Snapdragon GSR](https://github.com/SnapdragonStudios/snapdragon-gsr), [AMD FidelityFX](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK), [lsfg-vk](https://github.com/PancakeTAS/lsfg-vk), MAKO FG by Eugenio Segala and [ooz](https://github.com/powzix/ooz). Full list: [android/NOTICE.md](../android/NOTICE.md) and [dm/third_party/README.md](../dm/third_party/README.md).
 
 Licensed [GPL-3.0-or-later](../LICENSE). MIT-derived code keeps its notice ([LICENSE-MIT](../LICENSE-MIT)) and third-party components keep their own licences. The APK includes the MAKO-FG model (CC BY-NC 4.0), so **the APK may not be used commercially**. Not affiliated with ATLUS, SEGA, Nintendo, Qualcomm, Valve or the developers of Lossless Scaling.
