@@ -317,6 +317,24 @@ int dm_fps_lock_engine(void) { lock_found(); return (nrow || fb.n) && !floor_onl
 // whatever the frame rate it presents (peanuts.c, the game's pace for the audio output)
 int dm_fps_lock_unreal(void) { lock_found(); return ue[0].what != NULL || ue_missing; }
 int dm_fps_lock_floor(void) { lock_found(); for (int r = 0; r < nrow; r++) if (follows_game(rows[r]->kind)) return 1; return 0; }   // the game picks its interval at or above a floor the host writes, or by the step count it writes
+// DM_FPS_FREE_INTERVAL (default 1, read at each cap change): at a cap the present interval cannot hold (40, 45: not whole vsyncs of the 60 Hz tick), Unreal's interval
+// (rhi.SyncInterval) is written 1 when a rate row (t.MaxFPS) holds the cap, so that row sets the pace. Before, the interval stayed the game's own 2 and the game ran at 30
+// whatever the cap (Persona 3 Reload at a 40 cap on the AYN Thor, 2026-12-21: t.MaxFPS 40, rhi.SyncInterval 2, 29.5 fps; at the 60 cap 39-40 fps in the same place).
+// 0: the interval left as the game sets it, as before
+static int free_interval(int t, const lock_t *L) {
+    if (t <= 0 || 60 % t == 0 || L->kind != VSYNCS_I32 || L < ue || L >= ue + 3) return 0;
+    const char *e = getenv("DM_FPS_FREE_INTERVAL"); if (e && *e && !atoi(e)) return 0;
+    for (int r = 0; r < nrow; r++) { int k = rows[r]->kind; if (!vsync_kind(k) && k != TICKS_U32 && k != MODE_U32 && rate_ok(k, t)) return 1; }
+    return 0;
+}
+// The cap free_interval holds by a rate row, else 0: the host's frame limiter paces it too (fps_limit_wait). Persona 3 Reload took t.MaxFPS 40 and still ran 50 fps
+// with the interval at 1 (AYN Thor, 2026-12-21): the variable alone does not hold its rate in this game
+int dm_fps_target(void);   // below
+static int free_cap(void) {
+    lock_found(); int t = dm_fps_target();
+    for (int r = 0; r < nrow; r++) if (free_interval(t, rows[r])) return t;
+    return 0;
+}
 static int steps_row(void) { lock_found(); for (int r = 0; r < nrow; r++) if (rows[r]->kind == STEPS_I32) return 1; return 0; }
 // The cap: DM_FPS_TARGET or the profile's fps_target at start, then whatever the front end sets while the game runs (dm_fps_target_set: the Android launcher's in-game panel,
 // DM_CTL "fps <n>"). 0 = the game's own; else 15, 20, 30, 40, 45 or 60, each applied by the limiters that can hold it (rate_ok)
@@ -648,6 +666,7 @@ static void fps_limit_wait(void) {
     // PEANUTS: Preserve fixed-rate cinematics.
     int fixed = dm_fps_elapsed_step() && (__atomic_load_n((const uint32_t *)(dm_fps_state + 0x24), __ATOMIC_RELAXED) || dm_movie_playing());
     if (fixed) lim = 30;
+    { int fc = fixed ? 0 : free_cap(); if (fc && (!lim || fc < lim)) lim = fc; }   // a 40 or 45 cap the interval cannot hold (free_cap)
     static uint64_t next; static uint32_t last_gen;   // PEANUTS(upstream-candidate): reset pacer phase immediately on live panel cap changes
     uint32_t gen = atomic_load(&g_fps_limit_gen);
     if (gen != last_gen) { last_gen = gen; next = 0; }
@@ -740,7 +759,10 @@ void dm_fps_lock_tick(void) {
                 }
             }
         }
-        else for (int r = 0; r < nrow; r++) if (!rate_ok(rows[r]->kind, t) && rows[r]->kind != STEPS_I32) LOG("main: %s cannot hold %d fps (whole vsyncs only): left as the game sets it (%s)", rows[r]->what, t, src);
+        else for (int r = 0; r < nrow; r++) if (!rate_ok(rows[r]->kind, t) && rows[r]->kind != STEPS_I32) {
+            if (free_interval(t, rows[r])) LOG("main: %s held at 1 vsync: the frame limit paces %d fps (%s; DM_FPS_FREE_INTERVAL)", rows[r]->what, t, src);
+            else LOG("main: %s cannot hold %d fps (whole vsyncs only): left as the game sets it (%s)", rows[r]->what, t, src);
+        }
         target = t; start_cap = first && t;
         if (!first) for (int r = 0; r < NROWS; r++) nlog[r] = over[r] = 0;
     }
@@ -766,7 +788,7 @@ void dm_fps_lock_tick(void) {
     }
     if (fb.n) fb_tick(target, src);
     for (int r = 0; r < nrow; r++) {
-        const lock_t *L = rows[r]; if (!rate_ok(L->kind, target) || L->kind == STEPS_I32) continue;   // step counts: steps_tick
+        const lock_t *L = rows[r]; if ((!rate_ok(L->kind, target) && !free_interval(target, L)) || L->kind == STEPS_I32) continue;   // step counts: steps_tick; free_interval: 60 / 40 = 1
         uint64_t obj = row_obj(L); if (!obj) continue;   // not created yet
         if (L->kind == MIN_VSYNCS_I32) { sead_pin(obj + L->field, 0); sead_ctl_tune(obj + L->field, target, src); }
         if (L->kind == FPS_F64) {

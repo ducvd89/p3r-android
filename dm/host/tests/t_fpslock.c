@@ -135,7 +135,16 @@ static void check(int which) {
         dm_fps_target_set(0, "test"); dm_fps_lock_tick(); assert(*f == 30 && writes == 3);   // back to the game's own
     }
     else if (which == 7) assert(fabsf(*f - (1000.0f / 60 - 0.5f)) < 0.001f && writes == 1);
-    else if (which == 8) assert(f[0] == 60 && f[1] == 60 && sync[0] == 1 && sync[1] == 1 && writes == 4);
+    else if (which == 8) {
+        assert(f[0] == 60 && f[1] == 60 && sync[0] == 1 && sync[1] == 1 && writes == 4);
+        dm_fps_target_set(30, "test"); dm_fps_lock_tick(); assert(f[0] == 30 && sync[0] == 2 && sync[1] == 2 && writes == 8);
+        dm_fps_target_set(40, "test"); dm_fps_lock_tick(); assert(f[0] == 40 && f[1] == 40 && sync[0] == 1 && sync[1] == 1 && writes == 12);   // t.MaxFPS paces 40: the interval at 1 (free_interval)
+        sync[0] = sync[1] = 2; dm_fps_lock_tick(); assert(sync[0] == 1 && sync[1] == 1 && writes == 14);   // the game's 2 again: written back
+        setenv("DM_FPS_FREE_INTERVAL", "0", 1);
+        dm_fps_target_set(30, "test"); dm_fps_lock_tick(); assert(sync[0] == 2 && writes == 18);
+        dm_fps_target_set(45, "test"); dm_fps_lock_tick(); assert(f[0] == 45 && sync[0] == 2 && sync[1] == 2 && writes == 20);   // off: the interval left as the game sets it
+        unsetenv("DM_FPS_FREE_INTERVAL");
+    }
     else if (which == 9) {
         assert(sync[0] == 1 && sync[1] == 1 && writes == 2);
         dm_fps_lock_tick(); assert(writes == 2);

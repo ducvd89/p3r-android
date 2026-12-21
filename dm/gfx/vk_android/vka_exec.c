@@ -1213,6 +1213,50 @@ static VkImageAspectFlags copy_aspect(const vka_img *im, const char *what) {
     return 0;
 }
 // Buffer ↔ texture: c->src is the buffer's guest address. Rows are SetCopyRowStride bytes apart (tightly packed without it), layers / slices SetCopyImageStride
+// PEANUTS: DM_VK_B2T_SNAP=<VkFormat number> (diagnostic, live): each buffer → 3D texture copy into an image of that Vulkan format has its source bytes, as the game's
+// memory holds them when the copy is replayed, written to $HOME/b2t-<serial>-a.bin, and the same range again 30 presents later as b2t-<serial>-b.bin (vka_b2t_snap_tick),
+// with one log line each: source address, bytes, strides, region, and how many of its first 256 words are large B10G11R11 floats (an exponent of 20 or more, 32 and up, in
+// any channel). With an image dump of the volume (DM_VK_IMG_DUMP) it tells a fill whose source was already wrong from one the game's next write reached before the GPU ran
+// the copy (Persona 3 Reload's over-bright scene: its B10G11R11 lighting volume, garbage in its first ~680 bytes, game README)
+typedef struct { uint64_t src, n; char name[48]; unsigned left; } b2t_snap_t;
+static b2t_snap_t g_b2ts[64]; static int g_nb2ts; static pthread_mutex_t g_b2tmu = PTHREAD_MUTEX_INITIALIZER;
+static unsigned b2t_big(const uint8_t *b, uint64_t n) {
+    unsigned k = 0; for (uint64_t i = 0; i + 4 <= n && i < 1024; i += 4) { uint32_t v; memcpy(&v, b + i, 4); k += ((v >> 6) & 31) >= 20 || ((v >> 17) & 31) >= 20 || ((v >> 27) & 31) >= 20; }
+    return k;
+}
+static void b2t_write(const char *name, char which, uint64_t src, uint64_t n, const char *when) {
+    const char *home = getenv("HOME"); if (!home || n > (4u << 20)) return;
+    uint8_t *b = malloc((size_t)n); if (!b) return;
+    if (!vka_cpu_read_gpu(src, n, b)) { VLOG("b2t snap: %s: the source %#llx (%llu bytes) is not readable %s", name, (unsigned long long)src, (unsigned long long)n, when); free(b); return; }
+    char p[600]; snprintf(p, sizeof p, "%s/%s-%c.bin", home, name, which);
+    FILE *f = fopen(p, "wb"); if (f) { fwrite(b, 1, (size_t)n, f); fclose(f); }
+    struct timespec rt; clock_gettime(CLOCK_REALTIME, &rt);
+    VLOG("b2t snap: %s source %#llx, %llu bytes %s: %u of the first 256 words large -> %s (%lld.%03ld)", name, (unsigned long long)src, (unsigned long long)n, when,
+         b2t_big(b, n), f ? p : "(not written)", (long long)rt.tv_sec, rt.tv_nsec / 1000000);
+    free(b);
+}
+// A range of guest memory as it is now ($HOME/<name>-a.bin) and 30 presents later (<name>-b.bin), each with a log line (DM_VK_B2T_SNAP's copies, vka_draw.c atlas_note)
+void vka_snap_range(const char *name, uint64_t src, uint64_t n) {
+    b2t_write(name, 'a', src, n, "at the replay");
+    pthread_mutex_lock(&g_b2tmu);
+    if (g_nb2ts < 64) { b2t_snap_t *e = &g_b2ts[g_nb2ts++]; e->src = src; e->n = n; e->left = 30; snprintf(e->name, sizeof e->name, "%s", name); }
+    pthread_mutex_unlock(&g_b2tmu);
+}
+static void b2t_snap(const p_copy_b2t *c, vka_img *im, int vkf, uint64_t span, size_t row, size_t img, int nz) {
+    const char *e = getenv("DM_VK_B2T_SNAP"); if (!e || atoi(e) != vkf) return;
+    VLOG("b2t snap: copy into serial %llu (%ux%ux%u, VkFormat %d), region %d,%d,%d %dx%dx%d, row stride %zu, image stride %zu, layers %d", (unsigned long long)im->serial, im->w, im->h, im->depth, vkf,
+         c->r.xoffset, c->r.yoffset, c->r.zoffset, c->r.width, c->r.height, c->r.depth, row, img, nz);
+    char nm[48]; snprintf(nm, sizeof nm, "b2t-%llu", (unsigned long long)im->serial);
+    vka_snap_range(nm, c->src, span);
+}
+void vka_b2t_snap_tick(void) {   // each present (vka_present_fill): the second snapshot of each copy, 30 presents after its replay
+    if (!g_nb2ts) return;
+    b2t_snap_t due[64]; int nd = 0;
+    pthread_mutex_lock(&g_b2tmu);
+    for (int i = 0; i < g_nb2ts; ) { if (--g_b2ts[i].left == 0) { due[nd++] = g_b2ts[i]; g_b2ts[i] = g_b2ts[--g_nb2ts]; } else i++; }
+    pthread_mutex_unlock(&g_b2tmu);
+    for (int i = 0; i < nd; i++) b2t_write(due[i].name, 'b', due[i].src, due[i].n, "30 presents later");
+}
 static void copy_bt(const p_copy_b2t *c, int to_tex) {
     if (!c->tex) return;
     vka_img *im = to_tex ? vka_tex_get(c->tex, g_cb) : vka_tex_get_src(c->tex, g_cb);   // PEANUTS: a texture → buffer copy reads it (vka_tex_get_src)
@@ -1232,8 +1276,20 @@ static void copy_bt(const p_copy_b2t *c, int to_tex) {
     int is3d = im->depth > 1 || c->tex->d.target == NVN_TEXTURE_TARGET_3D, nz = c->r.depth > 0 ? c->r.depth : 1;
     if (row % f->bpb) { VRED_ONCE("buffer copy row stride %zu is not a whole number of %u-byte blocks", row, f->bpb); return; }
     uint64_t span = img * (size_t)(nz - 1) + row * (rows - 1) + (size_t)((c->r.width + f->bw - 1) / f->bw) * f->bpb;
+    if (to_tex && is3d) b2t_snap(c, im, (int)f->vk, span, row, img, nz);   // PEANUTS: DM_VK_B2T_SNAP (diagnostic)
     VkBuffer b; VkDeviceSize o;
     if (!vka_gpu_addr(c->src, span, &b, &o)) { static _Atomic int nr; if (atomic_fetch_add(&nr, 1) < 8) VRED("%s at %#llx (%llu bytes) is not in placed guest RAM", to_tex ? "buffer → texture copy source" : "texture → buffer copy destination", (unsigned long long)c->src, (unsigned long long)span); return; }   // PEANUTS: resolve virtual pool buffers
+    // PEANUTS: DM_VK_B2T_NOW (switch, live, default 1; 0: the GPU reads the game's buffer, as before): a buffer → 3D texture copy takes its source bytes from the game's memory when it is replayed, into scratch, and the GPU
+    // copies from there. Without it the GPU reads the game's buffer when the submission runs, and a game that writes its next upload into the same staging buffer before then
+    // (Persona 3 Reload: its volumetric lightmap brick volumes, B10G11R11 and RGBA8 265x5x5, filled from a staging buffer the game rewrites within 30 frames, DM_VK_B2T_SNAP)
+    // fills the volume's first bytes with the next upload's data: a white-green flare or a green tint until the area is loaded again (game README, "Over-bright scene")
+    if (to_tex && is3d && span <= (4u << 20)) {
+        vka_span ns;
+        if (VKA_ENV("DM_VK_B2T_NOW", 1) && vka_scratch(span, 64, &ns) && vka_cpu_read_gpu(c->src, span, ns.ptr)) {
+            b = ns.buf; o = ns.off;
+            static _Atomic int nl; if (atomic_fetch_add(&nl, 1) < 2) VLOG("buffer → 3D texture copies take their source at the replay (DM_VK_B2T_NOW): %llu bytes into serial %llu", (unsigned long long)span, (unsigned long long)im->serial);
+        }
+    }
     vka_span s = {0}; VkDeviceSize al = asp == VK_IMAGE_ASPECT_COLOR_BIT ? (f->bpb % 4 == 0 ? f->bpb : f->bpb % 2 == 0 ? 2 * f->bpb : 4 * f->bpb) : 4;   // a whole block and a multiple of 4
     int bounce = o % al != 0 || (img % row) != 0;   // Vulkan wants block-aligned offsets and layers a whole number of rows apart
     if (bounce) {
@@ -1248,6 +1304,7 @@ static void copy_bt(const p_copy_b2t *c, int to_tex) {
         rg[n++] = (VkBufferImageCopy){(bounce ? s.off : o) + (is3d ? 0 : z * img), (uint32_t)(row / f->bpb * f->bw), (uint32_t)(img / row * f->bh),
             {asp, lv, is3d ? 0 : l0 + (uint32_t)c->r.zoffset + (uint32_t)z, 1}, {c->r.xoffset, c->r.yoffset, is3d ? c->r.zoffset : 0}, {(uint32_t)c->r.width, (uint32_t)c->r.height, is3d ? (uint32_t)nz : 1}};
     if (to_tex) { vk.vkCmdCopyBufferToImage(g_cb, bounce ? s.buf : b, im->img, VK_IMAGE_LAYOUT_GENERAL, (uint32_t)n, rg); vka_img_written(im);
+        if (is3d) vka_tex_slots_now(im);   // its pool slots name it now: a pool read later in this submission sees it (DM_VK_B2T_SLOTS)
         // PEANUTS(upstream-candidate): LEGO CITY UNDERCOVER moves texture storage with GPU buffer copies and the copy's result was only in the VkImage: the same bytes into the block-linear storage, in queue order
         if (!is3d) for (int z = 0; z < nz; z++) if (!vka_tex_b2t_mirror(g_cb, im, c->tex, lv_game, l0 + (unsigned)(c->r.zoffset + z), &c->r, bounce ? s.buf : b, (bounce ? s.off : o) + (VkDeviceSize)z * img, row, row * rows)) break;
     }

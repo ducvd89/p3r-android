@@ -102,6 +102,7 @@ DM_FPSLOCKER_OWNED	developer	Performance			text			both
 DM_FPSLOCKER_PLAN	developer	Performance			text			both						
 DM_FPS_DECOUPLE	developer	Performance			text			both						
 DM_FPS_ELAPSED_STEP	internal	Performance			text			both						Android: a profile's fps_step_elapsed
+DM_FPS_FREE_INTERVAL	developer	Performance			text			both						
 DM_FPS_HOLD	developer	Performance			text			both						
 DM_FPS_HOLD60	developer	Performance			text			both						
 DM_FPS_LIMIT	advanced	Performance	Frame rate cap		toggle			game		Game settings > Frame rate cap				
@@ -360,6 +361,9 @@ DM_VK_AFF_ALL	developer	Diagnostics			text			both
 DM_VK_AFF_REPLAY	developer	Diagnostics			text			both						
 DM_VK_ALIASE	developer	Diagnostics			text			both						
 DM_VK_B2T_MIRROR	developer	Graphics			text			both						
+DM_VK_B2T_NOW	developer	Graphics			text			both						
+DM_VK_B2T_SLOTS	developer	Graphics			text			both						
+DM_VK_B2T_SNAP	developer	Diagnostics			text			both						
 DM_VK_BANDS	developer	Graphics			text			both						
 DM_VK_BAR_KEEP	developer	Diagnostics			text			both						
 DM_VK_BAR_NARROW	developer	Graphics			text			both						
@@ -613,6 +617,7 @@ DM_VK_SPARSE_RES	developer	Graphics			text			both
 DM_VK_SPV_DIR	internal	Diagnostics			text			both						test harness
 DM_VK_SPV_OVERRIDE	developer	Diagnostics			text			both						
 DM_VK_STATS	developer	Diagnostics			text			both						
+DM_VK_STORE_ZERO3D	developer	Graphics			text			both						
 DM_VK_STRETCH	developer	Graphics			text			both						
 DM_VK_SUBGROUP_GS	developer	Graphics			text		0 (one-lane geometry subgroups) with Turnip, 1 with other drivers	both						
 DM_VK_SUBGROUP_PIN	developer	Performance			text		0 (no pinning) with Qualcomm's driver, 1 (every stage that can) with other drivers	both						

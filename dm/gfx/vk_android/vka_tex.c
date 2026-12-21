@@ -11,6 +11,7 @@
 #include "../tex/nvn_deswizzle.h"
 #include "../nvn/dmsh_abi_vk.h"
 #include "../nvn/nvn_dirty.h"
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -515,6 +516,7 @@ uint64_t nvn_sparse_gen(void); uint64_t nvn_sparse_copy(const void *pool, void *
 int nvn_sparse_since(const void *pool, uint64_t a, uint64_t n, uint64_t gen, uint64_t stamp); void nvn_sparse_protect(const void *pool, uint64_t a, uint64_t n);
 int nvn_sparse_any(const void *pool, uint64_t a, uint64_t n); int nvn_sparse_mapped(const void *pool, uint64_t a, uint64_t n);
 static void upload(vka_img *im, const tex_t *t, VkCommandBuffer cb);
+static void vol_trace(const vka_img *im, const char *what, const void *caller);   // (diagnostic, below)
 static uint64_t g_rows_up;   // bytes of partial row re-uploads (upload_rows_tracked)
 
 // ---------- Sparse textures: images of their mapped levels ----------
@@ -593,6 +595,7 @@ static vka_img *img_create(const tex_t *t, const vka_fmt *f, uint32_t base) {
     for (; res_candidate(t, f, b); b++) {
         int why = 0; vka_img *im = img_create_(t, f, b, 1, &why, &need); wlast = why;
         if (im) {
+            vol_trace(im, "made", __builtin_return_address(0));   // (diagnostic)
             im->bfloor = b > base ? b : 0; im->bneed = need;   // (0: nothing left out; a later rebase may go finer)
             if (b > base) { static _Atomic int n; if (atomic_fetch_add(&n, 1) < 16) { char st[256]; vks_stats(st, sizeof st);
                 VRED("sparse texture serial %llu %ux%u layers %u format %#x: levels %u-%u left out, the sparse address space is full (%s)", (unsigned long long)t->serial, t->d.width, t->d.height,
@@ -865,6 +868,8 @@ static int mem_any_mapped(const uint8_t *c, const tex_t *t) {
 // game with a reused slot's leftovers must not upload them: the game overwrites the texture on the GPU, which ends the tracking as gpu_owned). The game's texture
 // carries NVN_TEXTURE_FLAGS_COMPRESSIBLE, as its whole UI pool does; the NVN1 arm takes it (a texture the CPU fills holds plain texels), the NVN2 arm keeps it out.
 static _Thread_local int g_first_sampled;
+// A first use as a shader image (id_view with storage): a 3D texture made there starts as zeros, not as its storage's bytes (DM_VK_STORE_ZERO3D, below)
+static _Thread_local int g_first_storage;
 static _Thread_local int g_first_copy_src;   // PEANUTS: a first use as a copy source (vka_tex_get_src: copy_t2t, texture → buffer), for tex_dirty_upload's first-use tracking (storage_mode)
 static int img_pool_dead(vka_img *im);
 static int gpu_image_over(const uint8_t *mem) {   // caller holds g_tmu; images of finalized pools do not count (a new pool may lie at the same address)
@@ -1891,10 +1896,23 @@ static uint64_t g_zown;
 // Turnip v32) a depth image first cleared in the upload batch (another command buffer, earlier on the queue) and then cleared and drawn into with LRZ by a pass right after a
 // pass over another depth target lost the device (peanuts-docs/reference/rendering.md "Turnip hangs in the first 3D frame of a cold run"); with the clear in the pass's own command
 // buffer it did not. No valid-usage rule of ours was found broken (queue order, a full barrier at the batch's end), so this is a workaround for the driver, whose cause is
+// PEANUTS: DM_VK_B2T_SNAP=<VkFormat> (diagnostic) also traces every content event of a 3D image of that format: made, an upload from game memory, memory of its own, a remake
+// that copies it, and each GPU write (the caller's address in this library), with the image's state, for the first 600 (Persona 3 Reload's lighting volume refilled after
+// its compute build: game README, Over-bright)
+static void vol_trace(const vka_img *im, const char *what, const void *caller) {
+    static int fmt = -2; if (fmt == -2) { const char *e = getenv("DM_VK_B2T_SNAP"); fmt = e && *e ? atoi(e) : -1; }
+    if (fmt < 0 || !im || (int)im->f.vk != fmt || im->depth <= 1) return;
+    static _Atomic int n; if (atomic_fetch_add(&n, 1) >= 3000) return;
+    Dl_info di; uintptr_t off = caller && dladdr(caller, &di) && di.dli_fbase ? (uintptr_t)caller - (uintptr_t)di.dli_fbase : (uintptr_t)caller;
+    struct timespec rt; clock_gettime(CLOCK_REALTIME, &rt);
+    VLOG("vol trace: serial %llu (%ux%ux%u) %s, from +%#lx; mem %p from_mem %d mode %d gpu_owned %d zero-shared %d, frame %llu (%lld.%03ld)", (unsigned long long)im->serial, im->w, im->h, im->depth, what,
+         (unsigned long)off, im->mem, (int)im->from_mem, (int)im->mode, (int)im->gpu_owned, im->m.z ? 1 : 0, (unsigned long long)vka_frame(), (long long)rt.tv_sec, rt.tv_nsec / 1000000);
+}
 // open; it holds for every driver
 static int ds_here(const vka_img *im, VkCommandBuffer cb) { return im->f.kind >= 3 && cb && cb == vka_rp_cb() && !vka_rp_is_open(); }
 static int img_own(vka_img *im, VkCommandBuffer cb) {   // caller holds g_tmu; 1 = im has memory of its own
     if (!im->m.z) return 1;
+    vol_trace(im, "takes memory of its own", __builtin_return_address(0));   // (diagnostic)
     tex_t t = {0}; t.serial = im->serial; t.mem = (uint8_t *)im->mem; t.d = im->d; t.L = im->L;
     if (im->usage & VK_IMAGE_USAGE_STORAGE_BIT) t.d.flags |= NVN_TEXTURE_FLAGS_IMAGE;   // (made with storage use, or upgraded to it)
     VkCommandBuffer ucb = !vka_scr_up && !ds_here(im, cb) && cb && cb == vka_rp_cb() ? vka_up_begin() : VK_NULL_HANDLE, rc = ucb ? ucb : cb;
@@ -1923,7 +1941,35 @@ static int img_own(vka_img *im, VkCommandBuffer cb) {   // caller holds g_tmu; 1
     return 2;
 }
 static void rewrite_pool_slots_now(vka_img *im);
+// PEANUTS: DM_VK_B2T_SNAP=<VkFormat> (diagnostic) also names every GPU write into a 3D image of that format, once per image and writing path (the caller's
+// address in this library): the copy, the clear, or the draw or dispatch that fills it (Unreal's volumetric lightmap brick atlas, copied in by compute)
+static void own_note(const vka_img *im, const void *caller) {
+    static int fmt = -2; if (fmt == -2) { const char *e = getenv("DM_VK_B2T_SNAP"); fmt = e && *e ? atoi(e) : -1; }
+    if (fmt < 0 || (int)im->f.vk != fmt || im->depth <= 1) return;
+    static struct { uint64_t serial; const void *at; } seen[64]; static int n; static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
+    pthread_mutex_lock(&mu);
+    int known = 0; for (int i = 0; i < n && !known; i++) known = seen[i].serial == im->serial && seen[i].at == caller;
+    if (!known && n < 64) seen[n++].serial = im->serial, seen[n - 1].at = caller;
+    pthread_mutex_unlock(&mu);
+    if (known || n >= 64) return;
+    Dl_info di; uintptr_t off = dladdr(caller, &di) && di.dli_fbase ? (uintptr_t)caller - (uintptr_t)di.dli_fbase : (uintptr_t)caller;
+    struct timespec rt; clock_gettime(CLOCK_REALTIME, &rt);
+    VLOG("b2t snap: GPU write into serial %llu (%ux%ux%u, VkFormat %d) from %s+%#lx, frame %llu (%lld.%03ld)", (unsigned long long)im->serial, im->w, im->h, im->depth, fmt,
+         di.dli_fname ? strrchr(di.dli_fname, '/') ? strrchr(di.dli_fname, '/') + 1 : di.dli_fname : "?", (unsigned long)off, (unsigned long long)vka_frame(), (long long)rt.tv_sec, rt.tv_nsec / 1000000);
+}
+// A texture first made by a buffer → texture copy (vka_exec.c copy_bt) after this submission's pool slots were written (vka_tex_prepare): its slots name the null view
+// until the next submission, so a shader that reads it through the pool later in this submission reads zeros. Persona 3 Reload builds each area's lighting volume with a
+// compute pass (d069f23e32b4bef4) that reads the bricks just copied into a 3D texture through pool handles, once: the volume kept what its storage held (junk, or zeros),
+// the over-bright or tinted scene until the area was loaded again (game README, Over-bright scene). Its slots are written now. DM_VK_B2T_SLOTS=0 (live): not (as before)
+void vka_tex_slots_now(vka_img *im) {
+    if (!im || !VKA_ENV("DM_VK_B2T_SLOTS", 1)) return;
+    pthread_mutex_lock(&g_tmu); im->holds++; pthread_mutex_unlock(&g_tmu);
+    rewrite_pool_slots_now(im);
+    pthread_mutex_lock(&g_tmu); im_unhold_locked(im); pthread_mutex_unlock(&g_tmu);
+}
 void vka_tex_own(vka_img *im, VkCommandBuffer cb) {
+    if (im) own_note(im, __builtin_return_address(0));   // PEANUTS: DM_VK_B2T_SNAP (diagnostic)
+    vol_trace(im, "GPU write", __builtin_return_address(0));   // (diagnostic)
     if (!im || !im->m.z) return;   // (m.z changes on the recording thread only)
     pthread_mutex_lock(&g_tmu);
     int r = img_own(im, cb);
@@ -2721,6 +2767,14 @@ vka_img *vka_tex_get(const tex_t *t, VkCommandBuffer cb) {
             vka_tex_prune_locked();
             int cw = cpuw_take(t->serial, 0), tfcw = vksm_del(&g_tfcpuw, t->serial);   // (tfcw: the follow rule's flush mark put it in g_cpuw)
             mode = first_mode(t, &f, cw, tfcw);
+            // DM_VK_STORE_ZERO3D (default 1, live): a 3D texture whose first use is a shader writing it starts as zeros. Only the GPU writes such a texture, so its storage holds no
+            // content of its own, only what the game's memory held before (reused memory); filled from it (ST_FILL), the bricks the writing pass leaves alone kept those bytes. Persona 3
+            // Reload's volumetric lightmap volumes (B10G11R11 Nx5x5, 1280x20x5; built by compute from the bricks the area loads): NaN and huge values there lit the scene red, green,
+            // yellow or white until the area was loaded again (game README, Over-bright scene). 0: filled from the storage as before
+            if (mode == ST_FILL && g_first_storage && t->d.target == NVN_TEXTURE_TARGET_3D && cw == 0 && VKA_ENV("DM_VK_STORE_ZERO3D", 1)) {
+                mode = ST_ZERO;
+                static _Atomic int nz; if (atomic_fetch_add(&nz, 1) < 4) VLOG("texture serial %llu (%ux%ux%u, format %#x): first used as a shader image, starts as zeros, not its storage's bytes (DM_VK_STORE_ZERO3D)", (unsigned long long)t->serial, t->d.width, t->d.height, t->d.depth, t->d.format);
+            }
             tf_new = mode == ST_TRACK && g_tf_rule;   // (the rule alone tracks it: vka_tf_takes)
             soft = !base && soft_want(t, &f, mode);
             g_zwant = mode == ST_ZERO && !(t->d.flags & NVN_TEXTURE_FLAGS_IMAGE);   // (size: vkz_candidate)
@@ -2993,6 +3047,7 @@ static int img_own(vka_img *im, VkCommandBuffer cb);
 static void upload(vka_img *im, const tex_t *t, VkCommandBuffer cb) {   // (callers hold g_tmu)
     // PEANUTS: the storage's texels are the texture's size: a scaled image is made 1x first (vka_resscale.inc); when that cannot be done now, the upload is left out
     if (im->rsc && rs_set_locked(im, cb, 0, RS_WHY_UPLOAD, 0) <= 0) { vka_rs_st.skip++; VRED_ONCE("res scale: an upload into scaled texture serial %llu was left out (it could not be made 1x then)", (unsigned long long)im->serial); return; }
+    vol_trace(im, "upload from game memory", __builtin_return_address(0));   // (diagnostic)
     if (im->m.z) img_own(im, cb);   // a CPU write into a zero-shared image's storage (vka_tex_prepare): memory of its own before the upload
     uint64_t t0 = now_ns(), nb = 0; upload_(im, t, cb, &nb);
     atomic_fetch_add_explicit(&g_up_ns, now_ns() - t0, memory_order_relaxed); atomic_fetch_add_explicit(&g_up_bytes, nb, memory_order_relaxed);
@@ -4200,6 +4255,7 @@ static VkImageView view_of(const treg_ent *e, vka_img *im, int vt_want, int stor
 // that shares im follows; the old VkImage goes once the submissions that may use it complete (or with the last hold). Caller holds g_tmu; no render pass open in cb.
 // Returns how many texture IDs were rewritten (img_storage_upgrade, img_relist)
 static int img_swap_in(vka_img *im, vka_img *n, VkCommandBuffer cb) {
+    vol_trace(im, "remade, its content copied to the new image", __builtin_return_address(0));   // (diagnostic)
     vka_img_barrier(cb, n->img, im->aspect, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
     VkImageCopy c[16]; uint32_t nc = 0;
     for (uint32_t lv = 0; lv < im->levels && nc < 16; lv++) {
@@ -4442,6 +4498,17 @@ static int slot_put_locked(int b, int id, VkImageView v, uint64_t serial, int wh
     if (!vkps_put(&g_sv[b], (uint32_t)id, (const void *)v, serial, &old)) return 0;
     if (old) vka_qtrace(QT_SLOT, (uint64_t)why, 0, (uint64_t)(uintptr_t)old, (uint32_t)b, (uint32_t)id, 0, 0, (const volatile void *)v);
     return 1;
+}
+// PEANUTS: DM_VK_B2T_SNAP (diagnostic, vka_draw.c atlas_note): what texture ID id's sampled pool slot holds now (the image serial it names, or the null view) against the
+// texture registered there and whether its image is made: a shader reading the ID through the pool before its slot names the image reads zeros
+void vka_tex_slot_desc(int id, char *out, size_t n) {
+    pthread_mutex_lock(&g_tmu);
+    const vkps_ent *e = id > 0 && (uint32_t)id < g_sv[0].n ? &g_sv[0].e[id] : NULL;
+    const treg_ent *t = id > 0 ? treg_lookup(id) : NULL; uint64_t rs = t ? t->t.serial : 0;
+    smap_ent *se = rs ? map_get(rs) : NULL;
+    snprintf(out, n, "slot %s serial %llu; registered serial %llu, image %s", !e || !e->v ? "never written" : e->v == (const void *)g_null_view ? "holds the null view," : "names",
+             e ? (unsigned long long)e->serial : 0ull, (unsigned long long)rs, se && se->im ? "made" : "not made");
+    pthread_mutex_unlock(&g_tmu);
 }
 // ---------- Per-draw lookups (vka_draw.c) ----------
 // A shader's binding names the shape it samples (dim: SPIR-V Dim, array, multisample, sampled type): the view is made in that shape when the image allows it, else none
@@ -4932,7 +4999,7 @@ static VkImageView id_view(int id, VkCommandBuffer cb, uint8_t dim, int storage,
     if (stamp) *stamp = vksm_stamp_of(g_tmap_gen, e.t.serial);   // PEANUTS(upstream-candidate): snapshot under the registry lock
     if (storage && VKA_ENV("DM_VK_IMG_UPGRADE", 1)) e.t.d.flags |= NVN_TEXTURE_FLAGS_IMAGE;   // bound to an image slot: image intent (img_storage_upgrade)
     pthread_mutex_unlock(&g_tmu);
-    nvn_pool_use(1); g_first_sampled = !storage; vka_img *im = treg_dead(id, &e) ? NULL : vka_tex_get(&e.t, cb); g_first_sampled = 0; nvn_pool_use(0);
+    nvn_pool_use(1); g_first_sampled = !storage; g_first_storage = storage != 0; vka_img *im = treg_dead(id, &e) ? NULL : vka_tex_get(&e.t, cb); g_first_sampled = 0; g_first_storage = 0; nvn_pool_use(0);
     if (!im) return VK_NULL_HANDLE;
     pthread_mutex_lock(&g_tmu); im->holds++; pthread_mutex_unlock(&g_tmu);
     int vt = dim_view_type(dim);

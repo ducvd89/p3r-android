@@ -365,6 +365,15 @@ replaces the date guide by itself when a fight starts and goes back when it ends
   fight behind it (core not set in 1.8 s, or no units in 9 s) fades. GuideStage reads the snapshot every 50 ms. Owner, on the Thor: "look good".
 - Cost of the trace: it compares about 41 MB every 33 ms; leave it off outside such a search.
 
+### The cover starts on core (2026-12-21)
+- The owner saw the cover on a social link rank-up, entering the Velvet Room and fusion: seq moves on any scene step. A run on the Thor with core logged
+  ("battle guide: a fight is on/over (core)") and the scene object at main+0x85ef778 logged at each step: core came on 0.61 to 0.62 s after the step in the
+  three field fights, in none of the four other steps, and in an ambush with no step at all (the enemies' units 1.3 s later). The scene object is a stack
+  node (its first word the node below it); its type word (low 32 bits of +0x20: 0x30103, 0x28003, 0x28103, 0x30003) is the same for fights and other
+  screens, so nothing there tells a fight at the step itself.
+- GuideStage now starts the cover when battle_core turns on (an ambush too) and fades it when core goes off; battle_enter is no longer used by the page.
+  Checked by the owner on the Thor with the first version (seq, then core within 3 s): the cover showed in fights only.
+
 ### Open
 - The phone has not made the table itself yet (`enemies.tsv` was pushed from the Mac, the signal rows added by hand); a fight the shadow starts (an ambush) and
   set fights were not in the trace; a scene change other than a fight that moves seq would show the cover for up to 1.8 s (none seen); the CPU cost of the
@@ -433,3 +442,46 @@ after a teleport:
 - Next occurrence, before the area changes: `DM_VK_TEX_STATS=f245be5abd12fc53,83c449fec552a1e8` with `DM_VK_TEX_STATS_DRAWS=8` (whole volumes, live) against the
   healthy lines; if a volume is wrong, compare the GPU copy with its guest storage (wrong only on the GPU: a host upload bug); if all are right, the constants
   (`DM_VK_UB_DEFER=0`, `DM_VK_UB_DEFER_OUTSIDE=0` live as a test). The captures and a capture-and-compare script are kept in the work folder (`<work dir>/flare`).
+
+### Seen again, 2026-12-21: the dorm lounge (6/22 evening), much stronger; the lighting volume found
+
+- Bad (`work/flare/bad-2`, kept local): the whole frame white-green. Scene colour (1288x724 RGBA16F, c0 of the G-buffer pass) max 60,192, p99 22,528, 69,097
+  texels above 1000 (December: 4,715). Bloom 960x540 max 54,272.
+- The two G-buffer shaders (`f245be5abd12fc53`, `83c449fec552a1e8`) read eight 265x5x5 volumes here (Tartarus: 1280x15x5). Seven are 8-bit (format 0x25 and 0x1),
+  the same in both states. The float one (format 0x3f, binding 268 / 270, texture ID 4486, serial 287775) held max 65,024 (x and y), 64,512 (z) and 10 NaN in
+  the bad state; after leaving the lounge and coming back (`work/flare/good-2`, serial 1456521) max 1, no NaN, and the scene colour max 4.9. Only a float
+  volume can show the damage: the 8-bit ones cannot go above 1.
+- The volume is `gpu_owned 1 track 0`: the port did not take it from the game's memory but from a GPU write (a copy or a dispatch) at the area's load. So the
+  wrong values come from that fill, once per area; the next area load fills it again (the flare goes away). Nothing red in the run's log.
+- Next: log the GPU writes into 3D textures of format 0x3f during an area load (the copy or dispatch, its source and the source's statistics), then catch a
+  bad load. Capture: `sh work/flare/capture.sh <label>` (its volume filter now takes every 3D texture; `GOOD=work/flare/good-2` compares with the lounge).
+- The town map, the same session (2026-12-21): hot spots on the dorm (green) and near the station (red-orange); scene colour max 17,952, 1,189 texels above
+  1000 (`work/flare/map-1`). Closed and opened again: max 29.2, none above 100 (`work/flare/map-2`). The map draws neither G-buffer shader above, so the bad
+  input there is another one; the pattern is the same: wrong at one load, right at the next. The load-time logging should cover every GPU-filled float
+  texture a load makes, not only the lounge's volume.
+- Third time, the lounge again (`work/flare/bad-3`, blue-white this time): the same volume, 270x5x5 now. It is not RGBA16F: the image is
+  VK_FORMAT_B10G11R11_UFLOAT_PACK32 (NVN 0x3f), so 65,024 / 64,512 are the 11- and 10-bit floats' largest values. The GPU copy of slice 0 (`DM_VK_IMG_DUMP=270x5`
+  with a ctl screenshot): 84 texels with random bits (huge values, inf, NaN), **all in row 0, x 0 to 169**: the image's first ~680 bytes in linear order;
+  rows 1-4 clean, 1,222 of 1,350 words zero as in a healthy one. Linear, not in block-linear GOB squares, so the lead is the fill copy's source: a buffer whose
+  first bytes the host had not brought up to date when the copy ran (a race; right at the next load). Next: log the copy into these volumes (its source
+  buffer, offset, and the bytes copied) and compare with guest memory a moment later.
+
+### Found and fixed, 2026-12-21 (1.1.5)
+
+- How the game builds an area's lighting: a buffer → 3D texture copy fills the area's brick volume (B10G11R11 and RGBA8 Nx5x5) from a staging buffer, then
+  a compute pass (`d069f23e32b4bef4`, one group per brick; once `164198d40c7ebef4`) writes the final volumes as storage images, reading the copied bricks through
+  texture handles in a 96-byte storage buffer (the pool). The G-buffer shaders sample the final volumes.
+- Three ways it went wrong, each until the area was loaded again:
+  1. The staging buffer is rewritten within ~30 frames; the GPU read it when the submission ran, after the game's next upload had begun (`DM_VK_B2T_SNAP`:
+     the source clean at the replay, NaN 30 presents later). Fix: `DM_VK_B2T_NOW` (now default 1) copies the source at the replay.
+  2. The copy makes the source texture after this submission's pool slots were written, so its slot named the null view for the compute pass that reads it
+     in the same submission (a one-shot pass: the next submission's rewrite is too late). Seen as a final volume with no computed lighting (the mall, blue 0:
+     a green tint). Fix: `DM_VK_B2T_SLOTS` (default 1) rewrites the slots of a 3D texture at its buffer copy (`vka_tex_slots_now`). Second opinion
+     (another model) suggested it; a run after it had healthy area volumes.
+  3. The final volumes are made at the compute pass's binding with their first content from their storage (ST_FILL): reused memory, junk and NaN, and the
+     bricks the pass does not write keep it (the shared 1280x20x5 atlas holds 1,024 bricks, the area's source 768). Fix: `DM_VK_STORE_ZERO3D` (default 1) starts
+     a 3D texture whose first use is a shader image as zeros, unless the CPU wrote it.
+- The diagnostics used (`DM_VK_B2T_SNAP=122`: copy sources at the replay and 30 presents later, each volume build's bindings and handles with their pool slots,
+  every content event of those volumes) stay in the code, off.
+- Frame rate cap 40 and 45 ran at 30: the host wrote t.MaxFPS 40 but left rhi.SyncInterval at the game's 2 (whole 60 Hz vsyncs only). Now the interval is held
+  at 1 and the host's frame limiter paces the cap (`DM_FPS_FREE_INTERVAL`, default 1): t.MaxFPS alone let the game run 50 fps. Checked on the Thor: 40 ran 40.

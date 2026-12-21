@@ -4270,6 +4270,41 @@ static int taa_gsr2(const vka_dstate *d) {
     static _Atomic int nn; if (atomic_fetch_add(&nn, 1) < 2) VLOG("TAA GSR2: colour texture %d, depth %d -> output %d (%dx%d), jitter %.3f %.3f px, matrix row 3 %.4f %.4f %.4f %.4f", tc, tz, to, iw, ih, o2.jitter[0], o2.jitter[1], tx.m[12], tx.m[13], tx.m[14], tx.m[15]);
     return 1;
 }
+// PEANUTS: DM_VK_B2T_SNAP=<VkFormat> (diagnostic) also follows the compute dispatches that write a 3D image of that format as a shader image (Unreal's volumetric
+// lightmap brick atlas, assembled from the levels' brick volumes by a compute copy): the first 48 such dispatches log their shader, size and every binding (texture
+// IDs described), and each storage or uniform buffer they read (up to 256 KiB) is kept as it is at the replay and 30 presents later (vka_snap_range:
+// $HOME/atlas-<n>-b<binding>-a.bin / -b.bin): the brick lists the copy follows, to tell inputs that were already wrong from ones changed under the GPU
+static void atlas_note(const vka_dstate *d, const vka_shader *cs, const p_dispatch *dp) {
+    static int fmt = -2; if (fmt == -2) { const char *e = getenv("DM_VK_B2T_SNAP"); fmt = e && *e ? atoi(e) : -1; }
+    if (fmt < 0) return;
+    int hit = -1;
+    for (int i = 0; i < g_wk.n[5] && hit < 0; i++) { const vka_res *x = &g_wk.r[5][i]; if (x->what == VKA_R_IMG && x->tid && (int)vka_tex_id_vkfmt(x->tid) == fmt && vka_tex_id_target(x->tid) == NVN_TEXTURE_TARGET_3D) hit = i; }
+    if (hit < 0) return;
+    static _Atomic int nd; int k = atomic_fetch_add(&nd, 1); if (k >= 1000) return;
+    struct timespec rt; clock_gettime(CLOCK_REALTIME, &rt);
+    VLOG("atlas: dispatch %d of %016llx (%dx%dx%d%s), frame %llu (%lld.%03ld)", k, (unsigned long long)cs->key, dp->x, dp->y, dp->z, dp->ind ? ", indirect" : "", (unsigned long long)vka_frame(), (long long)rt.tv_sec, rt.tv_nsec / 1000000);
+    for (int i = 0; i < g_wk.n[5]; i++) {
+        const vka_res *x = &g_wk.r[5][i]; char why[320] = "";
+        if ((x->what == VKA_R_TEX || x->what == VKA_R_IMG) && x->tid) vka_tex_id_desc(x->tid, why, sizeof why);
+        VLOG("atlas:   binding %u elem %u what %u desc %u tid %d addr %#llx size %#llx %s", x->binding, x->elem, x->what, x->desc, x->tid, (unsigned long long)x->addr, (unsigned long long)x->size, why);
+        if (x->what != VKA_R_BUF || !x->addr || !x->size || x->size > 4096) continue;
+        // The buffer as the dispatch will see it (rd_cb: the inline updates queued before it included), as words; a storage table's {u64 address, u32 size} records are
+        // the buffers the shader reads through pointers: each saved now and 30 presents later (atlas-<k>-s<binding>-<offset>-a/b.bin)
+        uint32_t w[1024]; size_t n = (size_t)x->size; if (!rd_cb(NULL, x->addr, w, n)) { VLOG("atlas:     not readable"); continue; }
+        for (size_t j = 0; j + 4 <= n / 4; j += 4) VLOG("atlas:     +%03zx: %08x %08x %08x %08x", j * 4, w[j], w[j + 1], w[j + 2], w[j + 3]);
+        if (x->desc != 7) continue;
+        for (size_t j = 0; j < n / 4; j++) {   // each word as a texture handle (the low 20 bits an ID past the pool's first): its texture and what its pool slot holds now
+            uint32_t hd = w[j] & 0xfffff; if (!hd || hd < (uint32_t)d->b.tex_first || hd >= 0x10000 || (w[j] >> 20) >= 0x1000) continue;
+            int tid = (int)hd + d->b.tex_base; char t0[320], sl[160]; vka_tex_id_desc(tid, t0, sizeof t0); vka_tex_slot_desc(tid, sl, sizeof sl);
+            VLOG("atlas:     +%03zx handle %#x -> texture ID %d: %s; %s", j * 4, w[j], tid, t0, sl);
+        }
+        for (size_t j = 0; j + 4 <= n / 4; j += 4) {
+            uint64_t pa = (uint64_t)w[j] | (uint64_t)w[j + 1] << 32, sz = w[j + 2];
+            if (!pa || !sz || sz > (4u << 20) || (pa >> 32) < 0x10) continue;
+            char nm[48]; snprintf(nm, sizeof nm, "atlas-%d-s%u-%03zx", k, x->binding, j * 4); vka_snap_range(nm, pa, sz);
+        }
+    }
+}
 void vka_dispatch(vka_dstate *d, const p_dispatch *dp) {
     if (!g_cb || !draws_on() || !statics()) { g_skipped++; return; }
     if (!d->inited) vka_dstate_reset(d);
@@ -4309,6 +4344,7 @@ void vka_dispatch(vka_dstate *d, const p_dispatch *dp) {
     if (g_do_nk || g_do_all) dobj_note(sh[5]->key, g_wk.r[5], g_wk.n[5]);   // DM_VK_DISP_OBJ (g_do_nk -1: not read yet)
     p = img_retype(sh[5], &lay, p);
     if (!p) { g_skipped++; g_skip_warm++; return; }   // PEANUTS: its retyped variant is being made in the background
+    atlas_note(d, sh[5], dp);   // PEANUTS: DM_VK_B2T_SNAP (diagnostic)
     {   // DM_VK_BIND_LOG=<hex key>[,…]: the binding records of those compute shaders' dispatches (the first 12 in all) (what each binding is bound to), to follow a pass's inputs and outputs
         const char *bl = getenv("DM_VK_BIND_LOG"); static _Atomic int nb; int hit = 0;
         for (const char *q = bl; q && *q && !hit;) { char *e; unsigned long long k = strtoull(q, &e, 16); if (e == q) break; hit = k == sh[5]->key; q = *e == ',' ? e + 1 : e; }

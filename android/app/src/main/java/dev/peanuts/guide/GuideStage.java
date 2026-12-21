@@ -9,10 +9,11 @@ import android.widget.FrameLayout;
  * The guide on the bottom screen (dev.peanuts.ui.GameScreen): the guide's page ({@link GuideView}), and over it a card while the game starts and while it is
  * on its title screen or main menu ({@link GuideIdle}), and the day-change animation when the game's date moves on ({@link DayChange}). The game keeps a
  * default date (4/6) from its start until a save is loaded, so the menu card stays until the date first moves; going back to the title from a loaded save
- * keeps the guide (nothing tells the two apart yet). A fight: when the host sees the game's encounter transition start (battle_enter, from the enemy table's
- * signals) the bottom screen is covered ({@link BattleEnter}) until the fight's units are there, then the cover opens onto them ({@link BattleGuide}); without
- * the signals (another build) the enemies slide in when their units are found. A cover with no fight behind it (battle_core not set within 1.8 s, or no units
- * in 9 s) fades away.
+ * keeps the guide (nothing tells the two apart yet). A fight: the bottom screen is covered ({@link BattleEnter}) when the host's battle_core (a fight is on)
+ * turns on, about 0.6 s into the game's encounter transition, until the fight's units are there; then the cover opens onto them ({@link BattleGuide}). The
+ * scene step before it (battle_enter, seq) is not waited for: it also moves for a social link rank, the Velvet Room and fusion, which set no fight, and an
+ * ambush sets the fight with no step at all (the owner's run on the Thor, 2026-12-21: core on in all four fights, in none of the four other steps). Without the
+ * signals (another build) the enemies slide in when their units are found. A cover whose units do not come in 9 s, or whose fight ends first, fades away.
  */
 public final class GuideStage extends FrameLayout {
     private static final Handler UI = new Handler(Looper.getMainLooper());
@@ -23,7 +24,7 @@ public final class GuideStage extends FrameLayout {
     private final BattleGuide enemies;
     private boolean onEnemies;   // the battle guide is up: a fight is on (BattleGuide.inFight)
     private final BattleEnter cover;
-    private int entered = -1;   // the host's battle_enter last seen (-1: not read yet)
+    private int fight = -1;   // the host's battle_core last seen: 1 a fight is on, 0 not, -1 not read yet (a fight already on at the first read starts no cover)
     private long coverAt;
     private int state = -1;
     private boolean framed;
@@ -81,16 +82,16 @@ public final class GuideStage extends FrameLayout {
         if (!framed && dev.nxnative.android.InGamePanel.gameFps(fps) && fps[0] > 0) framed = true;   // the game's first frames: it started
         int s = dev.peanuts.ui.GameScreen.starting() || !framed ? GuideIdle.STARTING : d == null || !page.dateMoved() && DEFAULT_DATE.equals(d) ? GuideIdle.MENU : GuideIdle.GAME;
         java.util.Map<String, String> v = dev.peanuts.Bridge.values();
-        int en = number(v.get("battle_enter"));
-        boolean core = "1".equals(v.get("battle_core"));
-        if (en >= 0 && (entered < 0 || en < entered)) entered = en;   // the first value read (or a new game process): not an encounter
-        else if (en > entered) {
-            entered = en;
-            if (s == GuideIdle.GAME && !onEnemies) { cover.animate().cancel(); cover.setAlpha(1f); cover.start(); coverAt = android.os.SystemClock.uptimeMillis(); }
+        String c = v.get("battle_core");
+        boolean core = "1".equals(c);
+        long now = android.os.SystemClock.uptimeMillis();
+        if (c != null) {
+            if (core && fight == 0 && s == GuideIdle.GAME && !onEnemies && !cover.running()) { cover.animate().cancel(); cover.setAlpha(1f); cover.start(); coverAt = now; }   // a fight starts
+            fight = core ? 1 : 0;
         }
         if (cover.running() && !onEnemies) {
-            long age = android.os.SystemClock.uptimeMillis() - coverAt;
-            if (s != GuideIdle.GAME || (!core && age > 1800) || age > 9000)
+            long age = now - coverAt;
+            if (s != GuideIdle.GAME || !core || age > 9000)
                 cover.animate().alpha(0f).setDuration(220).withEndAction(() -> { cover.cancel(); cover.setAlpha(1f); }).start();
         }
         show(s == GuideIdle.GAME && enemies.inFight());   // a fight: its enemies; the days again when it ends

@@ -705,7 +705,13 @@ static void btl_poll(void) {
         if (!g_btl_maxhp) return;
         state = 1; LOG("[peanuts] battle guide: the enemy table came while the game runs: fights are followed from now on");
     }
-    if (g_bs_core) { uint64_t c = 0; g_be_core = !plat_mem_read(g_bs_core, &c, 8) && c; }
+    if (g_bs_core) {
+        uint64_t c = 0; int was = g_be_core; g_be_core = !plat_mem_read(g_bs_core, &c, 8) && c;
+        if (g_be_core != was) {   // a fight on or over: with the seq lines, tells a fight's scene step from another screen's (the bottom screen's cover waits for it)
+            struct timespec rt; clock_gettime(CLOCK_REALTIME, &rt);
+            LOG("[peanuts] battle guide: a fight %s (core) at %lld.%03ld", g_be_core ? "is on" : "is over", (long long)rt.tv_sec, rt.tv_nsec / 1000000);
+        }
+    }
     if (g_bs_seq) {   // the game's encounter transition: its seq moving while no fight is on (the second step, later in the fight, is not counted)
         uint32_t q = 0;
         if (!plat_mem_read(g_bs_seq, &q, 4)) {
