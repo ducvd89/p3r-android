@@ -59,7 +59,7 @@ fn every_page_has_its_rows() {
     let ids = |p| rows(p, &fresh(), &facts()).into_iter().map(|r| r.id).collect::<Vec<_>>().join(" ");
     assert_eq!(
         ids(Page::Main),
-        "page:graphics page:framegen page:controls page:touch page:audio page:screen page:app page:debug language update close"
+        "language page:graphics page:framegen page:controls page:touch page:audio page:screen page:app page:debug update close"
     );
     assert_eq!(
         ids(Page::Graphics),
@@ -430,6 +430,28 @@ fn the_output_resolution_is_the_next_starts() {
     );
 }
 
+/// Vietnamese is English to the console, with other texts added: the two are still told apart.
+#[test]
+fn vietnamese_is_not_english() {
+    let mut s = fresh();
+    let mut f = Facts { started: vec![("DM_LANG".into(), "en-US".into())], phone_language: "en-GB".into(), files_dir: "/f".into(), ..facts() };
+    let fx = activate("language:vi", false, &s, &f);
+    assert_eq!(fx.ask.unwrap().0, "Restart the game in Tiếng Việt?");
+    s.apply(&fx.writes);
+    assert_eq!(find(rows(Page::Main, &s, &f), "language").value, "Tiếng Việt - tomeocam.vn - next start ›");
+    let plan = p3rapp::launch::plan(&s, &f);
+    let added = "xrd777/Content/Paks=/f/translations/vi";
+    assert_eq!((plan.value("DM_LANG"), plan.value("DM_ROMFS_ADD")), (Some("en-US"), Some(added)));
+
+    f.started.push(("DM_ROMFS_ADD".into(), added.into()));
+    assert!(activate("language:vi", false, &s, &f).ask.is_none());
+    assert_eq!(find(rows(Page::Main, &s, &f), "language").value, "Tiếng Việt - tomeocam.vn ›");
+    let fx = activate("language:en-US", false, &s, &f);
+    assert!(fx.ask.is_some());
+    s.apply(&fx.writes);
+    assert_eq!(p3rapp::launch::plan(&s, &f).value("DM_ROMFS_ADD"), None);
+}
+
 /// The list keeps the choice at once and asks for a restart, but not for the language the game runs in.
 #[test]
 fn the_language_list() {
@@ -438,7 +460,8 @@ fn the_language_list() {
     assert_eq!(activate("language", false, &s, &f).page, Some("language"));
     assert_eq!(Page::Language.parent(), Some(Page::Main));
     let list = rows(Page::Language, &s, &f);
-    assert_eq!(list.len(), 14);
+    assert_eq!(list.len(), 15);
+    assert_eq!(find(list.clone(), "language:vi").label, "Tiếng Việt - tomeocam.vn");
     assert_eq!(list.iter().filter(|r| r.value == "Chosen").map(|r| r.label.as_str()).collect::<Vec<_>>(), ["English"]);
 
     let fx = activate("language:zh-Hant", false, &s, &f);
@@ -457,6 +480,7 @@ fn the_language_list() {
     assert!(activate("language:xx", false, &s, &f).writes.is_empty());
 
     let start = p3rapp::language::list(&p3rapp::settings::Ctx { s: &s, f: &f });
-    assert_eq!(start.lines().count(), 13);
+    assert_eq!(start.lines().count(), 14);
+    assert!(start.ends_with("vi\tTiếng Việt - tomeocam.vn\t0"));
     assert_eq!(start.lines().filter(|l| l.ends_with("\t1")).collect::<Vec<_>>(), ["en-US\tEnglish\t1"]);
 }

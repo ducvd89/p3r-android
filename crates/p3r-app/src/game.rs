@@ -12,21 +12,36 @@ pub const CALENDAR_YEAR: i32 = 2009;
 /// A full moon of the game's calendar (year, month, day); the next ones follow about every 29.53 days.
 pub const FULL_MOON: (i32, u32, u32) = (2009, 4, 9);
 
-/// A language the game has texts for.
+/// Texts the game does not have itself: the app carries them (`translations/`) and joins them with the game file.
+pub struct Translation {
+    pub file: &'static str,
+    /// Whose work it is, shown beside the language wherever it can be chosen.
+    pub by: &'static str,
+}
+
+/// A language the game can be played in.
 pub struct Language {
+    /// What the app stores.
+    pub code: &'static str,
     /// The console's code for it: the game compares it, letter by letter, with a list of its own at every start, so a
     /// neighbour ("pt-BR", "es-419", "fr-CA") finds nothing.
-    pub code: &'static str,
+    pub console: &'static str,
     /// In that language.
     pub name: &'static str,
     /// The game's folder of translated names; "ja" is the game's own text.
     pub names: &'static str,
+    pub translation: Option<Translation>,
+}
+impl Language {
+    pub fn label(&self) -> String {
+        self.translation.as_ref().map_or(self.name.into(), |t| format!("{} - {}", self.name, t.by))
+    }
 }
 const fn language(code: &'static str, name: &'static str, names: &'static str) -> Language {
-    Language { code, name, names }
+    Language { code, console: code, name, names, translation: None }
 }
-/// Every language of the game file. The first is for a phone with none of them.
-pub const LANGUAGES: [Language; 13] = [
+/// Every language of the game file, and the translations. The first is for a phone with none of them.
+pub const LANGUAGES: [Language; 14] = [
     language("en-US", "English", "en"),
     language("ja", "日本語", "ja"),
     language("de", "Deutsch", "de"),
@@ -40,7 +55,11 @@ pub const LANGUAGES: [Language; 13] = [
     language("ko", "한국어", "ko"),
     language("zh-Hans", "简体中文", "zh-Hans"),
     language("zh-Hant", "繁體中文", "zh-Hant"),
+    // in place of the English texts, with Tổ Mèo Cam's permission
+    Language { code: "vi", console: "en-US", name: "Tiếng Việt", names: "en", translation: Some(Translation { file: "vi.bin", by: "tomeocam.vn" }) },
 ];
+/// The game's folder its containers are in, where a translation's are added.
+pub const PAKS: &str = p3r_pack::translation::PAKS;
 
 /// The class of the game's saves, and how every save starts: `GVAS`, the save and package versions, engine 4.27.2,
 /// change 0 and the first letters of the branch's name (`++UE4+Release-4.27`).

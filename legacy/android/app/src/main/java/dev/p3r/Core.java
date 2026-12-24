@@ -52,6 +52,9 @@ public final class Core {
     /** The languages of the game's texts, one record each: code, name, 1 for the one in use. */
     public static native String languages(String stored, String facts);
 
+    /** Makes the chosen language's added texts from the game file when they are not there yet; null, or why it cannot. Not on the main thread. */
+    public static native String translate(String stored, String facts);
+
     /** {@code text 1|0} after an update check (1: up to date); null while there is nothing to say. */
     public static native String checkNote(String facts);
 

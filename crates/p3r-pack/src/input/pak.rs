@@ -169,6 +169,10 @@ impl Pak {
         self.files.iter().map(|(p, _)| p.as_str())
     }
 
+    pub fn has(&self, path: &str) -> bool {
+        self.by_path.contains_key(path)
+    }
+
     pub fn entry(&self, path: &str) -> Result<Entry> {
         let i = *self.by_path.get(path).ok_or_else(|| Error(format!("{}: {path} is not in it", self.name)))?;
         let at = self.files[i].1;

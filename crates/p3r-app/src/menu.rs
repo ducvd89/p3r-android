@@ -137,9 +137,16 @@ impl<'a> Menu<'a> {
         let differs = match setting.mark {
             Mark::None => false,
             Mark::Live => !self.f.live,
-            Mark::Start(name) => !self.f.started.is_empty() && launch::plan(self.s, self.f).value(name) != launch::value(&self.f.started, name),
+            Mark::Start(name) => self.start_differs(&[name]),
+            Mark::Starts(names) => self.start_differs(names),
         };
         if differs { NEXT_START } else { "" }
+    }
+
+    /// The next start gives the game other values than this run has.
+    fn start_differs(&self, names: &[&str]) -> bool {
+        let next = || launch::plan(self.s, self.f);
+        !self.f.started.is_empty() && names.iter().any(|n| next().value(n) != launch::value(&self.f.started, n))
     }
 
     fn setting(&self, id: &str) -> Row {
@@ -296,11 +303,11 @@ impl<'a> Menu<'a> {
 
     fn language(&self) -> Vec<Row> {
         let now = table::language(&self.c);
-        let line = |(i, l): (usize, &game::Language)| action(&format!("language:{}", l.code), l.name, if i == now { "Chosen" } else { "" });
+        let line = |(i, l): (usize, &game::Language)| action(&format!("language:{}", l.code), &l.label(), if i == now { "Chosen" } else { "" });
         game::LANGUAGES.iter().enumerate().map(line).collect()
     }
 
-    /// The main page: the categories, the app's update and Close.
+    /// The main page: the language, the categories, the app's update and Close.
     fn main(&self) -> Vec<Row> {
         let pages = [
             Page::Graphics,
@@ -312,15 +319,15 @@ impl<'a> Menu<'a> {
             Page::App,
             Page::Debug,
         ];
-        let shown = pages.iter().filter(|&&p| p != Page::Touch || self.f.touch.is_some());
-        let mut out: Vec<Row> = shown.map(|p| row(format!("page:{}", p.name()), RowKind::Category, p.title(), "")).collect();
-        // a list of its own: a step at a time would ask for a restart at every one
+        // first, so that it is found in any language; a list of its own: a step at a time would ask for a restart at every one
         let language = self.setting("language");
-        out.push(Row {
+        let mut out = vec![Row {
             kind: RowKind::Action,
             value: format!("{} ›", language.value),
             ..language
-        });
+        }];
+        let shown = pages.iter().filter(|&&p| p != Page::Touch || self.f.touch.is_some());
+        out.extend(shown.map(|p| row(format!("page:{}", p.name()), RowKind::Category, p.title(), "")));
         out.push(action("update", "App update", &update_text(self.f)));
         out.push(row("close", RowKind::Close, "Close menu", ""));
         out
@@ -520,7 +527,8 @@ pub fn activate(id: &str, armed: bool, s: &Stored, f: &Facts) -> Effect {
 fn language(code: &str, f: &Facts, fx: &mut Effect) {
     let Some(l) = game::LANGUAGES.iter().find(|l| l.code == code) else { return };
     table::set_language(code, fx);
-    if launch::value(&f.started, "DM_LANG") == Some(code) {
+    let runs = crate::language::env(l, &f.files_dir);
+    if ["DM_LANG", "DM_ROMFS_ADD"].iter().all(|n| launch::value(&f.started, n) == runs.iter().find(|r| r.0 == *n).map(|r| &*r.1)) {
         fx.note(format!("The game stays in {}.", l.name));
         return;
     }

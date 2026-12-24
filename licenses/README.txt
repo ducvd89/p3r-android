@@ -14,4 +14,5 @@ SPIRV-Tools                       Apache-2.0      SPIRV-Tools-Apache-2.0.txt
 Mesa Turnip (graphics driver)     MIT             https://docs.mesa3d.org/license.html
 LLVM libc++                       Apache-2.0 with LLVM exceptions   https://llvm.org/LICENSE.txt
 Noto Sans                         OFL 1.1         ../fonts/OFL.txt
+Vietnamese translation            © Tổ Mèo Cam (https://tomeocam.vn), used with their permission, not under the GPL   Vietnamese-translation.txt
 Bloodframe, MAKO-FG               see ../bloodframe (the MAKO-FG model is for non-commercial use only)

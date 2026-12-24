@@ -17,14 +17,15 @@ import java.nio.file.StandardCopyOption;
  * files/p3r/&lt;stamp&gt;/.
  */
 final class Shipped {
-    private static final String ASSETS = "p3r", PROFILE = "profile", PLANS = "plans", DONE = "done", PARTIAL = ".partial-";
+    private static final String ASSETS = "p3r", PROFILE = "profile", PLANS = "plans", TRANSLATIONS = "translations", DONE = "done", PARTIAL = ".partial-";
     private static final long STALE_PARTIAL_MS = 10 * 60_000L;
 
-    final File profile, plans;
+    final File profile, plans, translations;
 
     private Shipped(File dir) {
         profile = new File(dir, PROFILE);
         plans = new File(dir, PLANS);
+        translations = new File(dir, TRANSLATIONS);
     }
 
     static synchronized Shipped of(Context c) throws IOException {
@@ -49,6 +50,7 @@ final class Shipped {
         delete(tmp);
         copy(assets, PROFILE, new File(tmp, PROFILE));
         copy(assets, PLANS, new File(tmp, PLANS));
+        copy(assets, TRANSLATIONS, new File(tmp, TRANSLATIONS));
         Files.write(new File(tmp, DONE).toPath(), new byte[0]);
         delete(dir);
         // the other process may have put it there meanwhile

@@ -54,7 +54,7 @@ final class GameBoot {
             this.save = save;
         }
 
-        /** What the player is to be told about the save. */
+        /** What the player is to be told about the save and the language. */
         List<String> tell() {
             return save.tell;
         }
@@ -78,7 +78,8 @@ final class GameBoot {
         try {
             Host.load();
             File log = newLog();
-            File profile = Shipped.of(c).profile;
+            Shipped shipped = Shipped.of(c);
+            File profile = shipped.profile;
             File aoc = new File(c.getFilesDir(), "aoc/" + AppInfo.TITLE_ID);
             placeFonts();
 
@@ -86,6 +87,10 @@ final class GameBoot {
             String testSave = override(Core.plan(settings.stored(), facts(card, file, profile, aoc, "").toString()));
             SaveKeeper.Start save = saves.start(testSave);
             if (save.problem != null) throw new IOException(save.problem);
+
+            String untranslated = Core.translate(settings.stored(),
+                    facts(card, file, profile, aoc, "").add("translations_dir", shipped.translations).toString());
+            if (untranslated != null) save.tell.add(untranslated);
 
             Session s = new Session(card, log, saves);
             List<String[]> plan = Wire.read(Core.plan(settings.stored(), facts(card, file, profile, aoc, save.save).toString()));

@@ -22,12 +22,14 @@ pub mod cli;
 pub mod enemy;
 pub mod input;
 pub mod live;
+pub mod overlay;
 pub mod pack;
 pub mod profile;
 pub mod report;
 pub mod rewrite;
 pub mod sha;
 pub mod shaders;
+pub mod translation;
 
 pub use host::{nup, sha256};
 pub use input::{Error, Result};

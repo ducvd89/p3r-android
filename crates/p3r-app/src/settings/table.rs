@@ -37,6 +37,8 @@ pub enum Mark {
     Live,
     /// Read at the start: "next start" once this option differs from the run's.
     Start(&'static str),
+    /// The same for a row of several options.
+    Starts(&'static [&'static str]),
 }
 
 pub struct Setting {
@@ -660,7 +662,9 @@ pub fn set_language(code: &str, fx: &mut Effect) {
 }
 
 fn language_env(c: &Ctx, env: &mut Env) {
-    add(env, "DM_LANG", game::LANGUAGES[language(c)].code);
+    for (name, value) in crate::language::env(&game::LANGUAGES[language(c)], &c.f.files_dir) {
+        add(env, name, value);
+    }
 }
 
 fn users_env(c: &Ctx, env: &mut Env) {
@@ -1001,10 +1005,10 @@ pub const SETTINGS: &[Setting] = &[
         id: "language",
         label: "Game language",
         help: "The game's texts. Used from the next start.",
-        mark: Mark::Start("DM_LANG"),
+        mark: Mark::Starts(&["DM_LANG", "DM_ROMFS_ADD"]),
         env: language_env,
         get: |c| language(c) as i64,
-        text: |_, v| game::LANGUAGES[v as usize].name.into(),
+        text: |_, v| game::LANGUAGES[v as usize].label(),
         ..NONE
     },
     Setting {

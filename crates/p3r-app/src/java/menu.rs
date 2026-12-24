@@ -66,6 +66,11 @@ fn languages(stored: &str, facts: &str) -> String {
     crate::language::list(&crate::settings::Ctx { s: &stored, f: &facts })
 }
 
+fn translate(stored: &str, facts: &str) -> Option<String> {
+    let (stored, facts) = inputs(stored, facts);
+    crate::language::make(&crate::settings::Ctx { s: &stored, f: &facts })
+}
+
 fn check_note(facts: &str) -> Option<String> {
     menu::check_note(&Facts::decode(facts.as_bytes())).map(|(line, good)| wire::record(&[&line, if good { "1" } else { "0" }]))
 }
@@ -81,4 +86,5 @@ core!(Java_dev_p3r_Core_menuActivate(env, id: Object, armed: u8, stored: Object,
 core!(Java_dev_p3r_Core_menuStatus(env, stored: Object, facts: Object) -> Object { env.new_string(&status(&text(env, stored), &text(env, facts))) });
 core!(Java_dev_p3r_Core_confirmBack(env, stored: Object, facts: Object) -> Object { env.new_string(&confirm_back(&text(env, stored), &text(env, facts))) });
 core!(Java_dev_p3r_Core_languages(env, stored: Object, facts: Object) -> Object { env.new_string(&languages(&text(env, stored), &text(env, facts))) });
+core!(Java_dev_p3r_Core_translate(env, stored: Object, facts: Object) -> Object { optional(env, translate(&text(env, stored), &text(env, facts))) });
 core!(Java_dev_p3r_Core_checkNote(env, facts: Object) -> Object { optional(env, check_note(&text(env, facts))) });

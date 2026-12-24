@@ -18,15 +18,13 @@ A native port of the Nintendo Switch 2 version of Persona 3 Reload, not an emula
 
 **You need your own copy of the game.** There are no game files, keys or shader libraries here, and no help with getting them.
 
-## New in 1.3.1
+## New in 1.3.2
+
+- **Tiếng Việt**: play with [Tổ Mèo Cam](https://tomeocam.vn/game/persona-3-reload/)'s Vietnamese translation, used with their permission. Choose **Tiếng Việt - tomeocam.vn** at the first start or in the game menu under Game language.
+
+**1.3.1**
 
 - **Game language**: choose one of the game's 13 text languages at the first start, or later in the game menu.
-
-**1.3.0**
-
-- **Full screen on any screen shape**, without black bars: the date, minimap, button hints, conversations and battle HUD sit at the edges of your screen. 1080p, 720p and 480p with bars are there too.
-- **The app makes the day-by-day guide for you** from PowerPyx's walkthrough, and shows it on the second screen or as a small panel over the game. In a fight it changes to the enemies' HP and weaknesses.
-- **Buttons**: the app's own menus always confirm and cancel with the same buttons as the game.
 
 Everything else is in the [release notes](https://github.com/ducvd89/p3r-android/releases). The code before the rewrite (up to 1.1.5) is on the [`legacy`](https://github.com/ducvd89/p3r-android/tree/legacy) branch.
 
@@ -47,7 +45,7 @@ Everything else is in the [release notes](https://github.com/ducvd89/p3r-android
 
 ## Features
 
-- **Game language**: English, Japanese, German, Spanish, French, Italian, Polish, Portuguese, Russian, Turkish, Korean, Simplified and Traditional Chinese. The game restarts for a new one.
+- **Game language**: English, Japanese, German, Spanish, French, Italian, Polish, Portuguese, Russian, Turkish, Korean, Simplified and Traditional Chinese, and Vietnamese by [Tổ Mèo Cam](https://tomeocam.vn/). The game restarts for a new one.
 - **Output resolution**: Native fills your screen, whatever its shape; or 1080p, 720p and 480p.
 - **Graphics options** that apply while you play: scene resolution, upscaler (TAA upscaling, GSR 2 or FSR 3.1), shadows, textures, post effects and view distance.
 - **Frame generation**: Lossless Scaling (LSFG 3.1 or 4.0) with your own `Lossless.dll`, or the MAKO-FG model. Experimental.
@@ -70,6 +68,7 @@ If the graphics are glitched right after loading a PC save, go to another area o
 ## Known issues
 
 - Rarely, the floor near the camera shows a checkerboard of brighter squares after an area loads. Leave the area and come back.
+- In Vietnamese, movies and a few settings texts stay in English.
 - A new area can stutter on the first visit while its shaders are built.
 - The intro cannot be skipped.
 - With Native output, the load and save screens have a small dark step at the top right, and on wide phones a menu panel may stop short of the screen's edge.
@@ -84,7 +83,7 @@ You need Rust with the `aarch64-linux-android` target, JDK 21, and the Android S
 
 ```bash
 cargo test --workspace
-tools/app/build.sh 1.3.1 p3r-android.apk
+tools/app/build.sh 1.3.2 p3r-android.apk
 ```
 
 Two parts are not in this repository: the [Bloodframe](https://github.com/ducvd89/bloodframe) pack for Android, and `libSPIRV-Tools-shared.so` from the NDK's SPIRV-Tools sources. [tools/app/README.md](tools/app/README.md) and `tools/app/stage.sh` say where they go.
@@ -99,6 +98,8 @@ Two parts are not in this repository: the [Bloodframe](https://github.com/ducvd8
 | `legacy/dm/games/040091C0232EE000` | what is only about this game, with [technical notes](legacy/dm/games/040091C0232EE000/README.md) |
 
 ## Credits and licence
+
+**Vietnamese translation: [Tổ Mèo Cam](https://tomeocam.vn/)** ([their page for this game](https://tomeocam.vn/game/persona-3-reload/)), used with their permission. It stays theirs and is not under the GPL: see [translations/README.md](translations/README.md).
 
 Ported to Rust from Peanuts Native, Banana Native and [nxnative](https://github.com/seedds/nxnative), and not affiliated with those projects. Also uses work from Swap2-Native's contributors, EddizEge's file-backed memory pools, [Ryujinx](https://github.com/Ryujinx/Ryujinx)'s shader translator, [Eden](https://git.eden-emu.dev/eden-emu/eden), [Mesa](https://gitlab.freedesktop.org/mesa/mesa) Turnip, [libadrenotools](https://github.com/bylaws/libadrenotools), [Snapdragon GSR](https://github.com/SnapdragonStudios/snapdragon-gsr), [AMD FidelityFX](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK), [lsfg-vk](https://github.com/PancakeTAS/lsfg-vk) and MAKO FG by Eugenio Segala. Full list: [licenses/README.txt](licenses/README.txt) and [legacy/dm/third_party/README.md](legacy/dm/third_party/README.md).
 

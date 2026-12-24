@@ -64,6 +64,8 @@ pub struct Facts {
     pub cache_dir: String,
     /// The app's private files folder.
     pub files_dir: String,
+    /// The translations the app carries.
+    pub translations_dir: String,
     pub ctl_file: String,
     pub exit_record: String,
     pub shdump_dir: String,
@@ -156,6 +158,7 @@ impl Facts {
             "home" => self.home = first,
             "cache_dir" => self.cache_dir = first,
             "files_dir" => self.files_dir = first,
+            "translations_dir" => self.translations_dir = first,
             "ctl_file" => self.ctl_file = first,
             "exit_record" => self.exit_record = first,
             "shdump_dir" => self.shdump_dir = first,

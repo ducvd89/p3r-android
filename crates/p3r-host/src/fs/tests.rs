@@ -64,7 +64,9 @@ fn world() -> World {
     std::os::unix::fs::symlink(&nup, t.0.join("aoc/9.nup")).unwrap();
     let mut spec = nup.into_os_string();
     spec.push(":update/262144/romfs");
-    let config = Config { romfs: Some(spec), temp: Some(t.0.join("temp").into()), aoc: Some(t.0.join("aoc").into()) };
+    let mut added = OsString::from("/Content/Paks=");
+    added.push(t.0.join("added"));
+    let config = Config { romfs: Some(spec), temp: Some(t.0.join("temp").into()), aoc: Some(t.0.join("aoc").into()), added: Some(added) };
     World { fs: Fs::new(&Plain, Arc::new(RawZstd), config), t }
 }
 
@@ -178,6 +180,31 @@ fn rom_result_codes_and_directories() {
     assert_eq!(names_of(&list(fs, "rom:/Content", 2)), ["empty", "z.bin"]);
     assert_eq!(fs.read_dir(0, &mut []), Err(FAILED));
     fs.close_dir(0);
+}
+
+#[test]
+fn added_files_show_in_their_folder_of_the_rom_only() {
+    let w = world();
+    let fs = &w.fs;
+    let dir = w.t.0.join("added");
+    fs::create_dir_all(dir.join("folder")).unwrap();
+    for (name, data) in [("x_P.pak", &b"extra"[..]), ("b.utoc", b"not the game's")] {
+        fs::write(dir.join(name), data).unwrap();
+    }
+    fs.mount_rom(b"rom").unwrap();
+    let want = [("a.pak", 100_000), ("b.utoc", 3), ("x_P.pak", 5)].map(|(n, s)| (n.to_string(), ENTRY_FILE, s));
+    assert_eq!(list(fs, "rom:/Content/Paks", 3), want);
+    assert_eq!(list(fs, "rom:/Content/Paks/", 3), want);
+    assert_eq!(names_of(&list(fs, "rom:/Content", 3)), ["Paks", "empty", "z.bin"]);
+    assert_eq!(read_path(fs, "rom:/Content/Paks/x_P.pak"), b"extra");
+    assert_eq!(read_path(fs, "rom:/Content/Paks/b.utoc"), b"toc", "the game's own file stays");
+    assert_eq!(fs.entry_type(b"rom:/Content/Paks/x_P.pak"), Ok(ENTRY_FILE));
+    for no in [&b"rom:/Content/x_P.pak"[..], b"rom:/x_P.pak", b"rom:/Content/Paks/folder", b"rom:/Content/Paks/../../game.nup"] {
+        assert_eq!(fs.entry_type(no), Err(PATH_NOT_FOUND));
+    }
+    assert!(fs.open(b"rom:/Content/Paks/x_P.pak", MODE_WRITE).is_err());
+    assert!(fs.delete_file(b"rom:/Content/Paks/x_P.pak").is_err());
+    assert_eq!(fs::read(dir.join("x_P.pak")).unwrap(), b"extra");
 }
 
 #[test]

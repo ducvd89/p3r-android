@@ -149,7 +149,7 @@ impl Trees for PlatTrees {
 
 static FS: LazyLock<Fs> = LazyLock::new(|| {
     let var = |n| crate::env::non_empty(n).map(OsString::from);
-    Fs::new(&PlatTrees, Arc::new(Zstd), Config { romfs: var("DM_ROMFS"), temp: var("DM_TEMP"), aoc: var("DM_AOC_DIR") })
+    Fs::new(&PlatTrees, Arc::new(Zstd), Config { romfs: var("DM_ROMFS"), temp: var("DM_TEMP"), aoc: var("DM_AOC_DIR"), added: var("DM_ROMFS_ADD") })
 });
 
 /// For the long-frame line: the host's time in `open` and `pread` for the game, in all.

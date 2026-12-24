@@ -68,11 +68,44 @@ pub struct Config {
     pub temp: Option<OsString>,
     /// Holds `<index>.nup`, a link per add-on.
     pub aoc: Option<OsString>,
+    /// `<folder in the RomFS>=<host folder>`: the host folder's files appear in the RomFS's folder.
+    pub added: Option<OsString>,
+}
+
+/// Files shown in a folder of the RomFS beside its own: an extra set of containers for the engine.
+struct Added {
+    folder: Vec<u8>,
+    dir: PathBuf,
+}
+
+impl Added {
+    fn of(spec: &OsStr) -> Option<Added> {
+        let b = spec.as_bytes();
+        let cut = b.iter().position(|&c| c == b'=')?;
+        Some(Added { folder: names::normalize(&b[..cut]).ok()?, dir: PathBuf::from(OsStr::from_bytes(&b[cut + 1..])) })
+    }
+
+    /// The host file of a normalized path in the RomFS.
+    fn file(&self, path: &[u8]) -> Option<PathBuf> {
+        let name = path.strip_prefix(&self.folder[..])?.strip_prefix(b"/")?;
+        let file = self.dir.join(OsStr::from_bytes(name));
+        (!name.is_empty() && !name.contains(&b'/') && file.is_file()).then_some(file)
+    }
+
+    fn list(&self) -> Vec<(Vec<u8>, u8, i64)> {
+        let entry = |e: fs::DirEntry| {
+            let meta = fs::metadata(e.path()).ok()?;
+            meta.is_file().then(|| (e.file_name().into_vec(), ENTRY_FILE, meta.len() as i64))
+        };
+        let mut list: Vec<_> = fs::read_dir(&self.dir).into_iter().flatten().flatten().filter_map(entry).collect();
+        list.sort();
+        list
+    }
 }
 
 enum Backing {
     Folder { dir: PathBuf, read_only: bool },
-    Image { image: Arc<Image>, spec: OsString },
+    Image { image: Arc<Image>, spec: OsString, added: Option<Arc<Added>> },
 }
 
 struct Mount {
@@ -211,8 +244,28 @@ impl Fs {
         let m = mounts.iter().find(|m| m.name == name).ok_or(libc::ENOENT)?;
         let rest = names::normalize(rest);
         match &m.backing {
-            Backing::Image { image, .. } => Ok(Target::Image(image.clone(), rest.and_then(|r| image.find(&r)))),
+            Backing::Image { image, added, .. } => {
+                let found = rest.and_then(|r| match (image.find(&r), added) {
+                    (Err(e), Some(a)) => a.file(&r).map(Err).ok_or(e),
+                    (found, _) => found.map(Ok),
+                });
+                Ok(match found {
+                    Ok(Err(path)) => Target::Host { path, read_only: true, txn: None },
+                    Ok(Ok(k)) => Target::Image(image.clone(), Ok(k)),
+                    Err(e) => Target::Image(image.clone(), Err(e)),
+                })
+            }
             Backing::Folder { dir, read_only } => Ok(Target::Host { path: names::host_path(dir, &rest?, create)?, read_only: *read_only, txn: m.txn.clone() }),
+        }
+    }
+
+    /// The files added to this folder of an image.
+    fn added_to(mounts: &[Mount], path: &[u8]) -> Vec<(Vec<u8>, u8, i64)> {
+        let slashed = names::forward_slashes(path);
+        let Some((name, rest)) = mount_of(&slashed) else { return Vec::new() };
+        match mounts.iter().find(|m| m.name == name).map(|m| &m.backing) {
+            Some(Backing::Image { added: Some(a), .. }) if names::normalize(rest).is_ok_and(|r| r == a.folder) => a.list(),
+            _ => Vec::new(),
         }
     }
 
@@ -272,7 +325,7 @@ impl Fs {
         Image::open(spec.as_bytes(), self.codec.clone(), Limits::app(tmp))
     }
 
-    fn mount_image(&self, name: &[u8], spec: &OsStr) -> Result<(), Result<u32, nup::OpenError>> {
+    fn mount_image(&self, name: &[u8], spec: &OsStr, added: Option<Added>) -> Result<(), Result<u32, nup::OpenError>> {
         let name = Self::cut(name);
         let mut mounts = lock(&self.mounts);
         if let Some(m) = mounts.iter_mut().find(|m| m.name == name) {
@@ -281,14 +334,18 @@ impl Fs {
         let image = self.open_image(spec).map_err(Err)?;
         let shown = String::from_utf8_lossy(name);
         log!("fs mount {shown}: → {} (read-only; {} entries, {} compressed)", spec.display(), image.len(), image.compressed());
-        Self::add(&mut mounts, name, Backing::Image { image: Arc::new(image), spec: spec.to_os_string() }, false, None);
+        Self::add(&mut mounts, name, Backing::Image { image: Arc::new(image), spec: spec.to_os_string(), added: added.map(Arc::new) }, false, None);
         Ok(())
     }
 
     /// The game cannot run without its RomFS: ends the process when it does not open.
     pub fn mount_rom(&self, name: &[u8]) -> Res {
         let Some(spec) = self.config.romfs.clone() else { die!("DM_ROMFS is not set: the game's .nup file") };
-        match self.mount_image(name, &spec) {
+        let added = self.config.added.as_deref().and_then(Added::of);
+        if let Some(a) = &added {
+            log!("fs: {} files of {} added to {}", a.list().len(), a.dir.display(), String::from_utf8_lossy(&a.folder));
+        }
+        match self.mount_image(name, &spec, added) {
             Ok(()) => Ok(()),
             Err(Ok(r)) => Err(r),
             Err(Err(e)) => die!("the game files {} cannot be used: {} (errno={})", spec.display(), e.why, e.errno),
@@ -332,7 +389,7 @@ impl Fs {
             log!("fs mount add-on content {}: index {index} does not exist", String::from_utf8_lossy(name));
             return Err(TARGET_NOT_FOUND);
         };
-        match self.mount_image(name, &spec) {
+        match self.mount_image(name, &spec, None) {
             Ok(()) => Ok(()),
             Err(Ok(r)) => Err(r),
             Err(Err(e)) => {
@@ -718,7 +775,14 @@ impl Fs {
                     };
                     (image.name(c).to_vec(), kind, size)
                 };
-                Listing::Image((first..first + count).map(entry).collect(), 0)
+                let mut list: Vec<_> = (first..first + count).map(entry).collect();
+                for e in Self::added_to(&mounts, path) {
+                    // the game's own file is the one that opens
+                    if !list.iter().any(|(name, ..)| *name == e.0) {
+                        list.push(e);
+                    }
+                }
+                Listing::Image(list, 0)
             }
             Target::Host { path: hp, .. } => {
                 let read = fs::read_dir(&hp).map_err(|e| io_fail("opendir", &hp, &e))?;

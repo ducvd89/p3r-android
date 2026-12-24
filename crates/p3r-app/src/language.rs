@@ -1,8 +1,10 @@
 //! The language of the game's texts: the player's choice, else the phone's, else the first of the game's.
 
-use crate::game::{LANGUAGES, Language};
+use crate::game::{LANGUAGES, Language, PAKS};
 use crate::settings::Ctx;
 use crate::wire;
+use p3r_pack::translation;
+use std::path::Path;
 
 /// The game's language for a BCP-47 tag. Regions do not matter, the game has one text a language; Chinese goes by
 /// its script.
@@ -27,8 +29,39 @@ pub fn pick(choice: Option<&str>, phone: &str) -> usize {
 /// One record a language, for the first start: code, name, 1 for the one to offer first.
 pub fn list(c: &Ctx) -> String {
     let now = crate::settings::table::language(c);
-    let line = |(i, l): (usize, &Language)| wire::record(&[l.code, l.name, if i == now { "1" } else { "0" }]);
+    let line = |(i, l): (usize, &Language)| wire::record(&[l.code, &l.label(), if i == now { "1" } else { "0" }]);
     LANGUAGES.iter().enumerate().map(line).collect::<Vec<_>>().join("\n")
+}
+
+/// What makes the game start in this language: names and values for its environment.
+pub fn env(l: &Language, files_dir: &str) -> Vec<(&'static str, String)> {
+    let mut out = vec![("DM_LANG", l.console.to_string())];
+    if l.translation.is_some() {
+        out.push(("DM_ROMFS_ADD", format!("{PAKS}={}", folder(l, files_dir))));
+    }
+    out
+}
+
+fn folder(l: &Language, files_dir: &str) -> String {
+    format!("{files_dir}/translations/{}", l.code)
+}
+
+/// Joins the chosen translation with the game file, when that has not been done yet. A sentence for the player when it
+/// fails: the game then has its English texts.
+pub fn make(c: &Ctx) -> Option<String> {
+    let l = &LANGUAGES[crate::settings::table::language(c)];
+    let t = l.translation.as_ref()?;
+    let file = Path::new(&c.f.translations_dir).join(t.file);
+    match translation::make(c.f.romfs.as_bytes(), &file, Path::new(&folder(l, &c.f.files_dir))) {
+        Ok(made) => {
+            log!("translation: {}: {}", l.code, made.map_or("ready".into(), |m| format!("{m:?}")));
+            None
+        }
+        Err(e) => {
+            log!("[RED] translation: {}: {}", l.code, e.0);
+            Some(format!("{} could not be prepared, so the texts stay in English: {}", l.name, e.0))
+        }
+    }
 }
 
 /// The running game's folder of translated names.
@@ -49,7 +82,7 @@ mod tests {
         let cases = [
             ("en-US", "en-US"), ("en-GB", "en-US"), ("en", "en-US"), ("fr-CA", "fr"), ("es-MX", "es"), ("es-419", "es"), ("pt_BR", "pt"), ("pt-PT", "pt"),
             ("zh-TW", "zh-Hant"), ("zh-Hant-CN", "zh-Hant"), ("zh-Hans-HK", "zh-Hans"), ("zh", "zh-Hans"), ("tr-TR", "tr"), ("pl", "pl"), ("ja-JP", "ja"),
-            ("vi-VN", "en-US"), ("fil-PH", "en-US"), ("", "en-US"),
+            ("vi-VN", "vi"), ("vi", "vi"), ("fil-PH", "en-US"), ("", "en-US"),
         ];
         for (tag, code) in cases {
             assert_eq!(LANGUAGES[pick(None, tag)].code, code, "{tag}");
