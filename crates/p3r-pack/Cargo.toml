@@ -1,0 +1,13 @@
+[package]
+name = "p3r-pack"
+description = "Makes the player's game file ready to run: reads it and its containers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+libc = "0.2"
+p3r-shader = { path = "../p3r-shader" }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "allow"

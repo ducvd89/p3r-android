@@ -1,0 +1,18 @@
+[package]
+name = "p3r-app"
+description = "The app's own logic: what its Java screens call"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "p3rapp"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+libc = "0.2"
+p3r-jni = { path = "../p3r-jni" }
+p3r-pack = { path = "../p3r-pack" }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "allow"

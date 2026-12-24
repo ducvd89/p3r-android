@@ -1,0 +1,15 @@
+[package]
+name = "p3r-jni"
+description = "What P3R-Android needs of JNI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# The library tests/jvm.rs loads into a JVM.
+[[example]]
+name = "jnitest"
+path = "examples/jnitest.rs"
+crate-type = ["cdylib"]
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "allow"

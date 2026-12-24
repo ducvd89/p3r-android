@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["crates/p3r-app", "crates/p3r-host", "crates/p3r-jni", "crates/p3r-pack", "crates/p3r-shader"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+debug = 1
+codegen-units = 16
+
+[profile.dev]
+panic = "abort"
+
+# The pack builder: a panic in one shader's translation must not end the whole build (build/library.rs
+# catches it), which needs unwinding.
+[profile.pack]
+inherits = "release"
+panic = "unwind"

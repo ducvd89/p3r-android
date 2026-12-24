@@ -1,0 +1,61 @@
+// The app: Java screens around the libraries and files that tools/app/stage.sh has put into build/app of this repository. Run through tools/app/build.sh.
+//   -PappVersion=1.2.3  -PupdateRepo=<owner/name>  -Ppackage=<application ID>  -Pdebug=1
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def option = { String name, String other -> providers.gradleProperty(name).getOrElse(other) }
+def repo = file('../..')
+def stage = new File(repo.parentFile, 'build/app')
+if (!new File(stage, 'stamp').isFile()) throw new GradleException("nothing is staged in $stage: run tools/app/build.sh")
+
+// What this app is: another port changes these lines, the profile folder and crates/p3r-app/src/game.rs
+def gameId = '040091C0232EE000'
+def appLabel = 'Persona 3 Reload'
+def appIcon = 'p3r'
+
+def version = option('appVersion', '0.0.0')
+def (major, minor, patch) = (version.tokenize('.-').take(3).collect { it.toInteger() } + [0, 0, 0]).take(3)
+def git = { String... a -> providers.exec { commandLine(['git', *a]) }.standardOutput.asText.get().trim() }
+def text = { String s -> '"' + s.replace('"', '\\"') + '"' }
+
+android {
+    namespace 'dev.p3r'
+    compileSdk 36
+    ndkVersion '28.2.13676358'
+
+    defaultConfig {
+        applicationId option('package', 'com.cid.p3r')
+        resValue 'string', 'app_name', appLabel
+        minSdk 31
+        targetSdk 35
+        versionCode major * 10000000 + minor * 100000 + patch * 100
+        versionName version
+        manifestPlaceholders += [appIcon: "@mipmap/ic_app_$appIcon", appRoundIcon: "@mipmap/ic_app_${appIcon}_round"]
+        ndk { abiFilters 'arm64-v8a' }
+
+        def changed = git('status', '--porcelain', '--untracked-files=no') ? '+dirty' : ''
+        buildConfigField 'String', 'GAME_ID', text(gameId)
+        buildConfigField 'String', 'COMMIT', text(git('rev-parse', '--short=12', 'HEAD') + changed)
+        buildConfigField 'String', 'UPDATE_REPO', text(option('updateRepo', ''))
+    }
+    buildFeatures { buildConfig true }
+    sourceSets.main {
+        res.srcDirs += "src/icons/$appIcon/res"
+        jniLibs.srcDirs = [new File(stage, 'jniLibs')]
+        assets.srcDirs += new File(stage, 'assets')
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            debuggable option('debug', '0') == '1'      // a test build: run-as and the app's own files are reachable over adb
+            signingConfig signingConfigs.debug
+        }
+    }
+    packaging { jniLibs { useLegacyPackaging false } }   // stored uncompressed and mapped in place
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+}

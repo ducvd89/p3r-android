@@ -1,0 +1,126 @@
+//! What is only about this game: a port to another one replaces this file.
+
+pub const NAME: &str = "Persona 3 Reload";
+pub const TITLE_ID: &str = "040091C0232EE000";
+pub const BUILD_ID: &str = "D6C415C3D1FF71490B10784F46EC5C2A";
+/// The game's name as the bottom screen's card writes it, in two lines.
+pub const CARD_NAME: [&str; 2] = ["PERSONA 3", "RELOAD"];
+/// The date the game shows from its start until a save is loaded ("MM-DD").
+pub const DEFAULT_DATE: &str = "04-06";
+/// The game's year runs from April of this year to March of the next.
+pub const CALENDAR_YEAR: i32 = 2009;
+/// A full moon of the game's calendar (year, month, day); the next ones follow about every 29.53 days.
+pub const FULL_MOON: (i32, u32, u32) = (2009, 4, 9);
+/// The languages the game's enemy names come in; a phone with another one gets the first.
+pub const NAME_LANGUAGES: [&str; 10] = ["en", "de", "es", "fr", "it", "pl", "pt", "ru", "tr", "ko"];
+
+/// The class of the game's saves, and how every save starts: `GVAS`, the save and package versions, engine 4.27.2,
+/// change 0 and the first letters of the branch's name (`++UE4+Release-4.27`).
+pub const SAVE_CLASS: &str = "/Script/xrd777.XRD777SaveGame";
+pub const PC_SAVE_START: &[u8; 31] =
+    b"GVAS\x02\0\0\0\x0a\x02\0\0\x04\0\x1b\0\x02\0\0\0\0\0\x13\0\0\0++UE4";
+
+/// The host's operation mode without a line: 1 docked, 0 handheld (`p3r-host` profile::OPMODE).
+pub const HOST_OPMODE: i32 = 1;
+/// The mode a new player gets: handheld draws at the handheld resolution, smoother on a phone.
+pub const DEFAULT_HANDHELD: bool = true;
+
+/// The recommended frame rate cap.
+pub const RECOMMENDED_FPS_CAP: i32 = 60;
+/// The recommended GPU driver: VkDriverId 18 is Turnip.
+pub const RECOMMENDED_DRIVER_ID: &str = "18";
+/// A new player's button mapping: the face buttons by name.
+pub const DEFAULT_PAD_MAP: &str = "BUTTON_A=A,BUTTON_B=B,BUTTON_X=X,BUTTON_Y=Y";
+
+/// One choice of a graphics option.
+pub struct Member {
+    pub env: &'static str,
+    pub label: &'static str,
+    pub recommended: bool,
+}
+
+const fn m(env: &'static str, label: &'static str, recommended: bool) -> Member {
+    Member { env, label, recommended }
+}
+
+/// A graphics option of the menu: the game's own value or one of the members.
+pub struct Group {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub help: &'static str,
+    /// What the row says with no member on.
+    pub default_label: &'static str,
+    pub members: &'static [Member],
+}
+
+pub const UE_SHADOW: Group = Group {
+    id: "ue_shadow",
+    label: "Shadows",
+    help: "Shadow map size and cascades. Lower is faster; shadows get blockier.",
+    default_label: "Default",
+    members: &[m("DM_UE_SHADOW_MED", "Medium", false), m("DM_UE_SHADOW_LOW", "Low", true)],
+};
+pub const UE_TEXTURE: Group = Group {
+    id: "ue_texture",
+    label: "Textures",
+    help: "Texture detail. Lower uses less memory and bandwidth; textures get blurrier.",
+    default_label: "Default",
+    members: &[m("DM_UE_TEX_LOW", "Low", false), m("DM_UE_TEX_LOWEST", "Lowest", true)],
+};
+pub const UE_EFFECTS: Group = Group {
+    id: "ue_effects",
+    label: "Post effects",
+    help: "Screen-space effects. Lower is faster, with less depth of field, motion blur, reflections and ambient occlusion.",
+    default_label: "Default",
+    members: &[m("DM_UE_FX_REDUCED", "Reduced", true), m("DM_UE_FX_MINIMAL", "Minimal", false)],
+};
+pub const UE_DISTANCE: Group = Group {
+    id: "ue_distance",
+    label: "View distance",
+    help: "How far objects are drawn and how soon they drop to simpler models.",
+    default_label: "Default",
+    members: &[m("DM_UE_DIST_SHORT", "Short", false), m("DM_UE_DIST_SHORTEST", "Shortest", true)],
+};
+pub const UE_RES: Group = Group {
+    id: "ue_res",
+    label: "Scene resolution",
+    help: "Draws the 3D scene smaller and upscales it; menus and text stay sharp.",
+    default_label: "Default",
+    members: &[
+        m("DM_UE_RES_HIGH", "85%", false),
+        m("DM_UE_RES_MED", "75%", false),
+        m("DM_UE_RES_LOW", "67%", true),
+        m("DM_UE_RES_LOWEST", "50%", false),
+    ],
+};
+pub const UE_UPSCALE: Group = Group {
+    id: "ue_upscale",
+    label: "Upscaler",
+    help: "What makes the smaller 3D scene full size. TAA is the game's own.",
+    default_label: "TAA",
+    members: &[m("DM_UE_TAA_UP", "TAA upscaling", true), m("DM_UE_GSR2", "GSR 2", false), m("DM_UE_FSR3", "FSR 3.1", false)],
+};
+
+/// The groups in the order their options go to the game.
+pub const GROUPS: [&Group; 6] = [&UE_SHADOW, &UE_TEXTURE, &UE_EFFECTS, &UE_DISTANCE, &UE_RES, &UE_UPSCALE];
+
+/// An on / off option without a row, recommended on.
+pub struct Toggle {
+    pub env: &'static str,
+    pub label: &'static str,
+    pub help: &'static str,
+    pub live: bool,
+}
+
+pub const WAIT_LIGHTING: Toggle = Toggle {
+    env: "DM_VK_CS_WAIT",
+    label: "Wait for lighting shaders",
+    help: "Wait for compute shaders before running one-time lighting work.",
+    live: false,
+};
+pub const FREE_BUFFERS: Toggle = Toggle {
+    env: "DM_VK_TBUF_SWEEP",
+    label: "Free unused buffer images",
+    help: "Frees buffer images the game no longer uses.",
+    live: true,
+};

@@ -1,0 +1,24 @@
+# a variable burns an id; labels take one when placed and may be referred to first; sections come out in SPIR-V order
+TypeVoid
+TypeFunction %0 []
+Function %0 0 %1
+TypeFloat 32
+TypePointer 7 %3
+Variable %4 7 -
+Label
+Label
+Name %5 s:61
+Decorate %5 30 [1]
+AddFunction %2
+AddLabel %6
+AddLocalVariable %5
+Branch %7
+AddLabel %7
+Phi %3 [%5,%6,%5,%7]
+Return
+FunctionEnd
+Variable %4 7 -
+AddGlobalVariable %9
+TypeInt 32 0
+AddEntryPoint 5 %2 s:6d61696e [%9]
+AddExecutionMode %2 17 [8,8,1]

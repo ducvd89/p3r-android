@@ -1,0 +1,15 @@
+# string padding (a full zero word after four), one ? per non-ASCII UTF-16 unit, repeated capabilities, imports once by name
+AddCapability 1
+AddCapability 1
+AddExtension s:
+AddExtension s:61
+AddExtension s:616263
+AddExtension s:61626364
+AddExtension s:c3a9
+AddExtension s:f09f9880
+ExtInstImport s:4f70656e434c2e737464
+TypeFloat 32
+Constant %1 f:0
+GlslRoundEven %1 %2
+ExtInstImport s:4f70656e434c2e737464
+ExtInstImport s:474c534c2e7374642e343530

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- the game keeps running with the lid closed; Prepare runs with the screen elsewhere -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- saves and packs that earlier versions put in shared storage are opened by path -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x402000" android:required="false" />
+
+    <!-- pointer tagging off: the game's code must see untagged pointers. The data rules keep the player's files out of backups -->
+    <application
+        android:name="dev.p3r.App"
+        android:label="@string/app_name"
+        android:icon="${appIcon}"
+        android:roundIcon="${appRoundIcon}"
+        android:theme="@android:style/Theme.DeviceDefault"
+        android:extractNativeLibs="false"
+        android:allowNativeHeapPointerTagging="false"
+        android:largeHeap="true"
+        android:appCategory="game"
+        android:hasFragileUserData="true"
+        android:dataExtractionRules="@xml/data_extraction_rules">
+
+        <activity
+            android:name="dev.p3r.StartActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
+        <!-- the names earlier versions had: home screen icons and frontends keep working -->
+        <activity-alias
+            android:name="dev.nxnative.android.MainActivity"
+            android:targetActivity="dev.p3r.StartActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- no filters: an explicit intent of any form reaches these two -->
+        <activity-alias
+            android:name="${applicationId}.Launch"
+            android:targetActivity="dev.p3r.StartActivity"
+            android:exported="true" />
+        <activity-alias
+            android:name="dev.peanuts.launch.LaunchActivity"
+            android:targetActivity="dev.p3r.StartActivity"
+            android:exported="true" />
+        <activity-alias
+            android:name="${applicationId}.Open"
+            android:targetActivity="dev.p3r.StartActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.nup" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- the game has a process of its own: the host starts once a process and ends it -->
+        <activity
+            android:name="dev.p3r.PlayActivity"
+            android:exported="false"
+            android:process=":game"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
+        <activity
+            android:name="dev.p3r.RestartActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
+        <activity
+            android:name="dev.p3r.guide.PickGuide"
+            android:label="Guide"
+            android:exported="false"
+            android:process=":game"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
+
+        <!-- Steam's own pages, in a process of their own: the game's stays free of the browser -->
+        <activity
+            android:name="dev.p3r.SteamActivity"
+            android:label="PC save"
+            android:exported="false"
+            android:process=":steam"
+            android:excludeFromRecents="true"
+            android:screenOrientation="sensorLandscape"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
+
+        <service
+            android:name="dev.p3r.HoldService"
+            android:exported="false"
+            android:process=":game"
+            android:foregroundServiceType="mediaPlayback" />
+        <service
+            android:name="dev.p3r.PrepareService"
+            android:exported="false"
+            android:process=":pack"
+            android:foregroundServiceType="dataSync" />
+
+        <receiver android:name="dev.p3r.UpdateReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name="dev.p3r.LogProvider"
+            android:authorities="${applicationId}.logs"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

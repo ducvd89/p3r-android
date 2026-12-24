@@ -1,0 +1,568 @@
+TypeFloat 16
+TypeInt 8 1
+TypeFunction %0 [%1,%0]
+Constant %0 d:0
+Constant %0 f:1
+ConstantTrue %2
+FunctionCall %2 %5 [%3,%5,%5,%4]
+GlslFMax %0 %6 %6
+Label
+Phi %0 [%8]
+GlslUClamp %0 %5 %5 %3
+SampledImage %0 %4 %10
+ImageWrite %4 %4 %8 64 [%3]
+TypeVector %2 3
+Label
+Branch %13
+GlslFAbs %0 %4
+Variable %0 7 %5
+Name %15 s:4f70656e434c2e7374647171
+Decorate %15 12 [3,3]
+AddLocalVariable %15
+Decorate %15 29 [1,1]
+GlslUClamp %0 %13 %5 %15
+GroupNonUniformShuffleDown %0 %15 %10 %4
+AddLabel %8
+FSub %0 %14 %13
+GlslFMin %12 %5 %15
+TypeRuntimeArray %1
+BeginInvocationInterlockEXT 
+Function %12 0 %12
+FunctionParameter %0
+GroupNonUniformShuffleDown %1 %4 %15 %16
+TypeArray %1 %3 0
+Constant %20 f:1065353216
+AddEntryPoint 4 %21 s:6d61696e []
+ConstantComposite %12 []
+ImageSampleDrefExplicitLod %24 %13 %15 %15 66 [%13,%3]
+GlslFindSMsb %12 %8
+GroupNonUniformShuffle %20 %18 %8 %18
+AccessChain %20 %11 []
+Label
+Branch %31
+Constant %2 f:0
+MemberName %20 1 s:61626371717171
+Decorate %18 27 [0,4]
+TypePointer 0 %12
+ImageQueryLevels %0 %16
+Constant %12 u:1
+GlslInverseSqrt %24 %28
+Load %20 %7
+Store %35 %18
+ExtInstImport s:6d61696e717171
+AccessChain %20 %25 [%15,%15,%38]
+CompositeExtract %24 %6 []
+Constant %1 q:18446744073709551615
+AddLabel %31
+VectorShuffle %12 %34 %8 [0]
+TypeStruct 1 [%1]
+Variable %2 0 -
+Decorate %44 2 []
+AddLocalVariable %44
+SampledImage %12 %15 %15
+ImageRead %33 %39 %38 8 [%15]
+TypeVoid
+Decorate %13 35 []
+MemberName %47 1 s:646d5f7368617265645f7370696c6c5f6261736571717171
+ImageQuerySize %47 %8
+AtomicIIncrement %2 %4 %13 %38
+GlslFindILsb %0 %13
+GlslSAbs %2 %5
+SLessThan %2 %42 %8
+TypeBool
+Load %24 %7
+Store %13 %40
+AddEntryPoint 5 %21 s:c3a9 [%44,%44,%44,%19,%19,%41,%13,%15]
+MemberName %0 1 s:676c5f506572566572746578717171
+VectorExtractDynamic %47 %44 %35
+TypeRuntimeArray %24
+Variable %33 7 -
+AddLocalVariable %57
+AccessChain %20 %51 [%27,%8,%57]
+SLessThanEqual %2 %45 %37
+TypeInt 8 0
+ConstantFalse %1
+LogicalNot %24 %57
+Label
+Label
+Phi %47 [%31,%28,%8,%63,%35]
+AccessChain %56 %57 [%36,%31,%31,%5,%64,%14]
+ISub %60 %57 %38
+MemberName %20 0 s:6d61696e7171
+Constant %43 f:4290772992
+ShiftRightArithmetic %60 %13 %57
+Load %2 %41
+Store %68 %19
+TypeVector %56 3
+AtomicCompareExchange %71 %63 %44 %63 %44 %50 %50
+Variable %1 3 -
+AddGlobalVariable %73
+AtomicCompareExchange %56 %32 %3 %31 %15 %64 %63
+Variable %2 7 %61
+AddGlobalVariable %75
+Variable %60 0 -
+Name %76 s:616263717171
+Decorate %76 25 []
+AddGlobalVariable %76
+GlslCeil %47 %75
+EndInvocationInterlockEXT 
+MemberName %60 1 s:6d61696e71717171
+ShiftRightLogical %53 %10 %73
+AccessChain %33 %4 [%75,%35]
+AddLabel %13
+ConvertSToF %1 %11
+LogicalNotEqual %43 %75 %68
+Label
+Label
+Label
+Phi %20 [%44,%83,%84]
+TypeArray %47 %4 0
+FunctionCall %12 %36 []
+AddLabel %82
+FNegate %24 %6
+FNegate %12 %57
+ImageGather %33 %15 %4 %63 66 [%76,%64]
+AccessChain %33 %4 [%76,%57]
+TypeRuntimeArray %12
+GlslFloor %47 %44
+TypeFloat 32
+GlslCeil %53 %63
+ImageQuerySizeLod %60 %88 %68
+SGreaterThan %86 %57 %88
+GlslFindUMsb %24 %57
+AddExtension s:6162637171
+FOrdEqual %0 %57 %26
+AddExtension s:6d61696e717171
+AddExtension s:4f70656e434c2e737464717171
+ConvertUToPtr %92 %5
+Label
+Phi %92 [%63]
+ControlBarrier %44 %25 %44
+CompositeExtract %33 %31 []
+Constant %20 i:1
+FunctionCall %12 %75 [%75,%61,%70,%88,%84,%44]
+Load %60 %83
+Store %64 %23
+AtomicAnd %71 %85 %13 %64 %3
+ImageSampleDrefImplicitLod %0 %63 %84 %25 8 []
+ImageDrefGather %1 %90 %76 %76 1 [%35]
+BitReverse %56 %101
+AddCapability 11
+ConvertFToS %92 %57
+ConvertSToF %33 %63
+Variable %94 1 -
+Decorate %113 14 []
+AddLocalVariable %113
+AddExtension s:4f70656e434c2e737464
+Variable %86 0 %26
+AddLocalVariable %114
+AddCapability 50
+ConvertSToF %1 %79
+UDiv %71 %57 %76
+DPdx %86 %23
+GlslFindUMsb %20 %42
+CompositeExtract %33 %4 [2]
+LogicalNotEqual %60 %15 %31
+ImageDrefGather %60 %13 %73 %57 66 [%23]
+ConstantComposite %20 [%25,%4]
+Variable %20 1 -
+Name %123 s:78f09f9880797171
+AddLocalVariable %123
+ConstantTrue %71
+TypeRuntimeArray %1
+AddExtension s:61717171
+ExtInstImport s:
+MemberName %53 2 s:4f70656e434c2e7374647171
+TypeSampledImage %43
+GlslTrunc %92 %41
+FDiv %125 %83 %114
+BitCount %86 %120
+Constant %24 f:1
+Variable %127 0 -
+Name %132 s:4f70656e434c2e737464
+AddLocalVariable %132
+BeginInvocationInterlockEXT 
+TypeVector %56 4
+TypeVoid
+GlslSqrt %53 %110
+ConstantFalse %0
+Function %53 0 %125
+FunctionParameter %47
+Variable %60 0 -
+AddGlobalVariable %139
+AddLabel %63
+ShiftRightArithmetic %71 %139 %131
+SGreaterThan %127 %82 %57
+AtomicIAdd %134 %73 %64 %113 %35
+ImageRead %125 %84 %25 2 []
+INotEqual %47 %8 %68
+ExtInstImport s:616263717171
+ConstantTrue %12
+CompositeExtract %92 %42 []
+Variable %127 3 -
+Decorate %148 32 [0,0]
+AddLocalVariable %148
+GlslExp2 %125 %64
+AddExecutionMode %21 25 [1]
+CompositeConstruct %86 [%145,%73,%82,%19]
+Select %86 %101 %73 %28
+Load %71 %44
+Store %101 %31
+FDiv %92 %138 %13
+ISub %127 %75 %83
+TypeFunction %24 [%2,%1]
+TypeFloat 16
+ConstantFalse %43
+ConstantFalse %43
+BitCount %92 %35
+MemberName %60 1 s:4f70656e434c2e73746471
+Variable %156 3 -
+AddGlobalVariable %160
+Image %71 %14
+ConstantTrue %20
+TypeFloat 16
+MemberName %60 3 s:6d61696e
+Label
+LoopMerge %101 %164 0
+SelectionMerge %101 0
+ImageSampleDrefImplicitLod %94 %101 %25 %83 0 [%35,%160]
+GlslFloor %86 %59
+ConstantFalse %1
+Load %163 %93
+Store %123 %8
+AtomicIAdd %94 %160 %64 %4 %8
+AccessChain %43 %114 [%25]
+Function %53 0 %133
+FunctionParameter %71
+Constant %0 u:0
+AddLabel %101
+GlslUnpackHalf2x16 %56 %146
+TypeStruct 0 [%0]
+AddFunction %171
+AddCapability 2
+Constant %20 d:9223372036854775808
+FunctionCall %47 %82 []
+ConstantNull %24
+ConvertUToF %133 %31
+Label
+Label
+BranchConditional %4 %180 %181
+SMulExtended %155 %132 %82
+MemberName %125 2 s:c3a97171
+AtomicSMin %92 %114 %110 %13 %63
+VectorShuffle %127 %79 %130 [2,1]
+GlslFloor %133 %7
+Variable %94 3 -
+AddGlobalVariable %186
+TypeImage %33 5 0 1 1 2 2
+MemberName %125 0 s:474c534c2e7374642e343530
+ConstantTrue %187
+ConstantComposite %2 [%26,%4]
+BitFieldSExtract %12 %8 %164 %73
+GlslExp2 %155 %58
+Load %125 %11
+Store %179 %142
+Return 
+TypeStruct 0 []
+ImageSampleDrefImplicitLod %175 %4 %63 %123 0 []
+TypeImage %175 1 0 0 1 1 0
+AddLabel %180
+IAdd %86 %63 %15
+AccessChain %94 %119 []
+UDiv %47 %81 %84
+Label
+Branch %199
+ArrayLength %125 %90 1
+TypeRuntimeArray %156
+GlslFMax %175 %13 %64
+GroupNonUniformBallot %175 %188 %148
+CompositeConstruct %86 [%143,%157,%189,%188]
+ImageGather %175 %176 %99 %69 2 [%4,%15]
+ConvertFToU %187 %161
+MemberName %187 1 s:717171
+ConstantComposite %187 []
+Constant %1 u:2
+Constant %12 i:-1
+Constant %0 u:2
+Function %193 0 %193
+FunctionParameter %156
+GlslPackDouble2x32 %175 %44
+AtomicUMin %56 %180 %83 %51 %64
+Variable %156 7 -
+AddGlobalVariable %215
+Constant %12 u:4294967295
+ImageQuerySamples %71 %106
+AddCapability 11
+AddExtension s:c3a971717171
+AddLabel %83
+Variable %201 0 -
+Decorate %218 11 []
+AddLocalVariable %218
+MemberName %195 0 s:61626371717171
+IAdd %127 %198 %158
+GlslCos %92 %160
+ConstantTrue %0
+GlslExp2 %156 %218
+FOrdGreaterThan %125 %190 %220
+TypeStruct 1 []
+Constant %193 u:4294967295
+AtomicCompareExchange %33 %44 %75 %148 %126 %31 %4
+GlslCos %71 %8
+UMulExtended %224 %50 %104
+Load %175 %226
+Store %75 %180
+EndInvocationInterlockEXT 
+GlslFloor %156 %118
+Phi %195 []
+FNegate %195 %119
+MemberName %127 0 s:c3a971717171
+INotEqual %187 %82 %26
+LogicalOr %12 %167 %220
+TypeImage %133 1 0 0 1 1 0
+AccessChain %133 %181 [%164,%57,%114,%17,%160]
+TypeVoid
+TypeRuntimeArray %0
+AddLabel %181
+MemoryBarrier %234 %164
+TypeStruct 1 [%1,%2]
+ImageQuerySamples %237 %188
+AtomicSMin %193 %164 %148 %233 %146
+ConvertFToS %187 %76
+GlslFMin %239 %44 %91
+TypeInt 64 1
+MemberName %193 0 s:78f09f9880797171
+ControlBarrier %200 %123 %25
+MemberName %47 1 s:c3a971717171
+MemoryBarrier %199 %178
+AddCapability 11
+AddFunction %211
+FConvert %175 %26
+ReturnValue %158
+ImageQuerySamples %195 %114
+ConstantComposite %1 [%26]
+AddExecutionMode %21 10 [0]
+ImageSampleDrefImplicitLod %92 %101 %35 %151 2 [%4]
+ImageWrite %247 %84 %45 0 [%202]
+FMod %237 %39 %63
+TypeBool
+Function %175 0 %250
+FunctionParameter %92
+TypeBool
+GlslFindILsb %253 %210
+ReturnValue %108
+IMul %125 %221 %124
+TypePointer 1 %201
+LogicalOr %201 %63 %102
+TypeVector %238 4
+TypeSampler
+All %258 %192
+Label
+Label
+BranchConditional %167 %261 %262
+Variable %155 0 -
+Name %263 s:646d5f7368617265645f7370696c6c5f62617365
+Decorate %263 14 []
+AddGlobalVariable %263
+Function %239 0 %24
+FunctionParameter %94
+Decorate %160 0 []
+ConstantComposite %244 [%5,%4,%26]
+ConstantComposite %134 [%26]
+AtomicUMin %224 %80 %135 %216 %218
+EndInvocationInterlockEXT 
+GlslRoundEven %175 %35
+UMod %193 %81 %241
+TypeVoid
+ShiftRightLogical %71 %231 %122
+Label
+Label
+Label
+Label
+Phi %238 [%273,%274,%275,%141,%181,%199]
+ExtInstImport s:6d61696e7171
+TypeVector %253 3
+CompositeConstruct %238 []
+CompositeExtract %256 %209 [3,3]
+MemberName %224 0 s:c3a9
+ShiftRightLogical %258 %262 %260
+TypeInt 32 0
+FunctionCall %92 %148 [%247,%215]
+Label
+Label
+Phi %133 [%215,%274,%113,%44,%164,%76,%171,%121]
+TypeArray %253 %25 0
+AccessChain %271 %97 [%8,%196,%247]
+Label
+Label
+Phi %175 [%164,%245,%199]
+Function %237 0 %256
+FunctionParameter %279
+Label
+Branch %295
+ConstantComposite %1 [%25,%4]
+GroupNonUniformShuffle %253 %87 %159 %227
+ConstantTrue %239
+AddLabel %261
+Constant %1 u:3
+AddLabel %164
+GroupNonUniformShuffleDown %0 %299 %178 %68
+Variable %238 1 -
+Name %301 s:7171
+Decorate %301 27 [2]
+AddLocalVariable %301
+Decorate %57 12 [0]
+FOrdGreaterThanEqual %253 %164 %123
+Variable %71 0 %178
+Name %303 s:7171
+AddLocalVariable %303
+Constant %12 l:1
+TypeSampledImage %238
+Return 
+Label
+Label
+Phi %259 [%78,%307,%266,%99,%63,%290]
+MemberName %127 0 s:646d5f7368617265645f7370696c6c5f62617365
+AtomicXor %256 %120 %73 %162 %9
+ImageSampleImplicitLod %256 %247 %121 0 [%113,%132]
+Function %239 0 %279
+FunctionParameter %2
+AddEntryPoint 1 %311 s:646d5f7368617265645f7370696c6c5f6261736571 [%148,%299,%9,%267,%132,%200,%291]
+AtomicIIncrement %250 %275 %75 %291
+AtomicUMax %305 %174 %136 %113 %164
+AddLabel %295
+BitReverse %53 %64
+BitFieldSExtract %250 %263 %164 %158
+DPdx %250 %10
+ConstantComposite %12 [%5,%4]
+TypeFloat 32
+AtomicXor %258 %75 %76 %99 %66
+ImageWrite %222 %124 %113 64 []
+FunctionEnd 
+ImageQueryLevels %244 %101
+AccessChain %319 %113 [%75,%180,%73,%208]
+UGreaterThan %224 %160 %180
+ImageSampleExplicitLod %305 %31 %180 66 [%263,%221]
+VectorShuffle %288 %64 %84 []
+SMulExtended %319 %68 %64
+ExtInstImport s:676c5f50657256657274657871717171
+AtomicCompareExchange %20 %32 %212 %160 %186 %57 %262
+Constant %20 q:0
+AddLabel %306
+MemberDecorate %305 3 35 [3,0]
+TypeVoid
+Load %239 %307
+Store %301 %304
+Decorate %301 20 [2,4]
+TypePointer 1 %2
+GlslUClamp %283 %286 %261 %247
+FunctionCall %127 %135 [%276]
+TypeSampler
+AddFunction %311
+SampledImage %259 %286 %83
+GlslSqrt %279 %132
+ConstantNull %1
+TypeVoid
+AddFunction %293
+AddExtension s:4f70656e434c2e737464717171
+Constant %43 f:4290772992
+TypePointer 0 %71
+AddLabel %275
+Variable %2 1 -
+Decorate %342 34 []
+AddGlobalVariable %342
+Variable %335 7 -
+AddLocalVariable %343
+FConvert %339 %301
+MemberName %288 0 s:c3a971717171
+Variable %224 1 -
+AddLocalVariable %345
+TypeVoid
+ArrayLength %335 %73 0
+Label
+BranchConditional %123 %348 %307
+EmitVertex 
+Decorate %286 4 []
+TypeBool
+AccessChain %332 %266 [%31]
+AddLabel %348
+MemberName %349 0 s:616263
+ImageSampleExplicitLod %24 %113 %267 66 [%261,%275]
+TypeFloat 64
+AddEntryPoint 5 %137 s:6d61696e [%298]
+Constant %1 i:2
+Constant %0 q:18446744073709551615
+CompositeConstruct %56 [%216,%101]
+Decorate %309 10 [2,3]
+TypeInt 8 0
+ConstantTrue %0
+ImageQuerySamples %349 %186
+BeginInvocationInterlockEXT 
+SDiv %346 %148 %45
+LogicalOr %349 %218 %241
+TypeInt 32 0
+FConvert %356 %176
+Variable %330 1 -
+Name %363 s:4f70656e434c2e7374647171
+AddGlobalVariable %363
+LoopMerge %276 %64 0
+Label
+SelectionMerge %364 0
+CompositeConstruct %163 [%32,%13,%342,%83]
+ShiftLeftLogical %330 %61 %65
+CompositeExtract %319 %124 [1]
+CompositeConstruct %332 [%343,%124]
+AddLabel %307
+AddLabel %290
+Label
+LoopMerge %369 %64 0
+SelectionMerge %364 0
+ConstantFalse %1
+AddLabel %364
+AddLabel %286
+AddFunction %264
+TypeImage %235 2 1 1 0 2 1
+ImageSampleExplicitLod %288 %357 %275 66 [%105,%13]
+AddLabel %274
+Image %349 %132
+VectorShuffle %339 %196 %216 [2]
+ImageSampleExplicitLod %127 %295 %182 8 []
+GroupNonUniformShuffleUp %332 %25 %266 %167
+TypeInt 64 0
+MemberDecorate %94 1 23 []
+MemberName %346 0 s:78f09f988079717171
+AddLabel %276
+TypeStruct 1 []
+AccessChain %341 %340 [%101,%181,%101,%160,%167,%285]
+GlslUMin %201 %315 %336
+AtomicIDecrement %352 %218 %124 %186
+Variable %352 7 -
+AddLocalVariable %382
+TypeSampler
+Bitcast %319 %31
+GlslUnpackHalf2x16 %279 %207
+TypeBool
+CompositeConstruct %127 []
+Variable %371 3 %370
+AddGlobalVariable %388
+UDiv %371 %286 %117
+ImageWrite %84 %104 %109 2 [%306]
+Constant %0 q:18446744073709551615
+AddExecutionMode %251 8 []
+GlslUnpackDouble2x32 %341 %382
+AtomicUMin %346 %3 %42 %26 %132
+FNegate %305 %292
+Function %244 0 %133
+FunctionParameter %133
+AccessChain %125 %374 [%66,%345,%131,%136]
+TypeSampler
+ShiftRightLogical %397 %370 %23
+AddFunction %394
+AddExecutionMode %251 16 [2,1]
+AddLabel %64
+AddLabel %84
+AddLabel %199
+AddLabel %262
+AddLabel %273
+AddLabel %285
+AddLabel %291
+AddLabel %369

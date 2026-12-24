@@ -1,0 +1,22 @@
+# equal content takes no id; a forced array or struct replaces what later requests find
+TypeInt 32 0
+TypeInt 32 0
+TypeInt 32 1
+Constant %0 i:8
+TypeArray %0 %3 0
+TypeArray %0 %3 1
+TypeArray %0 %3 0
+TypeRuntimeArray %5
+TypeRuntimeArray %6
+TypeStruct 0 [%0,%2]
+TypeStruct 1 [%0,%2]
+TypeStruct 0 [%0,%2]
+TypePointer 2 %11
+TypePointer 2 %9
+TypeVoid
+TypeFunction %14 []
+TypeFunction %14 []
+TypePointer 7 %16
+TypeImage %0 1 0 0 0 1 0
+TypeImage %0 1 0 0 0 1 0
+TypeSampledImage %18

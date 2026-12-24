@@ -1,0 +1,8 @@
+/* What libnxhost.so exports: the app's entry points; everything else stays inside */
+{
+  global:
+    JNI_OnLoad;
+    Java_*;
+  local:
+    *;
+};
