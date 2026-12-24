@@ -193,6 +193,15 @@ fn date(mmdd: &str) -> Option<i64> {
     ((1..=12).contains(&m) && month_day(days) == (m, d)).then_some(days)
 }
 
+/// Every day from one "MM-DD" to another as "MM-DD", at most a month; empty when they are no such days.
+pub fn span(from: &str, to: &str) -> Vec<String> {
+    let (Some(a), Some(b)) = (date(from), date(to)) else { return Vec::new() };
+    if !(a..=a + 31).contains(&b) {
+        return Vec::new();
+    }
+    (a..=b).map(month_day).map(|(m, d)| format!("{m:02}-{d:02}")).collect()
+}
+
 fn weekday(days: i64) -> &'static str {
     // 1970-01-01 was a Thursday
     ["THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY"][days.rem_euclid(7) as usize]

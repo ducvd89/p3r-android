@@ -3,7 +3,7 @@
 <h1 align="center">P3R-Android</h1>
 
 <p align="center">
-  <b>Persona 3 Reload on Android</b>, for Snapdragon (Adreno) phones and handhelds.<br>Written in Rust. Tested on the AYN Thor only. Experimental.
+  <b>Persona 3 Reload on Android</b>, for Snapdragon (Adreno) phones and handhelds.<br>Written in Rust. Tested on the AYN Thor and AYANEO Pocket DMG. Experimental.
 </p>
 
 <p align="center">
@@ -18,17 +18,19 @@ A native port of the Nintendo Switch 2 version of Persona 3 Reload, not an emula
 
 **You need your own copy of the game.** There are no game files, keys or shader libraries here, and no help with getting them.
 
-## New in 1.2.0
+## New in 1.3.0
 
-- **Rewritten in Rust**: the engine, the graphics layer, the shader translator and Prepare, with a small new Java app around them. The download is less than half the size, and Prepare is much faster.
-- **PC saves**: bring your save over from the PC (Steam) version, from the Steam Cloud or from a file.
-- **LSFG 4.0** frame generation and **FSR 3.1** upscaling.
+- **Full screen on any screen shape**, without black bars: the date, minimap, button hints, conversations and battle HUD sit at the edges of your screen. 1080p, 720p and 480p with bars are there too.
+- **The app makes the day-by-day guide for you** from PowerPyx's walkthrough, and shows it on the second screen or as a small panel over the game. In a fight it changes to the enemies' HP and weaknesses.
+- **Buttons**: the app's own menus always confirm and cancel with the same buttons as the game.
+
+**1.2.0** was the rewrite in Rust, with PC save import, LSFG 4.0 and FSR 3.1.
 
 Everything else is in the [release notes](https://github.com/ducvd89/p3r-android/releases). The code before the rewrite (up to 1.1.5) is on the [`legacy`](https://github.com/ducvd89/p3r-android/tree/legacy) branch.
 
 ## What you need
 
-- An arm64 device with Android 12 or newer, an Adreno GPU and a processor with ARMv8.1 atomics (Snapdragon 845 or newer). Only the AYN Thor (Snapdragon 8 Gen 2, Adreno 740, 16 GB RAM) has been tested.
+- An arm64 device with Android 12 or newer, an Adreno GPU and a processor with ARMv8.1 atomics (Snapdragon 845 or newer). Tested on the AYN Thor (Snapdragon 8 Gen 2, Adreno 740, 16 GB RAM) and the AYANEO Pocket DMG (Snapdragon G3x Gen 2, 12 GB RAM).
 - Your game as a `.nup` package, made from your own copy (title `040091C0232EE000`) with update `v262144`.
 
 ## Install
@@ -43,11 +45,12 @@ Everything else is in the [release notes](https://github.com/ducvd89/p3r-android
 
 ## Features
 
+- **Output resolution**: Native fills your screen, whatever its shape; or 1080p, 720p and 480p.
 - **Graphics options** that apply while you play: scene resolution, upscaler (TAA upscaling, GSR 2 or FSR 3.1), shadows, textures, post effects and view distance.
 - **Frame generation**: Lossless Scaling (LSFG 3.1 or 4.0) with your own `Lossless.dll`, or the MAKO-FG model. Experimental.
 - **PC saves**: App & save data › Import a PC save (Steam). The save is converted and put into the slot you choose, and your own saves are backed up first.
-- **Day-by-day guide** on the second screen or over the game. It follows the game's date. Import your own JSON guide file, none is included.
-- **Battle guide** on the second screen: each enemy's level, HP and weaknesses, read from your own game file.
+- **Day-by-day guide** on the second screen or over the game. It follows the game's date. Second screen › **Prepare the guide** downloads [PowerPyx's walkthrough](https://www.powerpyx.com/persona-3-reload-100-walkthrough/) by Monomaru and keeps it on your device only; or import your own JSON guide file. None is included.
+- **Battle guide** on the second screen or over the game: each enemy's HP and weaknesses, read from your own game file. It needs no day-by-day guide.
 - **Shaders built on the phone**: the ones the game meets for the first time are built while you play.
 - **Turnip GPU driver** included; you can install others from the menu.
 
@@ -66,6 +69,8 @@ If the graphics are glitched right after loading a PC save, go to another area o
 - Rarely, the floor near the camera shows a checkerboard of brighter squares after an area loads. Leave the area and come back.
 - A new area can stutter on the first visit while its shaders are built.
 - The intro cannot be skipped.
+- With Native output, the load and save screens have a small dark step at the top right, and on wide phones a menu panel may stop short of the screen's edge.
+- Android can still close the game during a long sleep. Save first.
 - Other devices, and the phone's own Qualcomm driver, are untested.
 
 Report problems in [Issues](https://github.com/ducvd89/p3r-android/issues) with your device, GPU driver and what you did. Never attach game files, `.nup` files, saves, keys or shader libraries.
@@ -76,7 +81,7 @@ You need Rust with the `aarch64-linux-android` target, JDK 21, and the Android S
 
 ```bash
 cargo test --workspace
-tools/app/build.sh 1.2.0 p3r-android.apk
+tools/app/build.sh 1.3.0 p3r-android.apk
 ```
 
 Two parts are not in this repository: the [Bloodframe](https://github.com/ducvd89/bloodframe) pack for Android, and `libSPIRV-Tools-shared.so` from the NDK's SPIRV-Tools sources. [tools/app/README.md](tools/app/README.md) and `tools/app/stage.sh` say where they go.

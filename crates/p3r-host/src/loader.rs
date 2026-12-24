@@ -8,7 +8,7 @@
 use crate::module_image::{self as image, Dynamic, Layout, Nvn2Switch, Rela, Sym, page_down, page_up};
 use crate::resolve::Imports;
 use crate::sys::{self, Module};
-use crate::{env, gates};
+use crate::{env, gates, layers, output};
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::fs::{self, File};
 use std::os::unix::fs::FileExt;
@@ -204,6 +204,25 @@ unsafe fn prepare_code(m: &mut Module) {
         if n != 0 {
             log!("{}: {n} RETAB/RETAA returns rewritten to RET (host CPU has no PAC)", m.name());
         }
+    }
+    if m.name() == "main" {
+        camera_shape(m);
+    }
+}
+
+/// The game's cameras fill a picture that is not 16:9, and its 2D is centred on it.
+unsafe fn camera_shape(m: &mut Module) {
+    let Some(size) = output::wanted() else { return };
+    let words = layers::words(size, m.base as u64, m.text_end as usize);
+    if words.is_empty() {
+        return;
+    }
+    let build = CStr::from_ptr(m.build_id.as_ptr()).to_bytes();
+    let text = std::slice::from_raw_parts_mut(m.base.cast::<u32>(), m.ro_off as usize / 4);
+    if build == crate::profile::MAIN_BUILD.as_bytes() && output::apply(text, &words) {
+        log!("main: the cameras fill {} x {} (no 16:9 lock), the 2D is centred", size.0, size.1);
+    } else {
+        log!("[RED] main: not the known build: the cameras keep 16:9, with bars");
     }
 }
 

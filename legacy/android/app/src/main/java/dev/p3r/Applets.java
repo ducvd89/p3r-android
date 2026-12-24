@@ -80,14 +80,14 @@ public final class Applets {
         PlayActivity game = (PlayActivity) c;
         boolean[] pushed = new boolean[2];
         dialog.setOnKeyListener((d, code, e) -> {
-            if (code != KeyEvent.KEYCODE_BUTTON_A && code != KeyEvent.KEYCODE_BUTTON_B) return false;
-            int i = code == KeyEvent.KEYCODE_BUTTON_A ? 0 : 1;
+            int meaning = KeyEvent.isGamepadButton(code) ? game.controllers.meaning(e) : PadKeys.NONE;
+            if (meaning == PadKeys.NONE) return PadKeys.face(code);
+            int i = meaning == PadKeys.CONFIRM ? 0 : 1;
             if (e.getAction() == KeyEvent.ACTION_DOWN) {
                 pushed[i] = true;
             } else if (pushed[i]) {
                 pushed[i] = false;
-                boolean yes = (code == KeyEvent.KEYCODE_BUTTON_A) == MenuActions.confirmIsA(game);
-                (yes ? confirm : cancel).run();
+                (i == 0 ? confirm : cancel).run();
             }
             return true;
         });

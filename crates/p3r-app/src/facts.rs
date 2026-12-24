@@ -86,6 +86,10 @@ pub struct Facts {
     pub fixups: Option<String>,
     // the phone
     pub drivers: Vec<Driver>,
+    /// The screen the game shows on, in its own pixels; 0 x 0 when not known.
+    pub screen: (i32, i32),
+    /// How far the camera reaches into the screen from one of its ends, in the same pixels.
+    pub cutout: i32,
     pub phone_language: String,
     /// The game's NACP SupportedLanguageFlag, 0 when not known.
     pub game_languages: u32,
@@ -116,6 +120,8 @@ pub struct Facts {
     /// Date and time for a new file's name.
     pub stamp: String,
     pub driver_work: Option<String>,
+    /// What the guide being prepared is at.
+    pub guide_work: Option<String>,
     pub releases: Releases,
     pub update: Update,
     pub version: String,
@@ -173,6 +179,8 @@ impl Facts {
                 version: at(2),
                 path: at(3),
             }),
+            "screen" => self.screen = (num(0) as i32, num(1) as i32),
+            "cutout" => self.cutout = num(0) as i32,
             "phone_language" => self.phone_language = first,
             "game_languages" => self.game_languages = num(0) as u32,
             "guide_installed" => self.guide_installed = flag,
@@ -203,6 +211,7 @@ impl Facts {
             "shot" => self.shot = Some(flag),
             "stamp" => self.stamp = first,
             "driver_work" => self.driver_work = some(),
+            "guide_work" => self.guide_work = some(),
             "releases_failed" => self.releases = Releases::Failed(first),
             "releases_listed" => {
                 if !matches!(self.releases, Releases::Listed(_)) {

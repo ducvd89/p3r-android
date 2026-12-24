@@ -4,11 +4,13 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.IBinder;
 import android.util.Log;
+import dev.p3r.guide.PickGuide;
 
 /**
  * Keeps the game's process in front while its screen is there (the second screen, a brief switch away). Android ends the process when a
@@ -61,6 +63,18 @@ public final class HoldService extends Service {
             stopSelf();
         }
         return START_NOT_STICKY;
+    }
+
+    /** The player swiped the app away: the game ends, like with Quit. Small screens of the app's own are not the game. */
+    @Override
+    public void onTaskRemoved(Intent root) {
+        ComponentName screen = root == null ? null : root.getComponent();
+        String name = screen == null ? "" : screen.getClassName();
+        for (Class<?> other : new Class<?>[] {SteamActivity.class, PickGuide.class, RestartActivity.class}) {
+            if (name.equals(other.getName())) return;
+        }
+        Log.i("p3r", "hold: swiped away, the game ends");
+        PlayActivity.endProcess(this);
     }
 
     @Override

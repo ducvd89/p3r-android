@@ -55,9 +55,10 @@ fn status(stored: &str, facts: &str) -> String {
     wire::record(&[&res, &bottom])
 }
 
-fn confirm_is_a(stored: &str, facts: &str) -> bool {
+fn confirm_back(stored: &str, facts: &str) -> String {
     let (stored, facts) = inputs(stored, facts);
-    menu::confirm_is_button_a(&stored, &facts)
+    let [a, b] = menu::confirm_back_keys(&stored, &facts);
+    format!("{a}\t{b}")
 }
 
 fn check_note(facts: &str) -> Option<String> {
@@ -73,5 +74,5 @@ core!(Java_dev_p3r_Core_menuActivate(env, id: Object, armed: u8, stored: Object,
     env.new_string(&activate(&text(env, id), armed != 0, &text(env, stored), &text(env, facts)))
 });
 core!(Java_dev_p3r_Core_menuStatus(env, stored: Object, facts: Object) -> Object { env.new_string(&status(&text(env, stored), &text(env, facts))) });
-core!(Java_dev_p3r_Core_confirmIsA(env, stored: Object, facts: Object) -> u8 { confirm_is_a(&text(env, stored), &text(env, facts)).into() });
+core!(Java_dev_p3r_Core_confirmBack(env, stored: Object, facts: Object) -> Object { env.new_string(&confirm_back(&text(env, stored), &text(env, facts))) });
 core!(Java_dev_p3r_Core_checkNote(env, facts: Object) -> Object { optional(env, check_note(&text(env, facts))) });

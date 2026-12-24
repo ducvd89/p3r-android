@@ -117,6 +117,7 @@ export! {
         launcher::device_setup(device, &Env::from_raw(e).string(map).unwrap_or_default(), [dzl, dzr], [rl, rr])
     }
     fn Java_dev_p3r_Host_devicePlayer(_e: Jni, _c: Object, device: i32) -> i32 { launcher::device_player(device) }
+    fn Java_dev_p3r_Host_keyMeaning(_e: Jni, _c: Object, device: i32, code: i32) -> i32 { launcher::key_meaning(device, code) }
     fn Java_dev_p3r_Host_deviceFirst(e: Jni, _c: Object, device: i32, name: Object) -> i32 {
         launcher::device_first(device, Env::from_raw(e).string(name).as_deref())
     }

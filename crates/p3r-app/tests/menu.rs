@@ -1,7 +1,7 @@
 //! The side menu's rows and what left / right and a press do.
 
 use p3rapp::facts::{Driver, Facts, Pad, Releases, Touch, Update};
-use p3rapp::menu::{Page, Row, activate, change, check_note, encode, rows, status};
+use p3rapp::menu::{Page, Row, activate, change, check_note, confirm_back_keys, encode, rows, status};
 use p3rapp::settings::Effect;
 use p3rapp::settings::store::{Change, LAUNCHER, PANEL, PEANUTS, Stored, Value};
 
@@ -63,13 +63,13 @@ fn every_page_has_its_rows() {
     );
     assert_eq!(
         ids(Page::Graphics),
-        "fps_cap ue_res ue_upscale ue_shadow ue_texture ue_effects ue_distance crt driver overlay pso_async back"
+        "fps_cap output ue_res ue_upscale ue_shadow ue_texture ue_effects ue_distance crt driver overlay pso_async back"
     );
     assert_eq!(ids(Page::FrameGen), "multiplier lsfg_target lsfg_flow bf_perf bf_fp16 fg_engine lsfg_dll back");
     assert_eq!(ids(Page::Controls), "button_layout rumble rumble_strength back");
     assert_eq!(ids(Page::Touch), "touch_mode touch_opacity touch_size edit_layout reset_layout back");
     assert_eq!(ids(Page::Audio), "volume mix_audio back");
-    assert_eq!(ids(Page::Screen), "bottom_screen import_guide back");
+    assert_eq!(ids(Page::Screen), "bottom_screen guide_float guide_alpha prepare_guide import_guide back");
     assert_eq!(ids(Page::App), "pause_return export_save import_save import_pc quit back");
     assert_eq!(ids(Page::Debug), "dump_frame occlusion back");
     assert_eq!(ids(Page::Driver), "gpu_driver driver_zip driver_github back");
@@ -94,7 +94,7 @@ fn graphics_choices_step_and_save() {
 #[test]
 fn a_group_goes_through_default_and_its_members() {
     let (mut s, f) = (fresh(), facts());
-    assert_eq!(walk(Page::Graphics, "ue_res", 1, 5, &mut s, &f), ["50%", "Default", "85%", "75%", "67%"]);
+    assert_eq!(walk(Page::Graphics, "ue_res", 1, 5, &mut s, &f), ["50%", "100%", "85%", "75%", "67%"]);
     assert_eq!(walk(Page::Graphics, "ue_upscale", 1, 4, &mut s, &f), ["GSR 2", "FSR 3.1", "TAA", "TAA upscaling"]);
     assert_eq!(walk(Page::Graphics, "ue_shadow", -1, 3, &mut s, &f), ["Medium", "Default", "Low"]);
     let fx = change("ue_res", 1, &s, &f);
@@ -164,6 +164,29 @@ fn frame_generation_rows() {
     assert!(find(r, "bf_fp16").dim);
 }
 
+/// A controller without face buttons of its own plays with the game's layout, a new player's is Xbox: the menu must say and use the same.
+#[test]
+fn a_controller_without_a_layout_follows_the_games() {
+    for own in ["", "BUTTON_L1=ZL"] {
+        let f = Facts {
+            pads: vec![Pad {
+                map: own.into(),
+                rumble: 2,
+            }],
+            ..facts()
+        };
+        let mut s = Stored::default();
+        assert_eq!(find(rows(Page::Controls, &s, &f), "button_layout").value, "Xbox (A bottom)", "{own}");
+        assert_eq!(confirm_back_keys(&s, &f), [96, 97], "{own}");
+        // the first press goes to the other one, in the game's setting and on the controller
+        let fx = change("button_layout", 1, &s, &f);
+        assert!(format!("{fx:?}").contains("BUTTON_A=B,BUTTON_B=A,BUTTON_X=Y,BUTTON_Y=X"), "{fx:?}");
+        s.apply(&fx.writes);
+        assert_eq!(find(rows(Page::Controls, &s, &f), "button_layout").value, "Nintendo (A right)", "{own}");
+        assert_eq!(confirm_back_keys(&s, &f), [97, 96], "{own}");
+    }
+}
+
 #[test]
 fn the_button_layout_swaps_the_faces_and_keeps_the_rest() {
     let mut s = fresh();
@@ -203,7 +226,16 @@ fn touch_volume_and_sound_of_other_apps() {
 fn the_second_screen_and_guides() {
     let mut s = fresh();
     let f = facts();
-    assert_eq!(change("bottom_screen", 1, &s, &f).note.as_deref(), Some("Import a guide first (below)."));
+    // without a guide both can be on, for the enemy details; the bottom screen is only so by choice
+    assert_eq!(find(rows(Page::Screen, &s, &f), "bottom_screen").value, "Off");
+    let on = change("bottom_screen", 1, &s, &f);
+    assert_eq!(on.calls, ["bottom_screen guide"]);
+    assert!(on.note.unwrap().starts_with("Enemy details show in fights."));
+    s.put(PANEL, &format!("page_{ID}"), Value::Str("guide".into()));
+    assert_eq!(find(rows(Page::Screen, &s, &f), "bottom_screen").value, "Guide");
+    assert_eq!(change("bottom_screen", 1, &s, &f).note, None);
+    assert_eq!(walk(Page::Screen, "guide_float", 1, 2, &mut s, &f), ["On", "Off"]);
+    let mut s = fresh();
     let f = Facts {
         guide_installed: true,
         guides: vec![("a".into(), "A".into()), ("b".into(), "B".into())],
@@ -217,6 +249,18 @@ fn the_second_screen_and_guides() {
     assert_eq!(status(&s, &f)[1], "Bottom screen: off");
     assert!(find(rows(Page::Screen, &s, &f), "guide_alpha").dim);
     assert_eq!(walk(Page::Screen, "guide_alpha", 1, 3, &mut s, &f), ["90 %", "100 %", "100 %"]);
+}
+
+#[test]
+fn the_guide_is_prepared_once_at_a_time() {
+    let (s, f) = (fresh(), facts());
+    assert_eq!(find(rows(Page::Screen, &s, &f), "prepare_guide").label, "Prepare the guide (PowerPyx)");
+    let fx = activate("prepare_guide", false, &s, &f);
+    assert_eq!(fx.calls, ["guide_prepare"]);
+    assert!(!fx.close);
+    let f = Facts { guide_work: Some("Downloading 40 KB".into()), ..f };
+    assert_eq!(find(rows(Page::Screen, &s, &f), "prepare_guide").value, "Downloading 40 KB");
+    assert_eq!(activate("prepare_guide", false, &s, &f), Effect::default());
 }
 
 #[test]
@@ -372,4 +416,16 @@ fn a_changed_row_shows_its_new_value() {
     }
     eprintln!("rows: {}", seen.join(" "));
     assert!(seen.len() >= 18, "{seen:?}");
+}
+
+#[test]
+fn the_output_resolution_is_the_next_starts() {
+    let (mut s, mut f) = (fresh(), facts());
+    f.screen = (1240, 1080);
+    f.started = vec![("DM_UE_OUTPUT".into(), "1240x1080".into())];
+    assert_eq!(find(rows(Page::Graphics, &s, &f), "output").value, "Native (1240x1080)");
+    assert_eq!(
+        walk(Page::Graphics, "output", 1, 4, &mut s, &f),
+        ["1080p - next start", "720p - next start", "480p - next start", "Native (1240x1080)"]
+    );
 }

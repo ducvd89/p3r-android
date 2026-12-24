@@ -218,19 +218,19 @@ fn the_driver_choice_and_the_old_global_one() {
 #[test]
 fn a_releases_reset_drops_saved_options_once() {
     let mut s = owner();
-    put(&mut s, &key("opt_DM_UE_RES_LOW"), Value::Bool(false));
+    put(&mut s, &key("opt_DM_UE_TAA_UP"), Value::Bool(false));
     put(&mut s, "option_reset_epoch", Value::Int(1));
     let p = plan(&s, &facts());
-    assert_eq!(p.value("DM_UE_RES_LOW"), Some("1"));
+    assert_eq!(p.value("DM_UE_TAA_UP"), Some("1"));
     assert_eq!(
         p.writes,
         [
-            Change::remove(LAUNCHER, key("opt_DM_UE_RES_LOW")),
+            Change::remove(LAUNCHER, key("opt_DM_UE_TAA_UP")),
             Change::put(LAUNCHER, "option_reset_epoch", Value::Int(2))
         ]
     );
     put(&mut s, "option_reset_epoch", Value::Int(2));
-    assert_eq!(plan(&s, &facts()).value("DM_UE_RES_LOW"), None);
+    assert_eq!(plan(&s, &facts()).value("DM_UE_TAA_UP"), None);
 }
 
 #[test]
@@ -374,4 +374,54 @@ fn a_plan_encodes_one_record_a_line() {
     assert!(out.starts_with("E\tNX_BUILD_TAG\t"));
     assert!(out.ends_with("U\t1\nT\t0"));
     assert!(out.lines().any(|l| l == "E\tDM_PROFILE_PROGRAMS\t"));
+}
+
+#[test]
+fn the_output_resolution() {
+    use p3rapp::settings::table::output_size;
+    // native fills the screen, whichever way it is reported, with at most 1080 lines
+    for (screen, size) in [
+        ((1240, 1080), Some((1240, 1080))),
+        ((1080, 1240), Some((1240, 1080))),
+        ((1920, 1080), None),
+        ((3840, 2160), None),
+        ((2400, 1080), Some((2400, 1080))),
+        ((3200, 1440), Some((2400, 1080))),
+        ((2560, 1600), Some((1728, 1080))),
+        ((1280, 960), Some((1280, 960))),
+        ((0, 0), None),
+    ] {
+        assert_eq!(output_size(screen, 0), size, "{screen:?}");
+    }
+    assert_eq!([1080, 720, 480].map(|l| output_size((1240, 1080), l)), [None, Some((1280, 720)), Some((854, 480))]);
+    let mut f = facts();
+    let mut s = owner();
+    assert_eq!(plan(&s, &f).value("DM_UE_OUTPUT"), None);
+    f.screen = (1240, 1080);
+    assert_eq!(plan(&s, &f).value("DM_UE_OUTPUT"), Some("1240x1080"));
+    assert_eq!(plan(&s, &f).value("DM_UE_OUTPUT_CUTOUT"), None);
+    // a phone held upright, with a camera at its top
+    (f.screen, f.cutout) = ((1440, 3200), 120);
+    assert_eq!(plan(&s, &f).value("DM_UE_OUTPUT"), Some("2400x1080"));
+    assert_eq!(plan(&s, &f).value("DM_UE_OUTPUT_CUTOUT"), Some("90"));
+    put(&mut s, &key("output_lines"), Value::Int(720));
+    assert_eq!(plan(&s, &f).value("DM_UE_OUTPUT"), Some("1280x720"));
+    assert_eq!(plan(&s, &f).value("DM_UE_OUTPUT_CUTOUT"), None);
+    f.screen = (1240, 1080);
+    put(&mut s, &key("output_lines"), Value::Int(5));
+    assert_eq!(plan(&s, &f).value("DM_UE_OUTPUT"), Some("1240x1080"));
+}
+
+/// The battle page needs the date finder, guide or not.
+#[test]
+fn the_date_is_looked_for_when_a_guide_screen_is_on() {
+    let f = Facts { guide_installed: false, ..facts() };
+    let with = |name: &str, v: Value| {
+        let mut s = Stored::default();
+        s.put(PANEL, &format!("{name}_{ID}"), v);
+        plan(&s, &f).value("DM_PN_GUIDE").map(str::to_string)
+    };
+    assert_eq!(with("page", text("guide")).as_deref(), Some("1"));
+    assert_eq!(with("guide_float", Value::Bool(true)).as_deref(), Some("1"));
+    assert_eq!(with("page", text("off")), None);
 }

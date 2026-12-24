@@ -20,6 +20,23 @@ pub const SAVE_CLASS: &str = "/Script/xrd777.XRD777SaveGame";
 pub const PC_SAVE_START: &[u8; 31] =
     b"GVAS\x02\0\0\0\x0a\x02\0\0\x04\0\x1b\0\x02\0\0\0\0\0\x13\0\0\0++UE4";
 
+/// The walkthrough the app makes a guide from: its page, the site's name and the host its answer has to come from.
+pub const GUIDE_PAGE: &str = "https://www.powerpyx.com/persona-3-reload-100-walkthrough/";
+pub const GUIDE_SITE: &str = "PowerPyx";
+/// A page with fewer days than this is not the walkthrough any more (it has about 280).
+pub const GUIDE_FEWEST_DAYS: usize = 100;
+
+/// What the game's HUD takes of its 1920 x 1080 picture, measured on screenshots.
+pub struct HudRoom {
+    /// Where the date and moon at the top right end.
+    pub date_bottom: f32,
+    /// How far in from the right edge a battle's party list comes.
+    pub party_wide: f32,
+    /// Where the words around the command wheel end, from the left.
+    pub wheel_right: f32,
+}
+pub const HUD_ROOM: HudRoom = HudRoom { date_bottom: 165.0, party_wide: 275.0, wheel_right: 930.0 };
+
 /// The host's operation mode without a line: 1 docked, 0 handheld (`p3r-host` profile::OPMODE).
 pub const HOST_OPMODE: i32 = 1;
 /// The mode a new player gets: handheld draws at the handheld resolution, smoother on a phone.
@@ -84,8 +101,9 @@ pub const UE_DISTANCE: Group = Group {
 pub const UE_RES: Group = Group {
     id: "ue_res",
     label: "Scene resolution",
-    help: "Draws the 3D scene smaller and upscales it; menus and text stay sharp.",
-    default_label: "Default",
+    help: "The 3D scene's part of the output resolution. Lower values are faster; menus and text stay sharp.",
+    // the game's dynamic resolution, which stays at 100 % here
+    default_label: "100%",
     members: &[
         m("DM_UE_RES_HIGH", "85%", false),
         m("DM_UE_RES_MED", "75%", false),

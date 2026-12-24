@@ -112,14 +112,14 @@ public final class StartActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         int code = e.getKeyCode();
-        // B goes back and A presses, whatever the pad calls its buttons elsewhere
-        if (code == KeyEvent.KEYCODE_BUTTON_B) {
-            if (e.getAction() == KeyEvent.ACTION_UP) finish();
-            return true;
-        }
-        if (code == KeyEvent.KEYCODE_BUTTON_A) {
-            return super.dispatchKeyEvent(new KeyEvent(e.getDownTime(), e.getEventTime(), e.getAction(), KeyEvent.KEYCODE_DPAD_CENTER,
-                    e.getRepeatCount()));
+        if (KeyEvent.isGamepadButton(code) && settings != null) {
+            int meaning = PadKeys.of(PadKeys.saved(new Controllers(this, settings, () -> {}), settings), code);
+            if (meaning == PadKeys.CONFIRM) return super.dispatchKeyEvent(PadKeys.press(e));
+            if (meaning == PadKeys.BACK) {
+                if (e.getAction() == KeyEvent.ACTION_UP) finish();
+                return true;
+            }
+            if (PadKeys.face(code)) return true;
         }
         return super.dispatchKeyEvent(e);
     }

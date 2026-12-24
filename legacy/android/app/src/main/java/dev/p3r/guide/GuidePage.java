@@ -3,7 +3,6 @@ package dev.p3r.guide;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
@@ -28,6 +27,7 @@ final class GuidePage extends LinearLayout {
     private final GuideFiles files;
     private final TextView date, weekday, sub, body;
     private final ScrollView scroll;
+    private final TextView prepare;
     private final Style.Ground ground = new Style.Ground();
     private DayText shown;
     private String live = "", browsing = "", shownFile = "", asked = "";
@@ -74,7 +74,16 @@ final class GuidePage extends LinearLayout {
         body = Style.text(c, 15, Style.BODY, Style.ICE);
         body.setLineSpacing(0, 1.15f);
         body.setPadding(Style.dp(c, 4), Style.dp(c, 10), Style.dp(c, 4), Style.dp(c, 28));
-        scroll.addView(body);
+        LinearLayout page = new LinearLayout(c);
+        page.setOrientation(VERTICAL);
+        page.addView(body);
+        prepare = key(c, "PREPARE THE GUIDE", () -> {
+            Prepare.start(c, said -> { });
+            refresh();
+        });
+        prepare.setVisibility(GONE);
+        page.addView(prepare);
+        scroll.addView(page);
         addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
         date.setText("GUIDE");
     }
@@ -99,16 +108,6 @@ final class GuidePage extends LinearLayout {
     /** The frame rate line under the banner. */
     void addStats() {
         addView(new FpsLine(getContext()), 1, new LayoutParams(LayoutParams.MATCH_PARENT, Style.dp(getContext(), 34)));
-    }
-
-    /** Smaller, for the panel over the game. */
-    void compact() {
-        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        date.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        weekday.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        int pad = Style.dp(getContext(), 8);
-        setPadding(pad, pad, pad, pad);
     }
 
     void backdrop(int alpha) {
@@ -137,9 +136,13 @@ final class GuidePage extends LinearLayout {
             date.setText("GUIDE");
             weekday.setText("");
             sub.setText("");
-            body.setText("Install a day-by-day guide in the menu › Second screen.");
+            String work = Prepare.work(), said = Prepare.said();
+            body.setText(work != null ? work : (said == null ? "" : said + "\n\n") + "There is no day-by-day guide yet. The app can get PowerPyx's "
+                    + "walkthrough from powerpyx.com and turn it into one.\n\nThe enemies of a fight show here without it.");
+            prepare.setVisibility(work != null ? GONE : VISIBLE);
             return;
         }
+        prepare.setVisibility(GONE);
         String stamp = file.getPath() + ' ' + file.lastModified();
         if (!stamp.equals(shownFile) && shown != null) shown = null;
         String want = !following ? browsing : !live.isEmpty() ? live : shown != null ? shown.day : "";

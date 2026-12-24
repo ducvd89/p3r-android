@@ -46,7 +46,7 @@ final class Menu extends View {
     private long noteUntil, armedUntil;
     private int selected, choice = 1, stickX, stickY;
     private float scroll, maxScroll, downX, downY, lastY;
-    private boolean open, dragging, confirmIsA;
+    private boolean open, dragging;
 
     private final Runnable redraw = new Runnable() {
         @Override
@@ -156,7 +156,6 @@ final class Menu extends View {
         selected = Math.max(0, Math.min(selected, rows.size() - 1));
         heading = actions.heading(page);
         status = actions.status();
-        confirmIsA = MenuActions.confirmIsA(game);
         String news = actions.news();
         if (news != null) note(news);
         invalidate();
@@ -219,6 +218,12 @@ final class Menu extends View {
     boolean key(KeyEvent e) {
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN, first = down && e.getRepeatCount() == 0;
+        int meaning = KeyEvent.isGamepadButton(code) ? game.controllers.meaning(e) : PadKeys.NONE;
+        if (meaning != PadKeys.NONE) {
+            if (first && meaning == PadKeys.CONFIRM) confirm();
+            else if (first) back();
+            return true;
+        }
         switch (code) {
             case KeyEvent.KEYCODE_BACK -> {
                 if (!down && !e.isCanceled()) back();
@@ -237,11 +242,6 @@ final class Menu extends View {
             }
             case KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                 if (first) confirm();
-            }
-            case KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B -> {
-                if (!first) return true;
-                if ((code == KeyEvent.KEYCODE_BUTTON_A) == confirmIsA) confirm();
-                else back();
             }
             default -> {
                 // the other pad buttons must not reach the game or Android while the menu is up
@@ -406,8 +406,8 @@ final class Menu extends View {
         } else {
             status(c, s, first);
         }
-        String a = confirmIsA ? "A: confirm   B: back" : "B: confirm   A: back";
-        fitted(c, "D-pad: move/change   " + a + "   Back: close", 28 * s, hint, 19 * s, 12 * s, panel - 56 * s, false, Look.DIM, Paint.Align.LEFT);
+        // A and B are the game's, as in its own prompts
+        fitted(c, "D-pad: move/change   A: confirm   B: back   Back: close", 28 * s, hint, 19 * s, 12 * s, panel - 56 * s, false, Look.DIM, Paint.Align.LEFT);
         text(c, Look.CREDIT, 28 * s, h - 12 * s, 16 * s, false, Look.DIM, Paint.Align.LEFT);
         if (question != null) box(c, s);
     }

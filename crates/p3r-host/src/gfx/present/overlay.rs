@@ -580,12 +580,9 @@ mod tests {
     use crate::gfx::present::pass::tests::{ctx, Fake};
     use crate::gfx::present::rot::Rot;
 
-    /// The blocks are in a static, so the tests that set one run one at a time.
-    static LOCK: Mutex<()> = Mutex::new(());
-
-    fn lock() -> MutexGuard<'static, ()> {
-        LOCK.lock().unwrap_or_else(|e| e.into_inner())
-    }
+    /// The blocks are in a static that every present draws, so the tests that set one and the present
+    /// tests run one at a time.
+    use crate::gfx::present::swapchain::tests::lock;
 
     fn clear() {
         let mut g = shared();

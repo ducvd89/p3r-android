@@ -29,6 +29,9 @@ final class Logic {
 
     static native String titleId();
 
+    /** The panels over the game in a view of this size: right, top, width, greatest height for the day, then right, bottom, width, greatest height. */
+    static native String panels(int width, int height, float density);
+
     /** The value of a "key=value" line of the host's snapshot, null without it. */
     static String value(String snapshot, String key) {
         for (int from = 0; from < snapshot.length(); ) {

@@ -25,6 +25,7 @@ pub mod json;
 pub mod language;
 pub mod launch;
 pub mod menu;
+pub mod onscreen;
 pub mod pack_state;
 pub mod pads;
 pub mod saves;

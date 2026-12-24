@@ -1,4 +1,4 @@
-# kind: evidence  the shaders play reached on the AYN Thor (the run-time captures, DM_NVN_SHDUMP, of 2030 keys up to 2026-12-24), all in shader_map.tsv: Prepare builds these and their paired pixel shaders, not all 32286 of the map
+# kind: evidence  the shaders play reached on the AYN Thor (the run-time captures, DM_NVN_SHDUMP, of 2034 keys up to 2026-12-24), all in shader_map.tsv: Prepare builds these and their paired pixel shaders, not all 32286 of the map
 000a52403808d4ae	pixel
 001c80bbb424da65	pixel
 00249ff50dbb20c4	vertex
@@ -210,6 +210,7 @@
 1db0888f1e977f26	pixel
 1dde92879f0297e3	vertex
 1e124e942e8c1c04	pixel
+1e1e9ecd75c42b54	pixel
 1e2034d1dd4db7d9	pixel
 1e6897457821748f	pixel
 1e6f53a885fbc21a	compute
@@ -786,6 +787,7 @@
 6260e87e79d0fc63	pixel
 628373f21177d2ef	pixel
 628f4bb07c388dd9	pixel
+6298e1b8a1ab7e3e	vertex
 629aba11c58a79dd	pixel
 62b964063014e9e8	vertex
 62bdd454a65811d2	pixel
@@ -1386,6 +1388,7 @@ b05938d1305ff18f	pixel
 b07584c8b8ec9484	vertex
 b09e66e5cadc1c18	pixel
 b0cabe6c4b736f47	pixel
+b0f3af4af9ab53ea	pixel
 b0fc03fb5b8e30fb	vertex
 b109227894a3a8e3	pixel
 b13fdfa25babffc4	pixel
@@ -1662,6 +1665,7 @@ d3afab7e6f51fb3c	pixel
 d3babab04a6d7f45	vertex
 d3c0dbed6e4fa3bc	pixel
 d3c719b24c30bc7d	pixel
+d3f3200ad1c69dd1	pixel
 d3f6a4f886720623	pixel
 d40e58ba371f2d33	pixel
 d435debf8bba8bec	vertex

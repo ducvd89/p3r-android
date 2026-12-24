@@ -123,6 +123,9 @@ public final class Host {
     /** The player a gamepad drives (0..7), -1 when it has none. */
     public static native int devicePlayer(int device);
 
+    /** What a gamepad's key means on the app's own screens, a {@link PadKeys} value: it confirms when it presses A in the game. */
+    public static native int keyMeaning(int device, int code);
+
     /** The gamepad becomes player 1. Returns 0, or -1 when every player is taken. */
     public static native int deviceFirst(int device, String name);
 

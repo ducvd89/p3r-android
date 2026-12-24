@@ -82,7 +82,7 @@ public class CoreTest {
         check(Core.menuChange("ue_shadow", 1, "", facts).contains("W\tlauncher\t"), "menuChange");
         check(Core.menuActivate("close", false, "", facts).contains("X"), "menuActivate");
         check(Core.menuStatus("", facts).contains("\t"), "menuStatus");
-        Core.confirmIsA("", facts);
+        check(Core.confirmBack("", facts).equals("96\t97"), "confirmBack");
         check(Core.checkNote(facts) == null && Core.checkNote(facts + "\nupdate\tnone").endsWith("\t1"), "checkNote");
     }
 

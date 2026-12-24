@@ -603,6 +603,53 @@ fn picture_env(c: &Ctx, env: &mut Env) {
     add(env, "DM_VK_PICTURE_SIZE", size);
 }
 
+/// The heights a picture is drawn at; 0 is the screen's own size.
+const OUTPUTS: [i64; 4] = [0, 1080, 720, 480];
+
+/// The size the game draws at. Native is the whole screen, whatever its shape, with at most the 1080 lines the game is made for; the
+/// others are 16:9. `None` leaves the game its own 1920 x 1080.
+pub fn output_size(screen: (i32, i32), lines: i64) -> Option<(i32, i32)> {
+    let size = match lines {
+        0 => {
+            let (w, h) = (screen.0.max(screen.1), screen.0.min(screen.1));
+            if h <= 0 {
+                return None;
+            }
+            let lines = h.min(1080);
+            ((i64::from(w) * i64::from(lines) / i64::from(h)) as i32 & !1, lines & !1)
+        }
+        720 => (1280, 720),
+        480 => (854, 480),
+        _ => (1920, 1080),
+    };
+    (size != (1920, 1080)).then_some(size)
+}
+
+fn output_get(c: &Ctx) -> i64 {
+    own_int(c.s, "output_lines").map(i64::from).filter(|v| OUTPUTS.contains(v)).unwrap_or(0)
+}
+
+fn output_env(c: &Ctx, env: &mut Env) {
+    if let Some((w, h)) = output_size(c.f.screen, output_get(c)) {
+        add(env, "DM_UE_OUTPUT", format!("{w}x{h}"));
+        // the other sizes are 16:9 and have nothing beside the game's own area
+        let (long, cut) = (i64::from(c.f.screen.0.max(c.f.screen.1)), i64::from(c.f.cutout));
+        if output_get(c) == 0 && cut > 0 {
+            add(env, "DM_UE_OUTPUT_CUTOUT", (cut * i64::from(w) + long - 1) / long);
+        }
+    }
+}
+
+fn output_text(c: &Ctx, v: i64) -> String {
+    match v {
+        0 => {
+            let (w, h) = output_size(c.f.screen, 0).unwrap_or((1920, 1080));
+            format!("Native ({w}x{h})")
+        }
+        v => format!("{v}p"),
+    }
+}
+
 fn language_env(c: &Ctx, env: &mut Env) {
     if let Some(code) = crate::language::pick(own_str(c.s, "lang"), &c.f.phone_language, c.f.game_languages) {
         add(env, "DM_LANG", code);
@@ -643,9 +690,20 @@ fn guide_alpha(s: &Stored) -> i64 {
     s.int(PANEL, &format!("guide_alpha_{}", game::TITLE_ID)).unwrap_or(80).into()
 }
 
-/// The bottom screen shows the guide unless the player turned it off.
+/// The bottom screen shows the guide as the player chose; before a choice, once there is a guide.
 pub fn bottom_guide(c: &Ctx) -> bool {
-    c.f.guide_installed && c.s.str(PANEL, &format!("page_{}", game::TITLE_ID)) != Some("off")
+    match c.s.str(PANEL, &format!("page_{}", game::TITLE_ID)) {
+        Some("off") => false,
+        Some("guide") => true,
+        _ => c.f.guide_installed,
+    }
+}
+
+/// What there is to see without a guide.
+fn no_guide_note(c: &Ctx, on: i64, fx: &mut Effect) {
+    if on != 0 && !c.f.guide_installed {
+        fx.note("Enemy details show in fights. For the day-by-day part, prepare the guide (below).");
+    }
 }
 
 /// The guide in use: the chosen one, else the one imported last.
@@ -664,7 +722,8 @@ fn shader_watch_env(c: &Ctx, env: &mut Env) {
 }
 
 fn guide_env(c: &Ctx, env: &mut Env) {
-    if c.f.guide_installed {
+    // the battle page waits for the date too
+    if c.f.guide_installed || bottom_guide(c) || guide_float(c.s) {
         add(env, "DM_PN_GUIDE", 1);
     }
     add(env, "DM_PN_ENEMIES", &c.f.enemies_file);
@@ -737,6 +796,18 @@ const BF_PERF: Setting = Setting {
 
 /// In the order a start adds their options; rows come after.
 pub const SETTINGS: &[Setting] = &[
+    Setting {
+        id: "output",
+        label: "Output resolution",
+        help: "Native fills the whole screen. The others are 16:9 and faster.",
+        mark: Mark::Start("DM_UE_OUTPUT"),
+        env: output_env,
+        values: |_| OUTPUTS.to_vec(),
+        get: output_get,
+        text: output_text,
+        set: |_, v, fx| put_own(fx, "output_lines", Value::Int(v as i32)),
+        ..NONE
+    },
     Setting {
         id: "console_mode",
         label: "Handheld mode",
@@ -1039,22 +1110,20 @@ pub const SETTINGS: &[Setting] = &[
         get: |c| bool_row(bottom_guide(c)),
         text: |_, v| if v != 0 { "Guide".into() } else { "Off".into() },
         set: |c, v, fx| {
-            if !c.f.guide_installed {
-                fx.note("Import a guide first (below).");
-                return;
-            }
+            no_guide_note(c, v, fx);
             fx.call(if v != 0 { "bottom_screen guide" } else { "bottom_screen off" });
         },
         ..NONE
     },
     Setting {
         id: "guide_float",
-        label: "Guide over the game",
+        label: "On-screen guide",
         kind: Kind::Toggle,
         values: |_| BOTH.to_vec(),
         get: |c| bool_row(guide_float(c.s)),
         text: |_, v| on_off(v),
-        set: |_, v, fx| {
+        set: |c, v, fx| {
+            no_guide_note(c, v, fx);
             fx.writes.push(Change::put(PANEL, format!("guide_float_{}", game::TITLE_ID), Value::Bool(v != 0)));
             fx.call("guide_refresh");
         },

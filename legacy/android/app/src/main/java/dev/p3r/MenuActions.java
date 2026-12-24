@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.p3r.guide.PickGuide;
+import dev.p3r.guide.Prepare;
 
 /** Behind the side menu: the facts Core's rows are made from, and the effects a change or press asks for. */
 final class MenuActions {
@@ -35,13 +36,6 @@ final class MenuActions {
         this.game = game;
     }
 
-    /** Whether the right face button confirms, as the player's button layout says. */
-    static boolean confirmIsA(PlayActivity game) {
-        Facts f = new Facts();
-        game.controllers.facts(f);
-        return Core.confirmIsA(game.settings.stored(), f.toString());
-    }
-
     void opened(Menu shown) {
         menu = shown;
         readPhone();
@@ -51,7 +45,7 @@ final class MenuActions {
 
     /** What is read from files: once a menu, and after anything that may change it. */
     private void readPhone() {
-        phone = new Facts().phone(game, game.session.card).toString();
+        phone = new Facts().phone(game, game.session.card).screen(game, game.getDisplay()).toString();
     }
 
     private String facts() {
@@ -71,6 +65,7 @@ final class MenuActions {
         if (shot != null) f.add("shot", new File(shot).isFile());
         f.add("stamp", SaveKeeper.stamp());
         if (driverWork != null) f.add("driver_work", driverWork);
+        if (Prepare.work() != null) f.add("guide_work", Prepare.work());
         if (releasesFailed != null) f.add("releases_failed", releasesFailed);
         if (releases != null) {
             f.add("releases_listed");
@@ -179,6 +174,7 @@ final class MenuActions {
                 case "bottom_screen" -> game.screen.choose(a[0].equals("guide"));
                 case "guide_refresh", "guide_changed" -> readPhone();
                 case "guide_pick" -> game.startActivity(new Intent(game, PickGuide.class));
+                case "guide_prepare" -> Prepare.start(game, this::say);
                 case "driver_list" -> listDrivers();
                 case "driver_fetch" -> fetchDriver(Integer.parseInt(a[0]));
                 case "driver_pick_zip" -> pick(PICK_DRIVER, "application/zip", "application/octet-stream", "application/x-zip-compressed");
@@ -191,7 +187,7 @@ final class MenuActions {
                 case "import_save" -> importSave(rest);
                 case "import_cancel" -> game.session.saves.cancelImport();
                 case "import_pc" -> game.startActivityForResult(new Intent(game, SteamActivity.class).putExtra(SteamActivity.SAVE, game.session.env.get("DM_SAVE"))
-                        .putExtra(SteamActivity.CONFIRM_IS_A, confirmIsA(game)), PlayActivity.IMPORT_PC);
+                        .putExtra(SteamActivity.KEYS, game.controllers.meanings()), PlayActivity.IMPORT_PC);
                 case "quit" -> game.end();
                 case "shot" -> {
                     shot = rest;

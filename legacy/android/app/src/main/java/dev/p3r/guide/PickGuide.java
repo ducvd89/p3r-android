@@ -10,7 +10,7 @@ import java.io.InputStream;
 
 /**
  * The player's own guide file, picked with the system's file picker, checked, kept and put in use.
- * Nothing is downloaded and the app ships no guide. Runs in the game's process.
+ * The app ships no guide; {@link Prepare} makes one. Runs in the game's process.
  */
 public final class PickGuide extends Activity {
     private static final int PICK = 1, LARGEST = 64 << 20;

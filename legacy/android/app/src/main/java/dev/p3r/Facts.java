@@ -1,6 +1,9 @@
 package dev.p3r;
 
 import android.content.Context;
+import android.hardware.display.DisplayManager;
+import android.view.Display;
+import android.view.DisplayCutout;
 import android.util.Log;
 
 import java.io.BufferedReader;
@@ -25,6 +28,18 @@ final class Facts {
     @Override
     public String toString() {
         return text.toString();
+    }
+
+    /** The screen the game shows on; the first one when the page is on none. */
+    Facts screen(Context c, Display d) {
+        if (d == null) d = c.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
+        if (d == null) return this;
+        Display.Mode m = d.getMode();
+        DisplayCutout cut = d.getCutout();
+        // a camera is at one end of the screen; which side that is now depends on how the phone is held
+        if (cut != null) add("cutout", Math.max(Math.max(cut.getSafeInsetLeft(), cut.getSafeInsetRight()),
+                Math.max(cut.getSafeInsetTop(), cut.getSafeInsetBottom())));
+        return add("screen", m.getPhysicalWidth(), m.getPhysicalHeight());
     }
 
     /** What the launch plan and the menu both use. */

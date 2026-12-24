@@ -51,6 +51,7 @@ final class Controllers implements InputManager.InputDeviceListener {
     private final Map<Integer, Motion> motions = new HashMap<>();
     private HandlerThread sensors;
     private boolean sensing;
+    private int lastPad = -1;
     /** The button map the menu chose for pads that connect later, null when none. */
     private String faceMap;
 
@@ -157,7 +158,9 @@ final class Controllers implements InputManager.InputDeviceListener {
         String[] f = setup(d, settings.stored());
         if (f == null) return;
         try {
-            Host.deviceSetup(d.getId(), map != null ? map : f[0], Float.parseFloat(f[1]), Float.parseFloat(f[2]), Float.parseFloat(f[3]), Float.parseFloat(f[4]));
+            // the later entries win: a controller's own buttons stay when the menu changes the layout
+            String all = map == null ? f[0] : f[0].isEmpty() ? map : map + "," + f[0];
+            Host.deviceSetup(d.getId(), all, Float.parseFloat(f[1]), Float.parseFloat(f[2]), Float.parseFloat(f[3]), Float.parseFloat(f[4]));
         } catch (NumberFormatException e) {
             Host.note("[RED] controller setup: " + e.getMessage());
         }
@@ -168,6 +171,22 @@ final class Controllers implements InputManager.InputDeviceListener {
         String ids = String.format(java.util.Locale.ROOT, "%04x:%04x", d.getVendorId() & 0xffff, d.getProductId() & 0xffff);
         List<String[]> r = Wire.read(Core.padSetup(stored, d.getName(), ids));
         return r.isEmpty() || r.get(0).length < 6 ? null : r.get(0);
+    }
+
+    /** What a key means on the app's own screens while the game runs, a {@link PadKeys} value: the same button as in the game. */
+    int meaning(KeyEvent e) {
+        InputDevice d = e.getDevice();
+        if (!gamepad(d)) return Host.keyMeaning(-1, e.getKeyCode());
+        add(d);
+        lastPad = d.getId();
+        return Host.keyMeaning(d.getId(), e.getKeyCode());
+    }
+
+    /** The meanings of the pad used last, for a screen in another process. */
+    int[] meanings() {
+        int[] table = new int[PadKeys.LAST - PadKeys.FIRST + 1];
+        for (int i = 0; i < table.length; i++) table[i] = Host.keyMeaning(lastPad, PadKeys.FIRST + i);
+        return table;
     }
 
     /** A gamepad key; true when the host took it. */

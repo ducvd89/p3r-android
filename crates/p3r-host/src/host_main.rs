@@ -1,7 +1,7 @@
 //! The host's start and end: loads the modules, then plays rtld's and `nn::init::Start`'s part on the
 //! thread the app gave, and calls `nnMain`. A SIGTERM ends the process in order.
 
-use crate::{env, loader, profile};
+use crate::{env, loader, output, profile};
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed, Ordering::SeqCst};
@@ -63,6 +63,11 @@ static GAME_ARGC: AtomicU64 = AtomicU64::new(0);
 fn game_args(given: &[CString]) -> Vec<CString> {
     let mut args = vec![c"game".to_owned()];
     args.extend_from_slice(given);
+    if let Some(size) = output::wanted() {
+        let own = output::arguments(size);
+        log!("game window: {}", own.join(" "));
+        args.extend(own.into_iter().filter_map(|a| CString::new(a).ok()));
+    }
     args.truncate(ARGS);
     if let Some(add) = env::non_empty("DM_GAME_ARGS_ADD") {
         let words = add.split([' ', '\t']).filter(|w| !w.is_empty()).filter_map(|w| CString::new(w).ok());

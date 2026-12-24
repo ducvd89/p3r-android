@@ -6,7 +6,7 @@
 //! for a controller that went away), then the lowest free one. Controllers on players the game does not
 //! read move to free ones it reads as they press.
 
-use super::input_map::{Map, Pad, Sticks, key_button};
+use super::input_map::{key, Map, Pad, Sticks, key_button};
 use super::join::{Arg, Join, Owner};
 use super::motion::{Calibration, Sources};
 use super::npad::Npad;
@@ -372,6 +372,29 @@ impl Controllers {
 
     pub fn player(&self, device: i32) -> Option<usize> {
         self.slots.of(Owner::Device(device))
+    }
+
+    /// What a controller's key means on the app's own screens: 1 confirms, as the key that presses A in the game does, 2 goes back
+    /// as B, 0 neither. When no key presses one of them, the A or B key that is left does.
+    pub fn meaning(&self, device: i32, code: i32) -> i32 {
+        const KEYS: std::ops::RangeInclusive<i32> = key::BUTTON_A..=key::BUTTON_SELECT;
+        if !KEYS.contains(&code) {
+            return 0;
+        }
+        let map = self.map_for(Some(Owner::Device(device)));
+        let labelled = self.player(device).map(|p| self.held[p].labelled).or_else(|| self.known_of(device).map(|k| k.labelled)).unwrap_or(0);
+        let button = |k| map.button(k, labelled);
+        match button(code) {
+            btn::A => return 1,
+            btn::B => return 2,
+            _ => {}
+        }
+        let has = |b| KEYS.into_iter().any(|k| button(k) == b);
+        let confirm = (!has(btn::A)).then(|| if button(key::BUTTON_A) == btn::B { key::BUTTON_B } else { key::BUTTON_A });
+        let back = (!has(btn::B)).then(|| {
+            if button(key::BUTTON_B) == btn::A || confirm == Some(key::BUTTON_B) { key::BUTTON_A } else { key::BUTTON_B }
+        });
+        if confirm == Some(code) { 1 } else if back == Some(code) { 2 } else { 0 }
     }
 
     /// A key event. True when the key is a pad's (the app consumes it).
@@ -743,6 +766,43 @@ mod tests {
         assert!(r.press(2, key::BUTTON_B, 11 * S));
         assert_eq!(r.c.player(2), Some(0));
         assert_eq!(r.buttons(), btn::A);
+    }
+
+    #[test]
+    fn the_app_confirms_with_what_presses_a_in_the_game() {
+        let face = |r: &Rig, d| [key::BUTTON_A, key::BUTTON_B, key::BUTTON_X, key::BUTTON_Y].map(|k| r.c.meaning(d, k));
+        let mut r = Rig::new();
+        r.add(1, "a", S);
+        // by position, without any map
+        assert_eq!(face(&r, 1), [2, 1, 0, 0]);
+        r.c.set_base_map(Map::parse("BUTTON_A=A,BUTTON_B=B,BUTTON_X=X,BUTTON_Y=Y").0);
+        assert_eq!(face(&r, 1), [1, 2, 0, 0]);
+        // for every setup: a key that means something presses that button in the game
+        for (own, want) in [
+            ("", [1, 2, 0, 0]),
+            ("BUTTON_L1=ZL", [1, 2, 0, 0]),
+            ("BUTTON_A=B,BUTTON_B=A,BUTTON_X=Y,BUTTON_Y=X", [2, 1, 0, 0]),
+            ("BUTTON_A=X,BUTTON_X=A", [0, 2, 1, 0]),
+        ] {
+            let h = Host { npad: &r.npad, motion: &r.motion };
+            r.c.setup(&h, 1, own, [-1.0; 2], [1.0; 2]);
+            assert_eq!(face(&r, 1), want, "{own}");
+            for (k, m) in [key::BUTTON_A, key::BUTTON_B, key::BUTTON_X, key::BUTTON_Y].into_iter().zip(want) {
+                r.press(1, k, 2 * S);
+                let got = r.buttons();
+                r.c.key(&Host { npad: &r.npad, motion: &r.motion }, 1, k, false, 2 * S);
+                assert_eq!((got & btn::A != 0, got & btn::B != 0), (m == 1, m == 2), "{own} {k}");
+            }
+        }
+        // no key for A or B: the two keys still work the app's screens
+        for (own, want) in [("BUTTON_A=NONE,BUTTON_B=NONE", [1, 2, 0, 0]), ("BUTTON_A=B,BUTTON_B=NONE", [2, 1, 0, 0]), ("BUTTON_A=NONE,BUTTON_B=A", [2, 1, 0, 0])] {
+            let h = Host { npad: &r.npad, motion: &r.motion };
+            r.c.setup(&h, 1, own, [-1.0; 2], [1.0; 2]);
+            assert_eq!(face(&r, 1), want, "{own}");
+        }
+        // a controller that is not known yet follows the game's map; the D-pad only moves
+        assert_eq!(face(&r, 9), [1, 2, 0, 0]);
+        assert_eq!(r.c.meaning(1, key::DPAD_UP), 0);
     }
 
     #[test]

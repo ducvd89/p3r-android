@@ -1,7 +1,9 @@
 package dev.p3r;
 
+import android.app.Activity;
 import android.content.Context;
 import android.util.Log;
+import android.view.Display;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -28,8 +30,12 @@ final class GameBoot {
     private final Context c;
     private final Settings settings;
 
+    /** The screen of the page that starts the game. */
+    private final Display shownOn;
+
     GameBoot(Context c, Settings settings) {
         this.c = c.getApplicationContext();
+        shownOn = c instanceof Activity a ? a.getDisplay() : null;
         this.settings = settings;
     }
 
@@ -137,6 +143,7 @@ final class GameBoot {
     private Facts facts(GameCard card, GameCard.Opened file, File profile, File aoc, String save) {
         File root = Folders.root(c);
         return new Facts().phone(c, card)
+                .screen(c, shownOn)
                 .add("romfs", file.spec)
                 .add("save_dir", save)
                 .add("temp_dir", new File(root, "temp/" + AppInfo.TITLE_ID))

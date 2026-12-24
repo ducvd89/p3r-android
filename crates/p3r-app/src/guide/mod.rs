@@ -2,6 +2,7 @@
 
 pub mod day;
 pub mod files;
+pub mod walkthrough;
 
 use std::collections::{BTreeMap, HashMap};
 

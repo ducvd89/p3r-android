@@ -53,7 +53,7 @@ import javax.net.ssl.HttpsURLConnection;
  * page data are cleared when the page opens and when it closes. A file picked from the phone works without Steam.
  */
 public final class SteamActivity extends Activity {
-    static final String SAVE = "save", CONFIRM_IS_A = "confirm_is_a";
+    static final String SAVE = "save", KEYS = "keys";
     /** Persona 3 Reload on Steam. */
     private static final String CLOUD = "https://store.steampowered.com/account/remotestorageapp/?appid=2161700";
     private static final String ON_PC = "On the PC the saves are in %AppData%\\SEGA\\P3R\\Steam, in the folder with a number: SaveData001.sav is slot 1.";
@@ -70,7 +70,9 @@ public final class SteamActivity extends Activity {
     private View wheel, turning;
     private File files;
     private String save;
-    private boolean fetching, confirmIsA, atFirst;
+    private boolean fetching, atFirst;
+    /** What the pad's buttons mean, as the running game said. */
+    private int[] keys;
     /** Counts the downloads begun or left, so one that was left says nothing. */
     private volatile int round;
 
@@ -78,7 +80,7 @@ public final class SteamActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         save = getIntent().getStringExtra(SAVE);
-        confirmIsA = getIntent().getBooleanExtra(CONFIRM_IS_A, true);
+        keys = getIntent().getIntArrayExtra(KEYS);
         files = new File(getCacheDir(), "pc-saves");
         Folders.delete(files);
         first();
@@ -96,10 +98,9 @@ public final class SteamActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         int code = e.getKeyCode();
-        if (code != KeyEvent.KEYCODE_BUTTON_A && code != KeyEvent.KEYCODE_BUTTON_B) return super.dispatchKeyEvent(e);
-        if ((code == KeyEvent.KEYCODE_BUTTON_A) == confirmIsA) {
-            return super.dispatchKeyEvent(new KeyEvent(e.getDownTime(), e.getEventTime(), e.getAction(), KeyEvent.KEYCODE_DPAD_CENTER, e.getRepeatCount()));
-        }
+        int meaning = PadKeys.of(keys, code);
+        if (meaning == PadKeys.CONFIRM) return super.dispatchKeyEvent(PadKeys.press(e));
+        if (meaning == PadKeys.NONE) return PadKeys.face(code) || super.dispatchKeyEvent(e);
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) onBackPressed();
         return true;
     }
@@ -161,9 +162,9 @@ public final class SteamActivity extends Activity {
             p.topMargin = Look.dp(this, 10);
             page.addView(Look.button(this, (String) buttons.get(i), (Runnable) buttons.get(i + 1)), p);
         }
-        TextView keys = label(confirmIsA ? "A: choose   B: back" : "B: choose   A: back", 14, Look.DIM);
-        keys.setPadding(0, Look.dp(this, 14), 0, 0);
-        page.addView(keys);
+        TextView hint = label("A: choose   B: back", 14, Look.DIM);
+        hint.setPadding(0, Look.dp(this, 14), 0, 0);
+        page.addView(hint);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Look.BG);
         scroll.addView(page);

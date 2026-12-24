@@ -1,6 +1,7 @@
 package dev.p3r;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
@@ -365,10 +366,15 @@ public final class PlayActivity extends Activity implements SurfaceHolder.Callba
 
     /** Leaves the game for good: the host cannot be stopped, so the process goes. */
     void end() {
-        ExitRecord.stopped(this);
         if (getIntent().getBooleanExtra(EXTRA_FRONTEND, false)) moveTaskToBack(true);
-        HoldService.stop(this);
+        endProcess(this);
         finish();
+    }
+
+    /** Ends the game's process in a moment, also when its screen is already gone. */
+    static void endProcess(Context c) {
+        ExitRecord.stopped(c);
+        HoldService.stop(c);
         new Handler(Looper.getMainLooper()).postDelayed(() -> Process.killProcess(Process.myPid()), END_MS);
     }
 
@@ -478,8 +484,16 @@ public final class PlayActivity extends Activity implements SurfaceHolder.Callba
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
-        if (session == null || coverTakesPad()) return super.dispatchKeyEvent(e);
         int code = e.getKeyCode();
+        if (session == null || coverTakesPad()) {
+            int meaning = KeyEvent.isGamepadButton(code) && controllers != null ? PadKeys.of(PadKeys.saved(controllers, settings), code) : PadKeys.NONE;
+            if (meaning == PadKeys.CONFIRM) return super.dispatchKeyEvent(PadKeys.press(e));
+            if (meaning == PadKeys.BACK) {
+                if (e.getAction() == KeyEvent.ACTION_UP) onBackPressed();
+                return true;
+            }
+            return PadKeys.face(code) || super.dispatchKeyEvent(e);
+        }
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN, gamepad = Controllers.fromGamepad(e.getSource());
         if (menu.open()) return menu.key(e) || super.dispatchKeyEvent(e);
         boolean padBack = code == KeyEvent.KEYCODE_BACK && gamepad && (e.getFlags() & KeyEvent.FLAG_FALLBACK) == 0;
@@ -496,7 +510,7 @@ public final class PlayActivity extends Activity implements SurfaceHolder.Callba
         }
         if (controllerBox.isOpen() && controllerBox.key(e)) return true;
         if (paused && gamepad) {
-            if (down && (code == KeyEvent.KEYCODE_BUTTON_A || code == KeyEvent.KEYCODE_BUTTON_START)) resumeGame();
+            if (down && (code == KeyEvent.KEYCODE_BUTTON_START || KeyEvent.isGamepadButton(code) && controllers.meaning(e) == PadKeys.CONFIRM)) resumeGame();
             return true;
         }
         if (gamepad && down) touch.controller(true);

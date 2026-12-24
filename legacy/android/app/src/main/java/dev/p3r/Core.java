@@ -46,8 +46,8 @@ public final class Core {
     /** Two fields: the scene's size, the bottom screen. */
     public static native String menuStatus(String stored, String facts);
 
-    /** Whether the right face button confirms. */
-    public static native boolean confirmIsA(String stored, String facts);
+    /** Two fields: the key codes that press A and B in the game with the saved layouts. */
+    public static native String confirmBack(String stored, String facts);
 
     /** {@code text 1|0} after an update check (1: up to date); null while there is nothing to say. */
     public static native String checkNote(String facts);
@@ -136,6 +136,12 @@ public final class Core {
 
     /** {@code ok name title} (name: what to save it as, ".json" added) or {@code error why}; nothing is written. */
     public static native String guideImport(String text, String fileName);
+
+    /** The address of the walkthrough {@link #guideMake} reads. */
+    public static native String guidePage();
+
+    /** A guide from the walkthrough's page: {@code ok json days} or {@code error why}; nothing is written. */
+    public static native String guideMake(String html);
 
     /**
      * {@code day shown earlier later title}, {@code text ...}, then {@code mark from to style} lines; the date may be month*100+day alone, 0 is the first day.

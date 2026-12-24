@@ -95,6 +95,11 @@ pub fn device_player(device: c_int) -> c_int {
     player_number(with(|c, _| c.player(device)))
 }
 
+/// What a controller's key means on the app's own screens: `Controllers::meaning`.
+pub fn key_meaning(device: c_int, code: c_int) -> c_int {
+    with(|c, _| c.meaning(device, code))
+}
+
 /// The gamepad becomes player 1.
 pub fn device_first(device: c_int, name: Option<&str>) -> c_int {
     player_number(with(|c, h| c.first(h, device, name, clock::now_ns())))
@@ -407,6 +412,9 @@ impl System for Android {
     }
     fn rumble_suspend(&mut self, reason: u32, on: bool) {
         lock(&HAPTICS).suspend(reason, on);
+    }
+    fn memory_aside(&mut self, on: bool) {
+        crate::asleep::background(on);
     }
 }
 

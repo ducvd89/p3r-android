@@ -123,11 +123,12 @@ final class ControllersBox extends LinearLayout {
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
         if (e.getRepeatCount() > 0) return true;
-        if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_B) {
+        int meaning = KeyEvent.isGamepadButton(code) ? game.controllers.meaning(e) : PadKeys.NONE;
+        if (code == KeyEvent.KEYCODE_BACK || meaning == PadKeys.BACK) {
             if (!down) Host.ctrlButton(CANCEL);
             return true;
         }
-        if (code == KeyEvent.KEYCODE_BUTTON_A) {
+        if (meaning == PadKeys.CONFIRM) {
             if (canEnd) {
                 if (!down) Host.ctrlButton(OK);
                 return true;

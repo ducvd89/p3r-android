@@ -17,11 +17,14 @@ import java.util.Locale;
 /** The enemies of the fight on screen, one card each. Makes the enemy table once when the pack has none. */
 final class BattlePage extends LinearLayout {
     private final TextView count, status;
-    private final LinearLayout cards;
+    private final LinearLayout cards, bar;
+    private final View rule;
+    private final Style.Ground ground = new Style.Ground();
     private final File pack, game;
     private final String table;
     private String page = "";
-    private boolean building, asked;
+    private boolean building, asked, compact;
+    private int highest;
 
     /** game: the player's game file, null when not known. */
     BattlePage(Context c, File pack, File game) {
@@ -30,11 +33,11 @@ final class BattlePage extends LinearLayout {
         this.game = game;
         table = new File(pack, "enemies.tsv").getPath();
         setOrientation(VERTICAL);
-        setBackground(new Style.Ground());
+        setBackground(ground);
         int pad = Style.dp(c, 12);
         setPadding(pad, pad, pad, pad);
 
-        LinearLayout bar = new LinearLayout(c);
+        bar = new LinearLayout(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout banner = new LinearLayout(c);
         banner.setGravity(Gravity.BOTTOM);
@@ -51,7 +54,7 @@ final class BattlePage extends LinearLayout {
         status = Style.text(c, 11.5f, Style.HEAD, Style.DIM);
         status.setPadding(Style.dp(c, 4), Style.dp(c, 6), 0, Style.dp(c, 6));
         addView(status);
-        View rule = new View(c);
+        rule = new View(c);
         rule.setBackgroundColor(Style.CYAN);
         addView(rule, new LayoutParams(LayoutParams.MATCH_PARENT, Style.dp(c, 2)));
 
@@ -63,6 +66,28 @@ final class BattlePage extends LinearLayout {
         cards.setPadding(0, Style.dp(c, 8), 0, Style.dp(c, 8));
         scroll.addView(cards);
         addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+    }
+
+    void highest(int pixels) {
+        highest = pixels;
+    }
+
+    /** Only the cards, smaller, for the panel over the game: as high as they are, at most `highest`. */
+    void compact() {
+        compact = true;
+        bar.setVisibility(GONE);
+        rule.setVisibility(GONE);
+        cards.setPadding(0, 0, 0, 0);
+        int pad = Style.dp(getContext(), 6);
+        setPadding(pad, pad, pad, pad);
+    }
+
+    void backdrop(int alpha) {
+        ground.setAlpha(alpha);
+    }
+
+    @Override protected void onMeasure(int w, int h) {
+        super.onMeasure(w, compact ? MeasureSpec.makeMeasureSpec(highest, MeasureSpec.AT_MOST) : h);
     }
 
     void update(String snapshot) {
@@ -82,6 +107,7 @@ final class BattlePage extends LinearLayout {
         } else {
             status.setText(lines.length == 1 ? "NO FIGHT" : "HOW EACH ENEMY TAKES EVERY ELEMENT");
         }
+        if (compact) status.setVisibility(read ? GONE : VISIBLE);
         String[][] fields = new String[lines.length - 1][];
         boolean same = cards.getChildCount() == fields.length;
         for (int i = 0; i < fields.length; i++) {
@@ -94,10 +120,10 @@ final class BattlePage extends LinearLayout {
         }
         cards.removeAllViews();
         for (String[] field : fields) {
-            EnemyCard card = new EnemyCard(getContext(), field[1]);
+            EnemyCard card = new EnemyCard(getContext(), field[1], compact);
             card.set(field);
             LayoutParams at = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-            at.bottomMargin = Style.dp(getContext(), 10);
+            at.bottomMargin = Style.dp(getContext(), compact ? 5 : 10);
             cards.addView(card, at);
             card.setAlpha(0f);
             card.setTranslationX(Style.dp(getContext(), 30));

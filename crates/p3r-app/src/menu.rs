@@ -3,7 +3,7 @@
 use crate::facts::{Facts, Releases};
 use crate::game;
 use crate::launch;
-use crate::pads::map::{Face, MAP_XBOX, face, with_face};
+use crate::pads::map::{Face, MAP_XBOX, confirm_back, face, over, with_face};
 use crate::settings::store::{Change, LAUNCHER, Stored, Value};
 use crate::settings::table::{self, Kind, Mark, SYSTEM_DRIVER, Setting, Step};
 use crate::settings::{Ctx, Effect};
@@ -159,7 +159,7 @@ impl<'a> Menu<'a> {
 
     fn graphics(&self) -> Vec<Row> {
         let groups = [&game::UE_RES, &game::UE_UPSCALE, &game::UE_SHADOW, &game::UE_TEXTURE, &game::UE_EFFECTS, &game::UE_DISTANCE];
-        let mut out = vec![self.setting("fps_cap")];
+        let mut out = vec![self.setting("fps_cap"), self.setting("output")];
         out.extend(groups.iter().map(|g| self.setting(g.id)));
         out.push(self.setting("crt"));
         out.push(action(
@@ -217,14 +217,12 @@ impl<'a> Menu<'a> {
     }
 
     fn screen(&self) -> Vec<Row> {
-        let mut out = vec![self.setting("bottom_screen")];
-        if self.f.guide_installed {
-            out.push(self.setting("guide_float"));
-            out.push(self.setting("guide_alpha"));
-            if self.f.guides.len() > 1 {
-                out.push(self.setting("guide_use"));
-            }
+        let mut out: Vec<Row> = ["bottom_screen", "guide_float", "guide_alpha"].iter().map(|id| self.setting(id)).collect();
+        if self.f.guides.len() > 1 {
+            out.push(self.setting("guide_use"));
         }
+        let work = self.f.guide_work.as_deref().unwrap_or("›");
+        out.push(action("prepare_guide", &format!("Prepare the guide ({})", game::GUIDE_SITE), work));
         out.push(action("import_guide", if self.f.guide_installed { "Import another guide" } else { "Import a guide" }, "›"));
         out
     }
@@ -405,14 +403,14 @@ fn next_value(step: Step, values: &[i64], cur: i64, dir: i32) -> i64 {
 
 // ---- a controller's face buttons
 
-/// The layout in force: the first controller's own map wins in the host, else the game's.
+/// The map in force, as the host joins it: the first controller's own entries over the game's.
 fn layout_map(c: &Ctx) -> String {
-    c.f.pads.first().map_or_else(|| table::pad_map(c.s), |p| p.map.clone())
+    over(&table::pad_map(c.s), c.f.pads.first().map_or("", |p| &p.map))
 }
 
-/// Whether the right button confirms.
-pub fn confirm_is_button_a(s: &Stored, f: &Facts) -> bool {
-    face(&layout_map(&Ctx { s, f })) == Some(Face::Xbox)
+/// The keys that press A and B in the game, for the app's screens before it runs.
+pub fn confirm_back_keys(s: &Stored, f: &Facts) -> [i32; 2] {
+    confirm_back(&layout_map(&Ctx { s, f }))
 }
 
 /// Java keeps `face` for controllers that connect later and puts `pad_map <index> <map>` on each.
@@ -463,6 +461,10 @@ pub fn activate(id: &str, armed: bool, s: &Stored, f: &Facts) -> Effect {
         "driver_remove" => remove_driver(&c, armed, &mut fx),
         "lsfg_dll" => leave(&mut fx, "lsfg_pick"),
         "edit_layout" => leave(&mut fx, "touch_edit"),
+        "prepare_guide" if f.guide_work.is_none() => {
+            fx.call("guide_prepare");
+            fx.note(format!("Getting the day-by-day guide from {}.", game::GUIDE_SITE));
+        }
         "import_guide" => leave(&mut fx, "guide_pick"),
         "reset_layout" if !armed => fx.arm = Some("Press again to reset".into()),
         "reset_layout" => {

@@ -33,6 +33,8 @@ pub trait System {
     /// Lets go of what the controllers and touches hold.
     fn input_release(&mut self);
     fn rumble_suspend(&mut self, reason: u32, on: bool);
+    /// The app left the screen, or is back: what it holds can move out of the way meanwhile.
+    fn memory_aside(&mut self, on: bool);
 }
 
 pub struct Lifecycle {
@@ -108,9 +110,11 @@ impl Lifecycle {
             STOP => {
                 self.background = true;
                 self.apply(s, if self.paused { "background (paused)" } else { "background" });
+                s.memory_aside(true);
             }
             START => {
                 self.background = false;
+                s.memory_aside(false);
                 self.apply(s, "foreground");
                 if self.paused {
                     crate::log!("[lifecycle] foreground, paused: the game waits for a tap");
@@ -179,6 +183,9 @@ mod tests {
         fn rumble_suspend(&mut self, r: u32, on: bool) {
             self.0.push(format!("rumble {r} {}", u8::from(on)));
         }
+        fn memory_aside(&mut self, on: bool) {
+            self.0.push(format!("memory {}", u8::from(on)));
+        }
     }
 
     fn run(l: &mut Lifecycle, e: i32) -> Vec<String> {
@@ -192,8 +199,8 @@ mod tests {
         let mut l = Lifecycle::new();
         assert_eq!(run(&mut l, RESUME_ACTIVITY), ["rumble 1 0", "focus 1"]);
         assert_eq!(run(&mut l, PAUSE_ACTIVITY), ["release", "focus 2", "rumble 1 1"]);
-        assert_eq!(run(&mut l, STOP), ["focus 2", "focus 3", "audio 1", "clock 1", "gfx 1", "guest 1", "watch 1"]);
-        assert_eq!(run(&mut l, START), ["watch 0", "guest 0", "gfx 0", "clock 0", "audio 0", "focus 2", "shaders"]);
+        assert_eq!(run(&mut l, STOP), ["focus 2", "focus 3", "audio 1", "clock 1", "gfx 1", "guest 1", "watch 1", "memory 1"]);
+        assert_eq!(run(&mut l, START), ["memory 0", "watch 0", "guest 0", "gfx 0", "clock 0", "audio 0", "focus 2", "shaders"]);
         assert_eq!(run(&mut l, RESUME_ACTIVITY), ["rumble 1 0", "focus 1"]);
     }
 
@@ -203,8 +210,8 @@ mod tests {
         run(&mut l, RESUME_ACTIVITY);
         assert_eq!(run(&mut l, PAUSE)[..3], ["release", "focus 2", "focus 3"]);
         assert!(run(&mut l, PAUSE).is_empty() && l.paused());
-        assert!(run(&mut l, STOP).is_empty());
-        assert!(run(&mut l, START).is_empty());
+        assert_eq!(run(&mut l, STOP), ["memory 1"]);
+        assert_eq!(run(&mut l, START), ["memory 0"]);
         assert_eq!(run(&mut l, CONTINUE).last().unwrap(), "focus 1");
         assert!(run(&mut l, CONTINUE).is_empty() && run(&mut l, 9).is_empty());
     }
