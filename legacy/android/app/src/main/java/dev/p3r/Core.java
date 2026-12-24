@@ -49,6 +49,9 @@ public final class Core {
     /** Two fields: the key codes that press A and B in the game with the saved layouts. */
     public static native String confirmBack(String stored, String facts);
 
+    /** The languages of the game's texts, one record each: code, name, 1 for the one in use. */
+    public static native String languages(String stored, String facts);
+
     /** {@code text 1|0} after an update check (1: up to date); null while there is nothing to say. */
     public static native String checkNote(String facts);
 
@@ -152,7 +155,7 @@ public final class Core {
     /** One record a guide: file name without .json, title, newest(0/1). Sorted by title. */
     public static native String[] guideList(String dir);
 
-    /** The battle page ({@code page count tableRead}, then {@code card ...} lines); null while it equals {@code previous}. */
+    /** The battle page ({@code page count tableRead otherLanguage}, then {@code card ...} lines); null while it equals {@code previous}. */
     public static native String battle(String enemiesPath, String snapshot, String previous);
 
     // Updates. want: the offer record.

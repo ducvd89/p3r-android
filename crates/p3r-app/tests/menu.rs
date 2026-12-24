@@ -59,7 +59,7 @@ fn every_page_has_its_rows() {
     let ids = |p| rows(p, &fresh(), &facts()).into_iter().map(|r| r.id).collect::<Vec<_>>().join(" ");
     assert_eq!(
         ids(Page::Main),
-        "page:graphics page:framegen page:controls page:touch page:audio page:screen page:app page:debug update close"
+        "page:graphics page:framegen page:controls page:touch page:audio page:screen page:app page:debug language update close"
     );
     assert_eq!(
         ids(Page::Graphics),
@@ -428,4 +428,35 @@ fn the_output_resolution_is_the_next_starts() {
         walk(Page::Graphics, "output", 1, 4, &mut s, &f),
         ["1080p - next start", "720p - next start", "480p - next start", "Native (1240x1080)"]
     );
+}
+
+/// The list keeps the choice at once and asks for a restart, but not for the language the game runs in.
+#[test]
+fn the_language_list() {
+    let mut s = fresh();
+    let f = Facts { started: vec![("DM_LANG".into(), "en-US".into())], phone_language: "en-GB".into(), ..facts() };
+    assert_eq!(activate("language", false, &s, &f).page, Some("language"));
+    assert_eq!(Page::Language.parent(), Some(Page::Main));
+    let list = rows(Page::Language, &s, &f);
+    assert_eq!(list.len(), 14);
+    assert_eq!(list.iter().filter(|r| r.value == "Chosen").map(|r| r.label.as_str()).collect::<Vec<_>>(), ["English"]);
+
+    let fx = activate("language:zh-Hant", false, &s, &f);
+    let (question, _, row) = fx.ask.clone().unwrap();
+    assert_eq!((question.as_str(), row), ("Restart the game in 繁體中文?", "language_restart"));
+    s.apply(&fx.writes);
+    assert_eq!(find(rows(Page::Main, &s, &f), "language").value, "繁體中文 - next start ›");
+    assert_eq!(p3rapp::launch::plan(&s, &f).value("DM_LANG"), Some("zh-Hant"));
+    let yes = activate(row, false, &s, &f);
+    assert!(yes.close && yes.calls == ["restart"]);
+
+    let back = activate("language:en-US", false, &s, &f);
+    assert!(back.ask.is_none() && back.note.is_some());
+    s.apply(&back.writes);
+    assert_eq!(find(rows(Page::Main, &s, &f), "language").value, "English ›");
+    assert!(activate("language:xx", false, &s, &f).writes.is_empty());
+
+    let start = p3rapp::language::list(&p3rapp::settings::Ctx { s: &s, f: &f });
+    assert_eq!(start.lines().count(), 13);
+    assert_eq!(start.lines().filter(|l| l.ends_with("\t1")).collect::<Vec<_>>(), ["en-US\tEnglish\t1"]);
 }

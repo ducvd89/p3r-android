@@ -92,7 +92,6 @@ pub struct Facts {
     pub cutout: i32,
     pub phone_language: String,
     /// The game's NACP SupportedLanguageFlag, 0 when not known.
-    pub game_languages: u32,
     pub guide_installed: bool,
     // the menu
     pub live: bool,
@@ -182,7 +181,6 @@ impl Facts {
             "screen" => self.screen = (num(0) as i32, num(1) as i32),
             "cutout" => self.cutout = num(0) as i32,
             "phone_language" => self.phone_language = first,
-            "game_languages" => self.game_languages = num(0) as u32,
             "guide_installed" => self.guide_installed = flag,
             "live" => self.live = flag,
             "started" => self.started.push((first, at(1))),

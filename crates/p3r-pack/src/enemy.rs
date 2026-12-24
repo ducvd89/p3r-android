@@ -14,7 +14,8 @@ use std::path::Path;
 const ELEMENTS: usize = 10;
 /// The host's fight signals in `main`'s data, by build.
 const SIGNALS: [(&str, &str, &str); 2] = [("d6c415c3d1ff7149", "seq", "main+0x855c1b4"), ("d6c415c3d1ff7149", "core", "main+0x794d8e0")];
-const LANGS: [&str; 10] = ["en", "de", "es", "fr", "it", "pl", "pt", "ru", "tr", "ko"];
+/// The folders of the translated names, and "ja", the game's own text beside them.
+const LANGS: [&str; 13] = ["en", "ja", "de", "es", "fr", "it", "pl", "pt", "ru", "tr", "ko", "zh-Hans", "zh-Hant"];
 const PAKS: &str = "xrd777/Content/Paks";
 const DEPTH_MAX: u32 = 32;
 
@@ -299,7 +300,10 @@ fn read_assets(game: &Game, lang: &str) -> Result<[Vec<u8>; 3]> {
     let want = [
         "xrd777/Battle/Tables/DatEnemyDataAsset.uasset".to_string(),
         "xrd777/Battle/Tables/DatEnemyAffinityDataAsset.uasset".to_string(),
-        format!("L10N/{lang}/xrd777/Blueprints/common/Names/DatEnemyNameDataAsset.uasset"),
+        match lang {
+            "ja" => "Content/xrd777/Blueprints/common/Names/DatEnemyNameDataAsset.uasset".to_string(),
+            _ => format!("L10N/{lang}/xrd777/Blueprints/common/Names/DatEnemyNameDataAsset.uasset"),
+        },
     ];
     // the L10N folders spell it Xrd777: paths are compared without case
     let suffixes = want.clone().map(|w| format!("/{w}").to_lowercase());

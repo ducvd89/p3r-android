@@ -288,10 +288,6 @@ pub fn card_words(mode: i32, hour: i32) -> String {
     wire::record(&[head, if mode == STARTING { "Getting the game ready" } else { "" }, game::CARD_NAME[0], game::CARD_NAME[1]])
 }
 
-pub fn name_language(phone: &str) -> &'static str {
-    game::NAME_LANGUAGES.iter().find(|&&l| l == phone).copied().unwrap_or(game::NAME_LANGUAGES[0])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -404,7 +400,5 @@ mod tests {
         assert_eq!(card_words(MENU, 12), "\t\tPERSONA 3\tRELOAD");
         assert!(card_words(MENU, 0).starts_with("THE DARK HOUR\t"));
         assert!(card_words(STARTING, 0).starts_with("STARTING THE GAME\tGetting the game ready\t"));
-        assert_eq!(name_language("de"), "de");
-        assert_eq!(name_language("ja"), "en");
     }
 }

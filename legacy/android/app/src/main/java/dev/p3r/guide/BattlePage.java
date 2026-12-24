@@ -106,6 +106,7 @@ final class BattlePage extends LinearLayout {
             make();
         } else {
             status.setText(lines.length == 1 ? "NO FIGHT" : "HOW EACH ENEMY TAKES EVERY ELEMENT");
+            if (head[3].equals("1")) make();   // the game speaks another language now; the old names stay until then
         }
         if (compact) status.setVisibility(read ? GONE : VISIBLE);
         String[][] fields = new String[lines.length - 1][];
@@ -137,7 +138,7 @@ final class BattlePage extends LinearLayout {
         asked = true;
         building = true;
         status.setText("MAKING THE ENEMY TABLE FROM YOUR GAME FILE (ONCE, ABOUT A MINUTE)");
-        Ask.enemies(getContext(), pack, game, Logic.nameLanguage(Locale.getDefault().getLanguage()), (code, line) -> {
+        Ask.enemies(getContext(), pack, game, Logic.nameLanguage(), (code, line) -> {
             building = false;
             Log.i("p3rguide", "enemy table: " + line + " (code " + code + ")");
             if (code == Ask.OK) return;   // the next look reads the new file

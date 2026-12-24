@@ -650,10 +650,17 @@ fn output_text(c: &Ctx, v: i64) -> String {
     }
 }
 
+/// The place in `game::LANGUAGES` of the game's language.
+pub fn language(c: &Ctx) -> usize {
+    crate::language::pick(own_str(c.s, "lang"), &c.f.phone_language)
+}
+
+pub fn set_language(code: &str, fx: &mut Effect) {
+    put_own(fx, "lang", Value::Str(code.into()));
+}
+
 fn language_env(c: &Ctx, env: &mut Env) {
-    if let Some(code) = crate::language::pick(own_str(c.s, "lang"), &c.f.phone_language, c.f.game_languages) {
-        add(env, "DM_LANG", code);
-    }
+    add(env, "DM_LANG", game::LANGUAGES[language(c)].code);
 }
 
 fn users_env(c: &Ctx, env: &mut Env) {
@@ -993,7 +1000,11 @@ pub const SETTINGS: &[Setting] = &[
     Setting {
         id: "language",
         label: "Game language",
+        help: "The game's texts. Used from the next start.",
+        mark: Mark::Start("DM_LANG"),
         env: language_env,
+        get: |c| language(c) as i64,
+        text: |_, v| game::LANGUAGES[v as usize].name.into(),
         ..NONE
     },
     Setting {

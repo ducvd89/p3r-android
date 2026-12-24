@@ -24,9 +24,10 @@ pub enum Page {
     Debug,
     Driver,
     DriverGet,
+    Language,
 }
 
-const PAGES: [(Page, &str, &str); 11] = [
+const PAGES: [(Page, &str, &str); 12] = [
     (Page::Main, "main", ""),
     (Page::Graphics, "graphics", "Graphics"),
     (Page::FrameGen, "framegen", "Frame generation"),
@@ -38,6 +39,7 @@ const PAGES: [(Page, &str, &str); 11] = [
     (Page::Debug, "debug", "Debug"),
     (Page::Driver, "driver", "Graphics"),
     (Page::DriverGet, "driver_get", "Graphics"),
+    (Page::Language, "language", "Game language"),
 ];
 
 impl Page {
@@ -292,6 +294,12 @@ impl<'a> Menu<'a> {
         }
     }
 
+    fn language(&self) -> Vec<Row> {
+        let now = table::language(&self.c);
+        let line = |(i, l): (usize, &game::Language)| action(&format!("language:{}", l.code), l.name, if i == now { "Chosen" } else { "" });
+        game::LANGUAGES.iter().enumerate().map(line).collect()
+    }
+
     /// The main page: the categories, the app's update and Close.
     fn main(&self) -> Vec<Row> {
         let pages = [
@@ -306,6 +314,13 @@ impl<'a> Menu<'a> {
         ];
         let shown = pages.iter().filter(|&&p| p != Page::Touch || self.f.touch.is_some());
         let mut out: Vec<Row> = shown.map(|p| row(format!("page:{}", p.name()), RowKind::Category, p.title(), "")).collect();
+        // a list of its own: a step at a time would ask for a restart at every one
+        let language = self.setting("language");
+        out.push(Row {
+            kind: RowKind::Action,
+            value: format!("{} ›", language.value),
+            ..language
+        });
         out.push(action("update", "App update", &update_text(self.f)));
         out.push(row("close", RowKind::Close, "Close menu", ""));
         out
@@ -336,6 +351,7 @@ pub fn rows(page: Page, s: &Stored, f: &Facts) -> Vec<Row> {
         Page::Debug => m.debug(),
         Page::Driver => m.driver(),
         Page::DriverGet => m.driver_get(),
+        Page::Language => m.language(),
     };
     out.push(row("back", RowKind::Back, "Back", ""));
     out
@@ -449,8 +465,14 @@ pub fn activate(id: &str, armed: bool, s: &Stored, f: &Facts) -> Effect {
         }
         return fx;
     }
+    if let Some(code) = id.strip_prefix("language:") {
+        language(code, f, &mut fx);
+        return fx;
+    }
     match id {
         "close" => fx.close = true,
+        "language" => fx.page = Some(Page::Language.name()),
+        "language_restart" => leave(&mut fx, "restart"),
         "driver" => fx.page = Some(Page::Driver.name()),
         "driver_github" => {
             fx.page = Some(Page::DriverGet.name());
@@ -492,6 +514,21 @@ pub fn activate(id: &str, armed: bool, s: &Stored, f: &Facts) -> Effect {
         _ => {}
     }
     fx
+}
+
+/// The game reads its language when it starts, so another one than it runs in asks for a restart. It is kept either way.
+fn language(code: &str, f: &Facts, fx: &mut Effect) {
+    let Some(l) = game::LANGUAGES.iter().find(|l| l.code == code) else { return };
+    table::set_language(code, fx);
+    if launch::value(&f.started, "DM_LANG") == Some(code) {
+        fx.note(format!("The game stays in {}.", l.name));
+        return;
+    }
+    fx.ask = Some((
+        format!("Restart the game in {}?", l.name),
+        "Save first: anything you have not saved is lost. With No, the new language comes at the next start.".into(),
+        "language_restart",
+    ));
 }
 
 fn leave(fx: &mut Effect, call: &str) {

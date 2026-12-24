@@ -44,6 +44,11 @@ pub fn parse_table(text: &str) -> Table {
     t
 }
 
+/// The language of a table's names (`# enemies v1 <language>`).
+fn language(text: &str) -> &str {
+    text.lines().next().and_then(|l| l.strip_prefix("# enemies v1 ")).unwrap_or("").trim()
+}
+
 /// The value of a `key=value` line of the snapshot.
 pub fn value<'a>(snapshot: &'a str, key: &str) -> Option<&'a str> {
     snapshot.lines().find_map(|l| l.split_once('=').filter(|(k, _)| *k == key).map(|(_, v)| v))
@@ -89,9 +94,9 @@ fn bar(hp: Option<u32>, max: u32) -> String {
     format!("{share:.4}|{tone}|{now} / {most} HP")
 }
 
-/// The page as lines: `page TAB count label TAB table read (0/1)`, then one line a card:
+/// The page as lines: `page TAB count label TAB table read (0/1) TAB its names are in another language (0/1)`, then one line a card:
 /// `card TAB id TAB name TAB level label TAB ten affinity letters in the page's order TAB bar...`.
-pub fn page(table: &Table, snapshot: &str) -> String {
+pub fn page(table: &Table, other: bool, snapshot: &str) -> String {
     let list = units(snapshot);
     let n: usize = list.iter().map(|(_, u)| u.len()).sum();
     let count = match n {
@@ -99,7 +104,7 @@ pub fn page(table: &Table, snapshot: &str) -> String {
         1 => "1 IN THIS FIGHT".to_string(),
         n => format!("{n} IN THIS FIGHT"),
     };
-    let mut out = wire::record(&["page", &count, if table.is_empty() { "0" } else { "1" }]);
+    let mut out = wire::record(&["page", &count, if table.is_empty() { "0" } else { "1" }, if other { "1" } else { "0" }]);
     for (id, hps) in &list {
         let e = table.get(id);
         let mut name = e.map_or_else(|| format!("Enemy {id}"), |e| e.name.clone());
@@ -122,23 +127,27 @@ struct Read {
     path: String,
     stamp: Option<SystemTime>,
     table: Table,
+    language: String,
 }
 
 static READ: Mutex<Option<Read>> = Mutex::new(None);
 
 /// `page` for the table file, read again only when it changes; None when the page is as `previous` says.
-pub fn cards(path: &str, snapshot: &str, previous: &str) -> Option<String> {
+pub fn cards(path: &str, wanted: &str, snapshot: &str, previous: &str) -> Option<String> {
     let mut read = READ.lock().unwrap_or_else(PoisonError::into_inner);
     let stamp = std::fs::metadata(path).and_then(|m| m.modified()).ok();
     if read.as_ref().is_none_or(|r| r.path != path || r.stamp != stamp) {
         let text = std::fs::read(path).unwrap_or_default();
+        let text = String::from_utf8_lossy(&text);
         *read = Some(Read {
             path: path.to_string(),
             stamp,
-            table: parse_table(&String::from_utf8_lossy(&text)),
+            table: parse_table(&text),
+            language: language(&text).into(),
         });
     }
-    let next = page(&read.as_ref()?.table, snapshot);
+    let r = read.as_ref()?;
+    let next = page(&r.table, !r.table.is_empty() && r.language != wanted, snapshot);
     (next != previous).then_some(next)
 }
 
@@ -150,9 +159,9 @@ mod tests {
 
     #[test]
     fn cards_in_host_order_with_bars_and_letters() {
-        let p = page(&parse_table(TABLE), "frames=1\nbattle_ids=6,5,5\nbattle_hp=3,200,30\n");
+        let p = page(&parse_table(TABLE), false, "frames=1\nbattle_ids=6,5,5\nbattle_hp=3,200,30\n");
         let lines: Vec<&str> = p.lines().collect();
-        assert_eq!(lines[0], "page\t3 IN THIS FIGHT\t1");
+        assert_eq!(lines[0], "page\t3 IN THIS FIGHT\t1\t0");
         assert_eq!(lines[1], "card\t6\tSpike\tLV 2\tW---------\t0.0000|2|3 / ? HP");
         // the table's eighth letter (Almighty) goes last
         assert_eq!(lines[2], "card\t5\tBlob  ×2\tLV 16\tWR----ND-P\t1.0000|0|200 / 200 HP\t0.1500|2|30 / 200 HP");
@@ -160,9 +169,11 @@ mod tests {
 
     #[test]
     fn an_unknown_enemy_and_no_fight() {
-        let p = page(&Table::new(), "battle_ids=9\n");
-        assert_eq!(p, "page\t1 IN THIS FIGHT\t0\ncard\t9\tEnemy 9\t\t----------\t0.0000|2|? / ? HP");
-        assert_eq!(page(&Table::new(), "frames=2\n"), "page\t\t0");
+        let p = page(&Table::new(), false, "battle_ids=9\n");
+        assert_eq!(p, "page\t1 IN THIS FIGHT\t0\t0\ncard\t9\tEnemy 9\t\t----------\t0.0000|2|? / ? HP");
+        assert_eq!(page(&Table::new(), false, "frames=2\n"), "page\t\t0\t0");
+        assert_eq!(page(&parse_table(TABLE), true, "frames=2\n"), "page\t\t1\t1");
+        assert_eq!((language(TABLE), language("5\t1"), language("")), ("en", "", ""));
     }
 
     #[test]
@@ -174,7 +185,7 @@ mod tests {
 
     #[test]
     fn the_page_is_given_only_when_it_changed() {
-        let first = cards("/nonexistent/enemies.tsv", "", "").unwrap();
-        assert_eq!(cards("/nonexistent/enemies.tsv", "", &first), None);
+        let first = cards("/nonexistent/enemies.tsv", "en", "", "").unwrap();
+        assert_eq!(cards("/nonexistent/enemies.tsv", "en", "", &first), None);
     }
 }

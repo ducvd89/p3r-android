@@ -16,5 +16,5 @@ core!(Java_dev_p3r_Core_guideMake(env, html: Object) -> Object { env.new_string(
 core!(Java_dev_p3r_Core_guideDay(env, path: Object, date: i32) -> Object { optional(env, day(&text(env, path), date)) });
 core!(Java_dev_p3r_Core_guideList(env, dir: Object) -> Object { env.new_strings(&files::list(Path::new(&text(env, dir)))) });
 core!(Java_dev_p3r_Core_battle(env, enemies: Object, snapshot: Object, previous: Object) -> Object {
-    optional(env, battle::cards(&text(env, enemies), &text(env, snapshot), &text(env, previous)))
+    optional(env, battle::cards(&text(env, enemies), crate::language::running_names(), &text(env, snapshot), &text(env, previous)))
 });

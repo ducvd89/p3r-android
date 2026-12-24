@@ -82,6 +82,8 @@ pub fn language_code(tag: &str) -> Result<[u8; 8], [u8; 8]> {
         b"ko" => "ko",
         b"pl" => "pl",
         b"th" => "th",
+        // no console has it, the game knows it
+        b"tr" => "tr",
         // The script decides, else the region
         b"zh" if script == b"hant" || (script.is_empty() && matches!(region, b"tw" | b"hk" | b"mo")) => "zh-Hant",
         b"zh" => "zh-Hans",
@@ -127,7 +129,7 @@ mod tests {
         for (tag, code) in [
             ("en-US", "en-US"), ("EN", "en-US"), ("en_AU", "en-GB"), ("fr-FR", "fr"), ("fr_CA", "fr-CA"), ("es-MX", "es-419"),
             ("es-419", "es-419"), ("es", "es"), ("pt-BR", "pt-BR"), ("pt-PT", "pt"), ("zh-TW", "zh-Hant"), ("zh-Hant-CN", "zh-Hant"),
-            ("zh-Hans-HK", "zh-Hans"), ("zh", "zh-Hans"), ("ja", "ja"), ("th-TH", "th"),
+            ("zh-Hans-HK", "zh-Hans"), ("zh", "zh-Hans"), ("ja", "ja"), ("th-TH", "th"), ("tr", "tr"),
         ] {
             let mut want = [0; 8];
             want[..code.len()].copy_from_slice(code.as_bytes());

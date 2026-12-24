@@ -561,7 +561,7 @@ public final class PlayActivity extends Activity implements SurfaceHolder.Callba
     }
 
     /** Ends this process and starts the game in a new one. */
-    private void restart(Intent with) {
+    void restart(Intent with) {
         session.saves.release();
         startActivity(new Intent(this, RestartActivity.class).putExtras(with).putExtra("pid", Process.myPid())
                 .putExtra(EXTRA_FRONTEND, getIntent().getBooleanExtra(EXTRA_FRONTEND, false)));

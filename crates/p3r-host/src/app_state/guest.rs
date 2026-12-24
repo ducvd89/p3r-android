@@ -237,7 +237,7 @@ fn desired_language() -> u64 {
         let n = code.iter().position(|&c| c == 0).unwrap_or(8);
         let name = std::str::from_utf8(&code[..n]).unwrap_or("");
         if found.is_err() {
-            log!("[RED] DM_LANG={tag}: no console language for it: en-US (the codes: ja, en-US, en-GB, fr, fr-CA, de, it, es, es-419, nl, pt, pt-BR, ru, ko, zh-Hans, zh-Hant, pl, th)");
+            log!("[RED] DM_LANG={tag}: no console language for it: en-US (the codes: ja, en-US, en-GB, fr, fr-CA, de, it, es, es-419, nl, pt, pt-BR, ru, ko, zh-Hans, zh-Hant, pl, th, tr)");
         } else if tag != name {
             log!("language: DM_LANG={tag} is {name}");
         }

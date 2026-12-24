@@ -45,7 +45,6 @@ final class Facts {
     /** What the launch plan and the menu both use. */
     Facts phone(Context c, GameCard card) {
         add("phone_language", Locale.getDefault().toLanguageTag());
-        add("game_languages", 0);
         add("build_tag", "p3r " + AppInfo.VERSION + " (" + AppInfo.COMMIT + ")");
         add("build_commit", AppInfo.COMMIT);
         add("version", AppInfo.VERSION);

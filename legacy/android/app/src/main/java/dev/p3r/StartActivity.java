@@ -131,6 +131,7 @@ public final class StartActivity extends Activity {
         if (Prepare.running(this) && card != null) {
             prepare();
         } else if (card == null) {
+            if (askLanguage()) return;
             noFile("Pick your game file",
                     "The game plays from your own game file (a .nup made from your copy of the game). Pick it to prepare the game.");
         } else if (!card.present(this)) {
@@ -138,6 +139,18 @@ public final class StartActivity extends Activity {
         } else {
             check();
         }
+    }
+
+    /** Once, before the game is prepared for the first time; the side menu has the same choice. False when it was made. */
+    private boolean askLanguage() {
+        String key = Settings.titleKey("lang");
+        if (settings.file(Settings.LAUNCHER).contains(key)) return false;
+        page.message("Choose the game's language", "You can change it later in the side menu.", false);
+        page.languages(Wire.read(Core.languages(settings.stored(), new Facts().phone(this, card).toString())), code -> {
+            settings.file(Settings.LAUNCHER).edit().putString(key, code).commit();
+            look();
+        });
+        return true;
     }
 
     private void noFile(String heading, String message) {
@@ -170,7 +183,7 @@ public final class StartActivity extends Activity {
                 } else if (state.ready()) {
                     ready();
                 } else if (state.prepares()) {
-                    askNotifications();
+                    if (!askLanguage()) askNotifications();
                 } else {
                     problem("Cannot use this file", state.reason);
                 }

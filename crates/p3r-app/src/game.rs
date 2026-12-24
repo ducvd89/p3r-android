@@ -11,8 +11,36 @@ pub const DEFAULT_DATE: &str = "04-06";
 pub const CALENDAR_YEAR: i32 = 2009;
 /// A full moon of the game's calendar (year, month, day); the next ones follow about every 29.53 days.
 pub const FULL_MOON: (i32, u32, u32) = (2009, 4, 9);
-/// The languages the game's enemy names come in; a phone with another one gets the first.
-pub const NAME_LANGUAGES: [&str; 10] = ["en", "de", "es", "fr", "it", "pl", "pt", "ru", "tr", "ko"];
+
+/// A language the game has texts for.
+pub struct Language {
+    /// The console's code for it: the game compares it, letter by letter, with a list of its own at every start, so a
+    /// neighbour ("pt-BR", "es-419", "fr-CA") finds nothing.
+    pub code: &'static str,
+    /// In that language.
+    pub name: &'static str,
+    /// The game's folder of translated names; "ja" is the game's own text.
+    pub names: &'static str,
+}
+const fn language(code: &'static str, name: &'static str, names: &'static str) -> Language {
+    Language { code, name, names }
+}
+/// Every language of the game file. The first is for a phone with none of them.
+pub const LANGUAGES: [Language; 13] = [
+    language("en-US", "English", "en"),
+    language("ja", "日本語", "ja"),
+    language("de", "Deutsch", "de"),
+    language("es", "Español", "es"),
+    language("fr", "Français", "fr"),
+    language("it", "Italiano", "it"),
+    language("pl", "Polski", "pl"),
+    language("pt", "Português", "pt"),
+    language("ru", "Русский", "ru"),
+    language("tr", "Türkçe", "tr"),
+    language("ko", "한국어", "ko"),
+    language("zh-Hans", "简体中文", "zh-Hans"),
+    language("zh-Hant", "繁體中文", "zh-Hant"),
+];
 
 /// The class of the game's saves, and how every save starts: `GVAS`, the save and package versions, engine 4.27.2,
 /// change 0 and the first letters of the branch's name (`++UE4+Release-4.27`).

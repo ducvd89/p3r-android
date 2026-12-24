@@ -28,6 +28,6 @@ native!(Java_dev_p3r_guide_Logic_note, (shown: Object, today: Object, following:
     env.new_string(&second::note(&text(env, shown), &text(env, today), following != 0, &text(env, title)))
 });
 native!(Java_dev_p3r_guide_Logic_cardWords, (mode: c_int, hour: c_int), |env| env.new_string(&second::card_words(mode, hour)));
-native!(Java_dev_p3r_guide_Logic_nameLanguage, (phone: Object), |env| env.new_string(second::name_language(&text(env, phone))));
+native!(Java_dev_p3r_guide_Logic_nameLanguage, (), |env| env.new_string(crate::language::running_names()));
 native!(Java_dev_p3r_guide_Logic_panels, (w: c_int, h: c_int, density: f32), |env| env.new_string(&crate::onscreen::text((w, h), density)));
 native!(Java_dev_p3r_guide_Logic_titleId, (), |env| env.new_string(crate::game::TITLE_ID));

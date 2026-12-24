@@ -25,7 +25,8 @@ final class Logic {
     /** The start card's small heading, its waiting line and the two lines of the name. */
     static native String cardWords(int mode, int hour);
 
-    static native String nameLanguage(String phone);
+    /** The folder of the enemies' names in the language the game runs in. */
+    static native String nameLanguage();
 
     static native String titleId();
 

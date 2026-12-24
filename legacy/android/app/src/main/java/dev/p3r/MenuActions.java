@@ -189,6 +189,7 @@ final class MenuActions {
                 case "import_pc" -> game.startActivityForResult(new Intent(game, SteamActivity.class).putExtra(SteamActivity.SAVE, game.session.env.get("DM_SAVE"))
                         .putExtra(SteamActivity.KEYS, game.controllers.meanings()), PlayActivity.IMPORT_PC);
                 case "quit" -> game.end();
+                case "restart" -> game.restart(new Intent());
                 case "shot" -> {
                     shot = rest;
                     game.session.send("shot " + rest);

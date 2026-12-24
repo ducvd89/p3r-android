@@ -8,13 +8,19 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+
+import java.util.List;
+import java.util.function.Consumer;
 
 /** The full page of the start, the preparing step and every problem: title, message, progress bar, buttons. */
 final class StatusView extends FrameLayout {
     private final Page page;
     private final LinearLayout buttons;
+    private final ScrollView choices;
 
     StatusView(Context c) {
         super(c);
@@ -27,6 +33,9 @@ final class StatusView extends FrameLayout {
         p.leftMargin = Math.round(c.getResources().getDisplayMetrics().widthPixels * 0.08f);
         p.bottomMargin = Look.dp(c, 110);
         addView(buttons, p);
+        choices = new ScrollView(c);
+        choices.setFocusable(false);
+        addView(choices, new LayoutParams(-1, -1));
     }
 
     /** fraction below 0: no bar. */
@@ -44,8 +53,50 @@ final class StatusView extends FrameLayout {
         show(heading, message, -1, error, "");
     }
 
+    /** The game's languages, each with its own name, under the message; the one in use has the focus. */
+    void languages(List<String[]> list, Consumer<String> chosen) {
+        buttons();
+        Context c = getContext();
+        float width = getResources().getDisplayMetrics().widthPixels, height = getResources().getDisplayMetrics().heightPixels;
+        int columns = Math.max(2, Math.min(5, (int) (width * 0.84f / Look.dp(c, 115))));
+        LinearLayout grid = new LinearLayout(c);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        View first = null;
+        LinearLayout row = null;
+        for (int i = 0; i < Math.ceil(list.size() / (double) columns) * columns; i++) {
+            if (i % columns == 0) {
+                row = new LinearLayout(c);
+                grid.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
+            View cell = new View(c);
+            if (i < list.size()) {
+                String[] l = list.get(i);
+                Button b = Look.button(c, l[1], () -> {
+                    choices.removeAllViews();
+                    chosen.accept(l[0]);
+                });
+                b.setTextSize(16);
+                b.setPadding(Look.dp(c, 6), Look.dp(c, 8), Look.dp(c, 6), Look.dp(c, 8));
+                if (first == null || l[2].equals("1")) first = b;
+                cell = b;
+            }
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, i < list.size() ? -2 : 1, 1);
+            p.setMargins(0, 0, Look.dp(c, 8), Look.dp(c, 8));
+            row.addView(cell, p);
+        }
+        choices.removeAllViews();
+        choices.addView(grid);
+        LayoutParams at = (LayoutParams) choices.getLayoutParams();
+        at.leftMargin = at.rightMargin = Math.round(width * 0.08f);
+        at.topMargin = Math.round(height * 0.38f);
+        at.bottomMargin = Math.round(height * 0.06f);
+        choices.setLayoutParams(at);
+        if (first != null) first.requestFocus();
+    }
+
     /** Label, action, label, action...; the first one has the focus. */
     void buttons(Object... pairs) {
+        choices.removeAllViews();
         buttons.removeAllViews();
         for (int i = 0; i + 1 < pairs.length; i += 2) {
             View b = Look.button(getContext(), (String) pairs[i], (Runnable) pairs[i + 1]);
