@@ -70,7 +70,7 @@ public final class HoldService extends Service {
     public void onTaskRemoved(Intent root) {
         ComponentName screen = root == null ? null : root.getComponent();
         String name = screen == null ? "" : screen.getClassName();
-        for (Class<?> other : new Class<?>[] {SteamActivity.class, PickGuide.class, RestartActivity.class}) {
+        for (Class<?> other : new Class<?>[] {SteamActivity.class, UploadActivity.class, SaveFolderActivity.class, PickGuide.class, RestartActivity.class}) {
             if (name.equals(other.getName())) return;
         }
         Log.i("p3r", "hold: swiped away, the game ends");

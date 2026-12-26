@@ -17,7 +17,7 @@
 use crate::output::{self, Word};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicPtr, AtomicU32, AtomicU64, Ordering::Relaxed};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
 const AREA: [f32; 2] = [1920.0, 1080.0];
@@ -29,6 +29,8 @@ const CTX_TARGET: usize = 0x1c;
 /// FCanvasTileItem.
 const TILE_POSITION: usize = 0x08;
 const TILE_SIZE: usize = 0x38;
+/// The texture's place at the picture's bottom right.
+const TILE_END: usize = 0x4c;
 
 /// The context of the rectangle drawn next; the bridge stores it.
 static CONTEXT: AtomicPtr<u8> = AtomicPtr::new(std::ptr::null_mut());
@@ -104,6 +106,14 @@ const HUD: [Part; 12] = [
     Part { tick: PANEL_DRAWS, which: Which::Of("BP_BtlTargetInfo_C"), to: To { edge: [-1.0, -1.0], under: false } },
 ];
 
+/// UMoviePanel's Tick, which draws every movie: a black rectangle, and the picture in the area's width and `MOVIE_HEIGHT`.
+const MOVIE_TICK: std::ops::Range<u64> = 0xe7_3df8..0xe7_3f50;
+/// Its mark in an element.
+const MOVIE_MARK: u32 = u32::MAX;
+
+/// How a movie was drawn last, for the log.
+static SHOWN: Mutex<Option<([f32; 4], Fit)>> = Mutex::new(None);
+
 /// When a menu's full-screen background was drawn last, in milliseconds. Menus draw it every frame, the field has none, and there
 /// something outside the area is meant to be seen (the marks over people's heads).
 static MENU: AtomicU64 = AtomicU64::new(0);
@@ -126,7 +136,7 @@ fn now() -> u64 {
 type Vertex = [f32; 12];
 
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 struct Fit {
     /// In pixels.
     target: [i32; 2],
@@ -258,6 +268,16 @@ unsafe fn is(which: Which) -> bool {
     }
 }
 
+/// What `made` leaves in an element that a function with these return addresses makes.
+fn mark(mut returns: impl Iterator<Item = u64>, is: impl Fn(Which) -> bool) -> u32 {
+    // its Tick calls the function that makes the picture, and the rectangle's one more
+    let first: Vec<u64> = (0..2).map_while(|_| returns.next()).collect();
+    if first.iter().any(|a| MOVIE_TICK.contains(a)) {
+        return MOVIE_MARK;
+    }
+    part(first.into_iter().chain(returns), is).map_or(0, |i| i as u32 + 1)
+}
+
 /// The game makes `element`; `frame` is the frame record of the drawing function, which leads to its callers'.
 unsafe extern "C" fn made(element: *mut u8, mut frame: *const u64) {
     let base = BASE.load(Relaxed);
@@ -267,18 +287,36 @@ unsafe extern "C" fn made(element: *mut u8, mut frame: *const u64) {
         frame = if *next > frame as u64 && *next & 7 == 0 { *next as *const u64 } else { std::ptr::null() };
         Some((back & 0x7f_ffff_ffff).wrapping_sub(base))
     });
-    let mark = part(returns.take(16), |w| is(w)).map_or(0, |i| i as u32 + 1);
+    let mark = mark(returns.take(16), |w| is(w));
     element.add(ELEMENT_MARK).cast::<u32>().write_unaligned(mark);
 }
 
 /// The edges of the HUD part that the element drawn next belongs to, in the field.
 unsafe fn part_of(menu: bool) -> Option<To> {
-    let element = ELEMENT.load(Relaxed);
-    if menu || element.is_null() {
+    if menu {
         return None;
     }
-    let mark = element.sub(ELEMENT_FROM).add(ELEMENT_MARK).cast::<u32>().read_unaligned();
-    HUD.get((mark as usize).wrapping_sub(1)).map(|p| p.to)
+    HUD.get((marked() as usize).wrapping_sub(1)).map(|p| p.to)
+}
+
+/// The mark of the element drawn next.
+unsafe fn marked() -> u32 {
+    let element = ELEMENT.load(Relaxed);
+    if element.is_null() { 0 } else { element.sub(ELEMENT_FROM).add(ELEMENT_MARK).cast::<u32>().read_unaligned() }
+}
+
+/// Where a movie's picture goes: 16:9 in the middle of the target, as large as fits. The lines that a coded picture has below the
+/// 1080 of the movie are left out: on the console they are below the screen. Returns the texture's end down as well.
+fn movie(target: [i32; 2]) -> ([f32; 2], [f32; 2], f32) {
+    let target = target.map(|t| t as f32);
+    let k = (target[0] / AREA[0]).min(target[1] / AREA[1]);
+    let size = AREA.map(|a| (a * k).round());
+    ([0, 1].map(|i| ((target[i] - size[i]) / 2.0).round()), size, AREA[1] / MOVIE_HEIGHT)
+}
+
+/// The black rectangle behind a movie covers every screen.
+fn behind(v: &mut [Vertex]) {
+    v.iter_mut().for_each(|p| (0..2).for_each(|i| p[i] = AREA[i] / 2.0 + (p[i] - AREA[i] / 2.0) * 4.0));
 }
 
 /// Where a material's picture goes, in pixels, and whether it is a menu's background.
@@ -314,13 +352,18 @@ unsafe extern "C" fn vertices(v: *const Vertex, n: u32) -> *const Vertex {
         return v;
     }
     let fit = ctx.add(CTX_TARGET).cast::<Fit>().read_unaligned();
-    if fit.cover() == 1.0 {
+    let movie = marked() == MOVIE_MARK;
+    if fit.cover() == 1.0 && !movie {
         return v;
     }
     let menu = now().saturating_sub(MENU.load(Relaxed)) < MENU_MS;
     CHANGED.with_borrow_mut(|c| {
         c.clear();
         c.extend_from_slice(std::slice::from_raw_parts(v, n as usize));
+        if movie {
+            behind(c);
+            return c.as_ptr();
+        }
         if change(c, &fit, menu, part_of(menu)) { c.as_ptr() } else { v }
     })
 }
@@ -329,6 +372,19 @@ unsafe extern "C" fn vertices(v: *const Vertex, n: u32) -> *const Vertex {
 unsafe extern "C" fn picture(tile: *mut u8, ctx: *const u8) {
     let fit = ctx.add(CTX_TARGET).cast::<Fit>().read_unaligned();
     let (position, size) = (tile.add(TILE_POSITION).cast::<[f32; 2]>(), tile.add(TILE_SIZE).cast::<[f32; 2]>());
+    if marked() == MOVIE_MARK {
+        let (at, new, end) = movie(fit.target);
+        let was = (position.read_unaligned(), size.read_unaligned());
+        let seen = Some(([was.0[0], was.0[1], was.1[0], was.1[1]], fit));
+        if let Ok(mut shown) = SHOWN.lock() && *shown != seen {
+            log!("[movie] shown at {at:?} in {new:?}; the game meant {was:?} with {fit:?}");
+            *shown = seen;
+        }
+        position.write_unaligned(at);
+        size.write_unaligned(new);
+        tile.add(TILE_END + 4).cast::<f32>().write_unaligned(end);
+        return;
+    }
     let time = now();
     let menu = time.saturating_sub(MENU.load(Relaxed)) < MENU_MS;
     let (at, new) = if fit.target.map(|t| t as f32) == AREA {
@@ -567,6 +623,32 @@ mod tests {
         assert!(!gone([1950.0, 2100.0], [100.0, 200.0], &TALL, true), "off the screen anyway");
         assert_eq!(place([100.0, 720.0], [300.0, 200.0], &TALL, true, None).1, [0.0; 2]);
         assert_eq!(place([100.0, 720.0], [300.0, 200.0], &TALL, false, None).1, [300.0, 200.0]);
+    }
+
+    #[test]
+    fn a_movie_is_16_by_9_on_every_screen() {
+        for (w, h) in screens().into_iter().chain([(1240, 1080), (1920, 1080), (1080, 1240)]) {
+            let (at, size, end) = movie([w, h]);
+            let target = [w as f32, h as f32];
+            assert!((size[0] / size[1] - 16.0 / 9.0).abs() < 0.01, "{w}x{h}: {size:?}");
+            assert!((0..2).any(|i| size[i] == target[i]), "{w}x{h}: as large as fits");
+            assert!((0..2).all(|i| at[i] >= 0.0 && (at[i] * 2.0 + size[i] - target[i]).abs() <= 1.0), "{w}x{h}: in the middle");
+            assert_eq!(end * MOVIE_HEIGHT, 1080.0);
+            // and nothing but black around it
+            let fit = fitted(w, h);
+            let mut v = quad([-1.0, 1921.0], [-1.0, 1089.0]);
+            behind(&mut v);
+            for i in 0..2 {
+                assert!(pixel(v[0][i], i, &fit) <= 0.0 && pixel(v[3][i], i, &fit) >= target[i], "{w}x{h}");
+            }
+        }
+        assert_eq!(movie([1240, 1080]).0, [0.0, 191.0]);
+        assert_eq!(movie([1240, 1080]).1, [1240.0, 698.0]);
+        // the picture and the rectangle as the game makes them (Pocket DMG, 2026-12-24)
+        assert_eq!(mark([0xe7_3f3c].into_iter(), |_| false), MOVIE_MARK);
+        assert_eq!(mark([0x102_f818, 0xe7_3f14, 0x367_8f68].into_iter(), |_| false), MOVIE_MARK);
+        assert_eq!(mark([0x102_d4e4, 0x11d_551c, 0xe6_4b18].into_iter(), |_| false), 4, "a conversation is none");
+        assert_eq!(mark([0x4b_0000].into_iter(), |_| false), 0);
     }
 
     #[test]

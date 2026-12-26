@@ -137,7 +137,7 @@ final class GameBoot {
         int code = Host.start(new String[] {"nxhost", s.card.pack.getPath()}, r.env.toArray(new String[0]), s.log.getPath(), folder.getPath());
         if (code != 0) throw new IOException("The game did not start (" + code + ").");
         for (String n : r.notes) Host.note(n);
-        s.saves.startGuard(r.save.save);
+        s.saves.watch(r.save.save);
     }
 
     private static String override(String plan) {

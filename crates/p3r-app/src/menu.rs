@@ -21,13 +21,14 @@ pub enum Page {
     Audio,
     Screen,
     App,
+    Steam,
     Debug,
     Driver,
     DriverGet,
     Language,
 }
 
-const PAGES: [(Page, &str, &str); 12] = [
+const PAGES: [(Page, &str, &str); 13] = [
     (Page::Main, "main", ""),
     (Page::Graphics, "graphics", "Graphics"),
     (Page::FrameGen, "framegen", "Frame generation"),
@@ -36,6 +37,7 @@ const PAGES: [(Page, &str, &str); 12] = [
     (Page::Audio, "audio", "Audio"),
     (Page::Screen, "screen", "Second screen"),
     (Page::App, "app", "App & save data"),
+    (Page::Steam, "steam", "Steam and PC saves"),
     (Page::Debug, "debug", "Debug"),
     (Page::Driver, "driver", "Graphics"),
     (Page::DriverGet, "driver_get", "Graphics"),
@@ -245,18 +247,34 @@ impl<'a> Menu<'a> {
         } else {
             "›"
         };
-        let pc = self
-            .f
-            .pc_waiting
-            .as_ref()
-            .map_or("›".to_string(), |s| format!("Slot {s} at next start"));
+        // the folder that was picked; the save's own in it has the title's number for a name
         vec![
             self.setting("pause_return"),
+            action("save_folder", "Save folder", &format!("{} ›", self.f.save_folder.as_deref().unwrap_or("App only"))),
             action("export_save", "Export save", working),
             action("import_save", "Import save", import),
-            action("import_pc", "Import a PC save (Steam)", &pc),
             action("quit", "Quit game", "›"),
         ]
+    }
+
+    fn steam(&self) -> Vec<Row> {
+        let waiting = self.f.pc_waiting.as_ref().map_or("›".to_string(), |s| format!("Slot {s} at next start"));
+        let mut out = vec![
+            Row {
+                help: "From your Steam Cloud, or from a SaveData file of your PC.",
+                ..action("import_pc", "Import a PC save", &waiting)
+            },
+            Row {
+                dim: !self.f.has_save,
+                help: "Puts one of your saves into your Steam Cloud, for the PC version. You need the game on Steam. Not made or approved by Valve.",
+                ..action("upload_pc", "Upload a save to Steam", if self.f.has_save { "›" } else { "No save yet" })
+            },
+            self.setting("steam_stay"),
+        ];
+        if self.f.steam_login {
+            out.push(action("steam_out", "Sign out of Steam", "›"));
+        }
+        out
     }
 
     fn debug(&self) -> Vec<Row> {
@@ -317,6 +335,7 @@ impl<'a> Menu<'a> {
             Page::Audio,
             Page::Screen,
             Page::App,
+            Page::Steam,
             Page::Debug,
         ];
         // first, so that it is found in any language; a list of its own: a step at a time would ask for a restart at every one
@@ -355,6 +374,7 @@ pub fn rows(page: Page, s: &Stored, f: &Facts) -> Vec<Row> {
         Page::Audio => vec![m.setting("volume"), m.setting("mix_audio")],
         Page::Screen => m.screen(),
         Page::App => m.app(),
+        Page::Steam => m.steam(),
         Page::Debug => m.debug(),
         Page::Driver => m.driver(),
         Page::DriverGet => m.driver_get(),
@@ -508,6 +528,9 @@ pub fn activate(id: &str, armed: bool, s: &Stored, f: &Facts) -> Effect {
         }
         "import_save" => import_save(f, armed, &mut fx),
         "import_pc" => leave(&mut fx, "import_pc"),
+        "upload_pc" if f.has_save => leave(&mut fx, "upload_pc"),
+        "save_folder" => leave(&mut fx, "save_folder"),
+        "steam_out" => leave(&mut fx, "steam_out"),
         "quit" if !armed => fx.arm = Some("Press again to quit".into()),
         "quit" => leave(&mut fx, "quit"),
         "dump_frame" if !f.live => fx.note("This run takes no live commands."),

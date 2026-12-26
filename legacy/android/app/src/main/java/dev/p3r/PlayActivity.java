@@ -36,7 +36,7 @@ public final class PlayActivity extends Activity implements SurfaceHolder.Callba
     static final String EXTRA_GAME = "game", EXTRA_PACK = "pack", EXTRA_FRONTEND = "frontend", EXTRA_NO_PAUSE = "no_pause",
             EXTRA_PARAMETER = "program_parameter", EXTRA_PREVIOUS = "previous_program";
     /** The PC save import; its OK means that a save waits for the restart. */
-    static final int IMPORT_PC = 90;
+    static final int IMPORT_PC = 90, SAVE_FOLDER = 91, STEAM = 92;
     private static final long PLAYERS_MS = 1000, COMBO_MS = 500, END_MS = 300;
 
     private static volatile PlayActivity current;
@@ -403,9 +403,13 @@ public final class PlayActivity extends Activity implements SurfaceHolder.Callba
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
-        if (request == IMPORT_PC) {
-            // no session: Android had ended the game meanwhile, and the start under way takes the import
+        // the player may have turned "Stay signed in" where they signed in
+        if ((request == IMPORT_PC || request == STEAM) && data != null && menuActions != null) menuActions.staySignedIn(data.getBooleanExtra(SteamPages.STAY, false));
+        if (request == STEAM) return;
+        if (request == IMPORT_PC || request == SAVE_FOLDER) {
+            // no session: Android had ended the game meanwhile, and the start under way takes the change
             if (result == RESULT_OK && session != null) restart(new Intent());
+            else if (request == SAVE_FOLDER && session != null) session.saves.watch(session.env.get("DM_SAVE"));
             return;
         }
         if (result == RESULT_OK && data != null && data.getData() != null && menuActions != null) menuActions.picked(request, data.getData());

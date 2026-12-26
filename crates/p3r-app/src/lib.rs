@@ -32,6 +32,7 @@ pub mod saves;
 pub mod second;
 pub mod settings;
 mod start_files;
+pub mod steam;
 pub mod tools;
 pub mod touch;
 pub mod update;

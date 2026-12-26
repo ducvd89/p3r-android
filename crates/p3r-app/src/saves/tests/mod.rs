@@ -1,4 +1,5 @@
-mod pc;
+mod folder;
+pub(crate) mod pc;
 mod rules;
 mod stops;
 

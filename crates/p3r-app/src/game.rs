@@ -2,6 +2,8 @@
 
 pub const NAME: &str = "Persona 3 Reload";
 pub const TITLE_ID: &str = "040091C0232EE000";
+/// Its number on Steam, where the PC version is.
+pub const STEAM_APP: u32 = 2_161_700;
 pub const BUILD_ID: &str = "D6C415C3D1FF71490B10784F46EC5C2A";
 /// The game's name as the bottom screen's card writes it, in two lines.
 pub const CARD_NAME: [&str; 2] = ["PERSONA 3", "RELOAD"];
@@ -189,3 +191,27 @@ pub const FREE_BUFFERS: Toggle = Toggle {
     help: "Frees buffer images the game no longer uses.",
     live: true,
 };
+
+/// The game's DLC sets, in its own order. A save marks those it was played with (`DLC_MARK` and on, in the flags of
+/// section 5), and the game does not load it without them.
+pub const DLC_SETS: [&str; 14] = [
+    "P4G Yasogami High costumes",
+    "P5R Shujin Academy costumes",
+    "P5R Phantom Thieves costumes",
+    "P5R Persona Set 1",
+    "P5R Persona Set 2",
+    "P4G Persona Set",
+    "P4G BGM Set",
+    "P5R BGM Set",
+    "Exploration Item Set",
+    "P4G EX BGM Set",
+    "P5R EX BGM Set",
+    "Velvet costumes",
+    "Velvet BGM",
+    "Episode Aigis BGM",
+];
+pub const DLC_MARK: usize = 0x9F;
+/// On when the player has taken the set's things.
+pub const DLC_TAKEN: usize = 0xBD;
+/// The personas of a set, and the flag of its first one having been had; the others' follow.
+pub const DLC_PERSONAS: [(usize, std::ops::RangeInclusive<u16>, usize); 3] = [(3, 300..=308, 0x104), (4, 309..=317, 0x113), (5, 318..=320, 0x122)];

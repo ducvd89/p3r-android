@@ -55,7 +55,7 @@ fn every_native_of_core_in_a_jvm() {
     run(Command::new(java_home.join("bin/javac"))
         .arg("-d")
         .arg(&classes)
-        .args([java.join("Core.java"), java.join("Net.java"), crate_dir.join("tests/CoreTest.java")]));
+        .args([java.join("Core.java"), java.join("Net.java"), java.join("SteamWire.java"), java.join("FolderWire.java"), crate_dir.join("tests/CoreTest.java")]));
     let said = run(Command::new(java_home.join("bin/java"))
         .args(["-Xcheck:jni", "--add-opens", "java.base/java.io=ALL-UNNAMED", "--enable-native-access=ALL-UNNAMED"])
         .arg(format!("-Djava.library.path={}", library.parent().unwrap().display()))

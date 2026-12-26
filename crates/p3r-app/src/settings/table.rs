@@ -652,6 +652,11 @@ fn output_text(c: &Ctx, v: i64) -> String {
     }
 }
 
+/// The player's own choice, never a default.
+pub fn steam_stay(s: &Stored) -> bool {
+    own_bool(s, "steam_stay").unwrap_or(false)
+}
+
 /// The place in `game::LANGUAGES` of the game's language.
 pub fn language(c: &Ctx) -> usize {
     crate::language::pick(own_str(c.s, "lang"), &c.f.phone_language)
@@ -1127,6 +1132,22 @@ pub const SETTINGS: &[Setting] = &[
         set: |c, v, fx| {
             no_guide_note(c, v, fx);
             fx.call(if v != 0 { "bottom_screen guide" } else { "bottom_screen off" });
+        },
+        ..NONE
+    },
+    Setting {
+        id: "steam_stay",
+        label: "Stay signed in to Steam",
+        help: "For import and upload. The sign-in is kept encrypted on this device. When off, you scan a code each time and are signed out afterwards.",
+        kind: Kind::Toggle,
+        values: |_| BOTH.to_vec(),
+        get: |c| bool_row(steam_stay(c.s)),
+        text: |_, v| on_off(v),
+        set: |c, v, fx| {
+            put_own(fx, "steam_stay", Value::Bool(v != 0));
+            if v == 0 && c.f.steam_login {
+                fx.call("steam_out");
+            }
         },
         ..NONE
     },

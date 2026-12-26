@@ -383,6 +383,7 @@ final class Menu extends View {
             float base = y + (rowHeight - 6 * s) / 2 + 10 * s * size;
             float room = (r.changes() || r.kind == ACTION ? column : panel - 28 * s) - 36 * s;
             fitted(c, r.label, 28 * s, base, 30 * s * size, 18 * s, room, false, r.dim ? Look.DIM : Look.TEXT, Paint.Align.LEFT);
+            float labelled = paint.measureText(r.label);
             if (r.changes()) {
                 int colour = r.dim ? Look.DIM : r.kind == TOGGLE ? r.on ? Look.GREEN : Look.DIM : Look.TEXT;
                 fitted(c, r.value, (column + right) / 2, base, 30 * s * size, 17 * s, right - column - 36 * s, true, colour, Paint.Align.CENTER);
@@ -394,7 +395,10 @@ final class Menu extends View {
                 text(c, "›", right - 8 * s, base, 34 * s * size, true, on ? Look.ACCENT : Look.DIM, Paint.Align.CENTER);
             } else if (r.kind == ACTION) {
                 if (r.id.equals(armedRow)) text(c, armedText, right, base, 26 * s * size, true, Look.GOLD, Paint.Align.RIGHT);
-                else text(c, r.value, right, base, 30 * s * size, false, !r.dim && on ? Look.ACCENT : Look.DIM, Paint.Align.RIGHT);
+                else {
+                    float free = right - 28 * s - labelled - 20 * s;
+                    fitted(c, r.value, right, base, 30 * s * size, 17 * s, free, false, !r.dim && on ? Look.ACCENT : Look.DIM, Paint.Align.RIGHT);
+                }
             }
         }
         c.restore();

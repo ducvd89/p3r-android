@@ -59,7 +59,7 @@ fn every_page_has_its_rows() {
     let ids = |p| rows(p, &fresh(), &facts()).into_iter().map(|r| r.id).collect::<Vec<_>>().join(" ");
     assert_eq!(
         ids(Page::Main),
-        "language page:graphics page:framegen page:controls page:touch page:audio page:screen page:app page:debug update close"
+        "language page:graphics page:framegen page:controls page:touch page:audio page:screen page:app page:steam page:debug update close"
     );
     assert_eq!(
         ids(Page::Graphics),
@@ -70,7 +70,7 @@ fn every_page_has_its_rows() {
     assert_eq!(ids(Page::Touch), "touch_mode touch_opacity touch_size edit_layout reset_layout back");
     assert_eq!(ids(Page::Audio), "volume mix_audio back");
     assert_eq!(ids(Page::Screen), "bottom_screen guide_float guide_alpha prepare_guide import_guide back");
-    assert_eq!(ids(Page::App), "pause_return export_save import_save import_pc quit back");
+    assert_eq!(ids(Page::App), "pause_return save_folder export_save import_save quit back");
     assert_eq!(ids(Page::Debug), "dump_frame occlusion back");
     assert_eq!(ids(Page::Driver), "gpu_driver driver_zip driver_github back");
     let none = Facts {
@@ -428,6 +428,36 @@ fn the_output_resolution_is_the_next_starts() {
         walk(Page::Graphics, "output", 1, 4, &mut s, &f),
         ["1080p - next start", "720p - next start", "480p - next start", "Native (1240x1080)"]
     );
+}
+
+/// Staying signed in to Steam is the player's own choice, and taking it back ends the sign-in.
+#[test]
+fn staying_signed_in_to_steam_is_opt_in() {
+    let (mut s, mut f) = (fresh(), Facts { has_save: true, ..facts() });
+    let ids = |s: &Stored, f: &Facts| rows(Page::Steam, s, f).into_iter().map(|r| r.id).collect::<Vec<_>>().join(" ");
+    assert_eq!(ids(&s, &f), "import_pc upload_pc steam_stay back");
+    assert!(!find(rows(Page::Steam, &s, &f), "steam_stay").on);
+    assert_eq!(activate("upload_pc", false, &s, &f).calls, ["upload_pc"]);
+    assert!(activate("upload_pc", false, &s, &Facts { has_save: false, ..facts() }).calls.is_empty());
+    s.apply(&change("steam_stay", 1, &s, &f).writes);
+    assert!(find(rows(Page::Steam, &s, &f), "steam_stay").on);
+    f.steam_login = true;
+    assert_eq!(ids(&s, &f), "import_pc upload_pc steam_stay steam_out back");
+    assert_eq!(activate("steam_out", false, &s, &f).calls, ["steam_out"]);
+    let fx = change("steam_stay", 1, &s, &f);
+    assert_eq!(fx.calls, ["steam_out"]);
+    s.apply(&fx.writes);
+    assert!(!find(rows(Page::Steam, &s, &f), "steam_stay").on);
+}
+
+/// The row names the folder the player picked, not the one with the title's number in it.
+#[test]
+fn the_save_folder_row() {
+    let s = fresh();
+    let f = Facts { save_folder: Some("My saves".into()), ..facts() };
+    assert_eq!(find(rows(Page::App, &s, &f), "save_folder").value, "My saves ›");
+    assert_eq!(find(rows(Page::App, &s, &facts()), "save_folder").value, "App only ›");
+    assert_eq!(activate("save_folder", false, &s, &f).calls, ["save_folder"]);
 }
 
 /// Vietnamese is English to the console, with other texts added: the two are still told apart.

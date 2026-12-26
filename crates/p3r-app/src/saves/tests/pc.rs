@@ -71,7 +71,7 @@ fn words() -> Vec<(u32, u32)> {
     out
 }
 
-fn pc_save(slot: &str, day: u8, words: &[(u32, u32)]) -> Vec<u8> {
+pub(crate) fn pc_save(slot: &str, day: u8, words: &[(u32, u32)]) -> Vec<u8> {
     let mut out = start_of_file(game::SAVE_CLASS);
     tag(&mut out, "SaveDataHeadder", "StructProperty", 0, &head(slot, day));
     for (i, w) in words {
@@ -278,4 +278,91 @@ fn real_saves_equal_the_reference() {
     }
     println!("{n} real saves equal");
     assert!(n > 0);
+}
+
+/// Block `k` (from 1) at the game's own places, a PC setting in its record.
+pub(crate) fn real_words(setting: u32) -> Vec<(u32, u32)> {
+    let mut out = vec![(3, 0xABCD)];
+    for (k, r) in (1..).zip([18_004, 50_784, 83_568, 116_352, 149_136, 181_920, 214_704]) {
+        out.extend([(r, 1), (r + 1, k << 16 | 0x200), (r + 2, 1), (r + 3, 0x810), (r + 9, setting), (r + 520, 10 + k), (r + 6440, 0xF0F0_F0F0)]);
+        let s = r - 18_004;
+        // the flags with the sets 9 to 13, the compendium, the hero with one persona
+        out.extend([(s + 400, k << 16 | 5), (s + 408, 0x1F00), (s + 7262, k << 16 | 0x53), (s + 13_068, k << 16 | 0x100), (s + 13_090, 152 << 16 | 1)]);
+    }
+    out.sort_unstable();
+    out
+}
+
+#[test]
+fn a_save_goes_to_the_pc_and_back() {
+    let pc = pc_save("SaveData004", 9, &real_words(77));
+    let here = pc::convert(&pc, 12, 1234).unwrap();
+    assert_eq!(pc::export(&here, &pc, 4, true).unwrap(), (pc, pc::Left::default()), "there and back is the same file");
+
+    // another save of the player lends its settings, nothing else
+    let other = pc_save("SaveData002", 1, &real_words(55));
+    let (out, _) = pc::export(&here, &other, 7, true).unwrap();
+    assert!(out == pc_save("SaveData007", 9, &real_words(55)));
+    assert_eq!(pc::convert(&out, 12, 1234).unwrap(), here);
+}
+
+#[test]
+fn an_export_refuses_what_it_cannot_do_whole() {
+    let pc = pc_save("SaveData004", 9, &real_words(77));
+    let here = pc::convert(&pc, 12, 1234).unwrap();
+    assert!(pc::export(&pc, &pc, 1, true).unwrap_err().contains("already"));
+    assert!(pc::export(&here, &here, 1, true).unwrap_err().contains("not one of the PC's"));
+    assert!(pc::export(&here, &pc[..2000], 1, true).is_err());
+    let area = here.len() - 13 - AREA * 4;
+    let with = |word: usize, value: u32| {
+        let mut b = here.clone();
+        b[area + word * 4..][..4].copy_from_slice(&value.to_le_bytes());
+        b
+    };
+    assert!(pc::export(&with(18_005, 0), &pc, 1, true).unwrap_err().contains("save it again"), "a block without its record");
+    assert!(pc::export(&with(18_004 + 5928, 0), &pc, 1, true).is_err(), "no marker");
+    assert!(pc::export(&with(18_004 + 5930, 5), &pc, 1, true).is_err(), "no room behind it");
+    assert!(pc::export(&with(221_148, 5), &pc, 1, true).is_err(), "more than the PC has");
+}
+
+#[test]
+fn an_export_leaves_out_dlc_the_pc_does_not_have() {
+    let pc = pc_save("SaveData004", 9, &real_words(77));
+    let mut words: std::collections::BTreeMap<u32, u32> = real_words(77).into_iter().collect();
+    for s in [0, 32_780, 65_564, 98_348, 131_132, 163_916, 196_700] {
+        // sets 0 to 7 too, and one persona of set 4: known, in the compendium, in slot 2 and in use
+        words.extend([(s + 407, 1 << 31), (s + 408, 0x1F7F), (s + 411, 1 << 23)]);
+        words.extend([(s + 7265 + 313 * 12, 313 << 16 | 1), (s + 7265 + 313 * 12 + 1, 47)]);
+        words.extend([(s + 13_089, 2), (s + 13_114, 313 << 16 | 1), (s + 13_115, 47)]);
+    }
+    let here = |words: &std::collections::BTreeMap<u32, u32>| {
+        let words: Vec<_> = words.iter().map(|(a, b)| (*a, *b)).collect();
+        pc::convert(&pc_save("SaveData004", 9, &words), 12, 1234).unwrap()
+    };
+    let (out, left) = pc::export(&here(&words), &pc, 4, true).unwrap();
+    assert_eq!(left, pc::Left { sets: (0..8).collect(), personas: 1 });
+    assert!(out == pc, "nothing of it is left, and a persona that is there is in use");
+
+    // with the sets on the PC everything stays
+    let owner = pc_save("SaveData002", 9, &words.iter().map(|(a, b)| (*a, *b)).collect::<Vec<_>>());
+    let (out, left) = pc::export(&here(&words), &owner, 2, true).unwrap();
+    assert!(out == owner && left == pc::Left::default());
+
+    // or when the player wants it kept
+    let (out, left) = pc::export(&here(&words), &pc, 4, false).unwrap();
+    assert!(left == pc::Left::default() && out == pc_save("SaveData004", 9, &words.iter().map(|(a, b)| (*a, *b)).collect::<Vec<_>>()));
+
+    // slots 0 to 3: kept, DLC, kept and in use, DLC. The kept ones move together and the same one stays in use
+    let (mut mixed, mut packed) = (words.clone(), real_words(77).into_iter().collect::<std::collections::BTreeMap<_, _>>());
+    for s in [0, 32_780, 65_564, 98_348, 131_132, 163_916, 196_700] {
+        mixed.extend([(s + 13_102, 300 << 16 | 1), (s + 13_114, 190 << 16 | 1), (s + 13_115, 24), (s + 13_126, 320 << 16 | 1)]);
+        packed.extend([(s + 13_089, 1), (s + 13_102, 190 << 16 | 1), (s + 13_103, 24)]);
+    }
+    let (out, left) = pc::export(&here(&mixed), &pc, 4, true).unwrap();
+    assert_eq!(left.personas, 2);
+    assert!(out == pc_save("SaveData004", 9, &packed.into_iter().collect::<Vec<_>>()));
+
+    // things taken from the closet cannot be found again
+    words.insert(408, 0x1F7F | 1 << 29);
+    assert!(pc::export(&here(&words), &pc, 4, true).unwrap_err().contains("costumes"));
 }

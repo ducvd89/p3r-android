@@ -1,7 +1,7 @@
 //! What a start does with the save, in order: pick the folder, take its lock, finish what a stop left,
 //! and fill an empty folder from where older versions kept the save.
 
-use super::location::{NOT_STARTED, Places, chosen_gone_text, writable};
+use super::location::{NOT_STARTED, Places, writable};
 use super::lock::{self, Lock};
 use super::migrate::{Migration, migrate};
 use super::{Result, archive, fsx, journal, manifest, pc, sibling, users};
@@ -155,7 +155,6 @@ fn add_note(note: &mut Option<String>, more: String) {
 pub fn start(places: &Places, held: &mut Option<Lock>, test_save: Option<&Path>, name: &str, stamp: &str) -> Result<Start> {
     let first = held.is_none();
     if test_save.is_none()
-        && places.chosen.is_none()
         && let Some(problem) = places.problem(name)
     {
         return Err(format!("{} {NOT_STARTED}", problem.text()));
@@ -165,9 +164,6 @@ pub fn start(places: &Places, held: &mut Option<Lock>, test_save: Option<&Path>,
             dir: dir.to_path_buf(),
             ..Found::default()
         },
-        (None, Some(dir)) if !dir.is_dir() => {
-            return Err(chosen_gone_text(&dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
-        }
         (None, Some(dir)) => Found {
             dir: dir.clone(),
             ..Found::default()
@@ -206,8 +202,8 @@ pub fn start(places: &Places, held: &mut Option<Lock>, test_save: Option<&Path>,
             Err(e) => {
                 // another folder in its place would be another save, played without the player knowing
                 let in_saves_root = places.saves_root.as_deref().is_some_and(|r| !r.is_empty() && fsx::inside(&dir, Path::new(r)));
-                if places.chosen.is_none() && in_saves_root {
-                    return Err(format!("The save folder {} in the saves folder cannot be used ({e}). {NOT_STARTED}", dir.display()));
+                if places.chosen.is_some() || in_saves_root {
+                    return Err(format!("The save folder {} cannot be used ({e}). {NOT_STARTED}", dir.display()));
                 }
                 add_note(&mut found.note, format!("save folder {} unusable ({e}), using the app's private folder", dir.display()));
                 save = places.private_save();

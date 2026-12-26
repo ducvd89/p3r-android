@@ -94,7 +94,7 @@
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
 
-        <!-- Steam's own pages, in a process of their own: the game's stays free of the browser -->
+        <!-- the pages for Steam and PC saves, in a process of their own: a failure there does not end the game -->
         <activity
             android:name="dev.p3r.SteamActivity"
             android:label="PC save"
@@ -103,6 +103,26 @@
             android:excludeFromRecents="true"
             android:screenOrientation="sensorLandscape"
             android:windowSoftInputMode="adjustResize"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
+
+        <activity
+            android:name="dev.p3r.SaveFolderActivity"
+            android:label="Save folder"
+            android:exported="false"
+            android:process=":game"
+            android:excludeFromRecents="true"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
+
+        <activity
+            android:name="dev.p3r.UploadActivity"
+            android:label="Steam"
+            android:exported="false"
+            android:process=":steam"
+            android:excludeFromRecents="true"
+            android:screenOrientation="sensorLandscape"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
 

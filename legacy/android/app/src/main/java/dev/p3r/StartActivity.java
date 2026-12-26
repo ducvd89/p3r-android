@@ -11,11 +11,14 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.widget.Toast;
 import android.view.KeyEvent;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 
+import java.util.Locale;
+import java.text.DateFormat;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -174,19 +177,60 @@ public final class StartActivity extends Activity {
         page.buttons();
         GameCard now = card;
         work(() -> {
-            String save = new SaveKeeper(this, settings, now).problem();
+            SaveKeeper saves = new SaveKeeper(this, settings, now);
+            String save = saves.problem();
             PackState state = save == null ? PackState.of(this, now) : null;
+            String[] folder = state != null && state.ready() ? saves.folderStart() : null;
             return () -> {
                 busy = false;
                 if (save != null) {
                     saveProblem(save);
-                } else if (state.ready()) {
-                    ready();
+                } else if (folder != null) {
+                    folder(folder);
                 } else if (state.prepares()) {
                     if (!askLanguage()) askNotifications();
                 } else {
                     problem("Cannot use this file", state.reason);
                 }
+            };
+        });
+    }
+
+    /** What the player's folder for the saves brought. The game starts without it too: its saves are in the app. */
+    private void folder(String[] r) {
+        if (r[0].equals("ask")) {
+            whichSaves(Long.parseLong(r[1]), Long.parseLong(r[2]));
+            return;
+        }
+        if (r[0].equals("taken")) say("The game uses the newer saves from your folder.");
+        // an error is told by the running game, which tries the folder again at once
+        ready();
+    }
+
+    private void say(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+    }
+
+    private void whichSaves(long here, long there) {
+        busy = true;
+        DateFormat when = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.ENGLISH);
+        boolean imports = Core.pcWaiting(Folders.root(this).getPath()) != null || Core.importWaits(Folders.root(this).getPath());
+        page.message("Which saves do you want to use?", "The saves in your folder are not the same as the ones in the app.\n\nIn the app: last saved " + when.format(here)
+                + "\nIn the folder: last saved " + when.format(there) + "\n\nThe others are kept as a backup in the app."
+                + (imports ? " Your imported save is put in after this." : ""), false);
+        page.buttons("Use the ones in the app", (Runnable) () -> answer(true), "Use the ones in the folder", (Runnable) () -> answer(false), "Close", (Runnable) this::finish);
+    }
+
+    private void answer(boolean mine) {
+        page.message("Starting", "Your saves are made ready.", false);
+        page.buttons();
+        GameCard now = card;
+        work(() -> {
+            String why = new SaveKeeper(this, settings, now).folderAnswer(mine);
+            return () -> {
+                busy = false;
+                if (why == null) ready();
+                else problem("The saves could not be made ready", why + ".");
             };
         });
     }

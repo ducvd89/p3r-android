@@ -2,6 +2,7 @@ package dev.p3r;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Environment;
 import android.os.FileObserver;
 import android.os.Handler;
@@ -9,6 +10,7 @@ import android.os.HandlerThread;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.util.Log;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.IOException;
@@ -18,8 +20,11 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** Where the save is, its export and import, and the backup after each save. The rules and the lock are Core's. */
+/** Where the save is, its export and import, and what follows each save. The rules and the lock are Core's. */
 final class SaveKeeper {
+    /** The game writes a save in several steps; this long after the last one. */
+    private static final long PUSH_WAIT_MS = 1500;
+
     private final Context context;
     private final Settings settings;
     private final GameCard card;
@@ -28,6 +33,9 @@ final class SaveKeeper {
     private HandlerThread thread;
     private Handler worker;
     private long lastBackup = -1;
+    private final Runnable push = this::push;
+    /** What the player was told of the folder last. */
+    private volatile String told;
 
     SaveKeeper(Context c, Settings settings, GameCard card) {
         context = c.getApplicationContext();
@@ -75,7 +83,7 @@ final class SaveKeeper {
     }
 
     void release() {
-        stopGuard();
+        stopWatching();
         Core.saveRelease();
     }
 
@@ -138,11 +146,57 @@ final class SaveKeeper {
         return why == null || why.isEmpty() ? null : why;
     }
 
-    /** A backup after each save of the game, for players who turned it on in an earlier version. */
-    void startGuard(String save) {
-        if (save == null || observer != null || !settings.file(Settings.PANEL).getBoolean("guard_" + AppInfo.TITLE_ID, false)) return;
-        File parent = new File(save).getParentFile();
-        if (parent == null) return;
+    // ---- the player's folder
+
+    /** The chosen folder, or null. */
+    private SaveTree folder() {
+        String chosen = Core.folderChosen(Folders.root(context).getPath());
+        return chosen == null ? null : new SaveTree(context, Uri.parse(Wire.read(chosen).get(0)[0]));
+    }
+
+    /** Before a start, off the UI thread: {@code go}, {@code taken}, {@code ask here there}, or {@code error why}. */
+    String[] folderStart() {
+        SaveTree f = folder();
+        String[] r = f == null ? new String[] {"go"} : first(Core.folderStart(places(), f, stamp()));
+        if (f != null) Log.i("p3r", "save folder at the start: " + String.join(" ", r));
+        return r;
+    }
+
+    /** mine: the app's saves count. Null, or why it failed. */
+    String folderAnswer(boolean mine) {
+        SaveTree f = folder();
+        return f == null ? null : Core.folderAnswer(places(), f, mine, stamp());
+    }
+
+    private void push() {
+        SaveTree f = folder();
+        if (f == null) return;
+        String[] r = first(Core.folderPush(places(), f));
+        if (!r[0].equals("done") || !at(r, 1).equals("0")) Log.i("p3r", "save folder: " + String.join(" ", r));
+        if (r[0].equals("changed")) {
+            tell(r[0], "Your save folder was changed elsewhere. You choose at the next start.");
+        } else if (r[0].equals("error")) {
+            tell(r[0], "Save folder not available. Your saves are safe in the app.");
+        } else {
+            told = null;
+        }
+    }
+
+    /** Once, until it is well again: a game may save every few minutes. Android shows two lines of it. */
+    private void tell(String what, String text) {
+        if (what.equals(told)) return;
+        told = what;
+        context.getMainExecutor().execute(() -> Toast.makeText(context, text, Toast.LENGTH_LONG).show());
+    }
+
+    /**
+     * After each save of the game: its copy into the player's folder, and a backup for players who turned that on in an earlier version. Called again
+     * when a folder was chosen.
+     */
+    void watch(String save) {
+        boolean guard = settings.file(Settings.PANEL).getBoolean("guard_" + AppInfo.TITLE_ID, false);
+        File parent = save == null ? null : new File(save).getParentFile();
+        if (parent == null || observer != null || !guard && Core.folderChosen(Folders.root(context).getPath()) == null) return;
         thread = new HandlerThread("p3r-guard");
         thread.start();
         worker = new Handler(thread.getLooper());
@@ -150,12 +204,17 @@ final class SaveKeeper {
             lastBackup = SystemClock.elapsedRealtime();
             Log.i("p3r", "save guard: " + Core.guardRun(places(), stamp()));
         };
+        // what an import or a stopped copy left to do
+        worker.post(push);
         observer = new FileObserver(parent, FileObserver.CLOSE_WRITE | FileObserver.MOVED_TO) {
             @Override
             public void onEvent(int event, String name) {
                 if (name == null || !Core.guardIsSave(name)) return;
                 Handler h = worker;
                 if (h == null) return;
+                h.removeCallbacks(push);
+                h.postDelayed(push, PUSH_WAIT_MS);
+                if (!guard) return;
                 h.removeCallbacks(backup);
                 long since = lastBackup < 0 ? -1 : SystemClock.elapsedRealtime() - lastBackup;
                 h.postDelayed(backup, Core.guardWaitMs(since));
@@ -164,7 +223,7 @@ final class SaveKeeper {
         observer.startWatching();
     }
 
-    private void stopGuard() {
+    private void stopWatching() {
         if (observer != null) observer.stopWatching();
         if (thread != null) thread.quitSafely();
         observer = null;

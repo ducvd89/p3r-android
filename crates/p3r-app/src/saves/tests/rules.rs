@@ -61,9 +61,9 @@ fn reasons_the_folder_is_out_of_reach() {
     let t = Temp::new();
     let mut p = places(&t);
     p.chosen = Some(t.join("picked"));
-    assert_eq!(p.problem("P3R"), Some(Problem::ChosenGone("picked".into())));
+    assert_eq!(p.problem("P3R"), Some(Problem::ChosenGone(t.join("picked").display().to_string())));
     p.all_files = false;
-    assert_eq!(p.problem("P3R"), None, "cannot be told without access");
+    assert!(matches!(p.problem("P3R"), Some(Problem::FolderUnreachable(w)) if w.contains("All files access")));
     p.chosen = None;
     p.saves_root = Some(t.join("all").display().to_string());
     assert!(matches!(p.problem("P3R"), Some(Problem::FolderUnreachable(w)) if w.contains("All files access")));
@@ -157,7 +157,7 @@ fn a_test_save_is_taken_as_it_is() {
 }
 
 #[test]
-fn a_folder_that_cannot_be_written_falls_back() {
+fn nothing_stands_in_for_a_folder_that_cannot_be_written() {
     let t = Temp::new();
     let mut p = places(&t);
     std::fs::create_dir_all(t.join("picked")).unwrap();
@@ -165,10 +165,8 @@ fn a_folder_that_cannot_be_written_falls_back() {
     std::process::Command::new("chmod").args(["555"]).arg(t.join("picked")).status().unwrap();
     p.chosen = Some(t.join("picked"));
     let mut held = None;
-    let s = start(&p, &mut held, None, "P3R", "s").unwrap();
-    assert_eq!(s.save, p.private_save());
-    assert!(lock::in_use(&s.save) && !lock::in_use(&t.join("picked")));
-    // in the saves folder nothing stands in for it
+    assert!(start(&p, &mut held, None, "P3R", "s").is_err_and(|e| e.contains("not started")));
+    assert!(held.is_none() && !p.private_save().exists());
     let root = t.join("all");
     std::fs::create_dir_all(root.join(ID)).unwrap();
     std::fs::write(root.join(format!("{ID}.lock")), "").unwrap();

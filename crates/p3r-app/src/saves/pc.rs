@@ -18,7 +18,11 @@ pub const SLOTS: u32 = 15;
 pub const LARGEST: u64 = 8 << 20;
 /// The words of this version's area.
 const AREA_WORDS: usize = 917_888 / 4;
+/// The words of the PC's, up to the last block's marker.
+const PC_WORDS: usize = 221_148;
 const BLOCKS: usize = 7;
+/// Where the blocks' records are, in both versions.
+const RECORDS: [usize; BLOCKS] = [18_004, 50_784, 83_568, 116_352, 149_136, 181_920, 214_704];
 const PC: u32 = 0x200;
 const HERE: u32 = 0x201;
 const PC_RECORD: u32 = 0x810;
@@ -59,8 +63,6 @@ fn unscramble(data: &[u8]) -> Result<Vec<u8>> {
     Ok(data.iter().zip(key.iter().cycle()).map(|(d, k)| swap(d ^ k)).collect())
 }
 
-/// The key of a scrambled file, for tests that make one.
-#[cfg(test)]
 pub(super) fn scramble(data: &[u8], key: &[u8]) -> Vec<u8> {
     data.iter().zip(key.iter().cycle()).map(|(d, k)| swap(*d) ^ k).collect()
 }
@@ -257,6 +259,179 @@ fn convert_area(pc: &[u32], now: u32) -> Result<Vec<u32>> {
         out[r + 8..r + 8 + end + 1 - from].copy_from_slice(&pc[from..=end]);
     }
     Ok(out)
+}
+
+/// The other way: the platform records come from a PC save, `like`; they hold the PC's own settings, the same in all of
+/// a player's saves.
+fn export_area(here: &[u32], like: &[u32]) -> Result<Vec<u32>> {
+    let mut out = here[..PC_WORDS].to_vec();
+    if here[PC_WORDS..].iter().any(|w| *w != 0) {
+        return Err("its data is longer than a PC save can hold".into());
+    }
+    for (k, &r) in RECORDS.iter().enumerate() {
+        // the first word is a flag of one byte; what lies beside it is by chance
+        let is = |a: &[u32], of: u32, size: u32| a[r] & 0xFF == 1 && a[r + 1..r + 4] == [(k as u32 + 1) << 16 | of, 1, size];
+        if !is(here, HERE, HERE_RECORD) {
+            return Err("some of its data was never written. Load it, save it again in the game, then try once more".into());
+        }
+        if !is(like, PC, PC_RECORD) {
+            return Err("the PC save it is made after comes from another version of the game".into());
+        }
+        let odd = || "a block of its data is not where it should be".to_string();
+        let next = RECORDS.get(k + 1).copied().unwrap_or(PC_WORDS);
+        let from = r + 4 + HERE_RECORD as usize / 4;
+        let end = (from..next).find(|i| here[*i] == MARKER).ok_or_else(odd)?;
+        if end + SHORTER >= next || here[end + 1..=end + SHORTER].iter().any(|w| *w != 0) {
+            return Err(odd());
+        }
+        out[r..from + SHORTER].copy_from_slice(&like[r..from + SHORTER]);
+        out[from + SHORTER..=end + SHORTER].copy_from_slice(&here[from..=end]);
+    }
+    Ok(out)
+}
+
+/// What an export had to leave behind.
+#[derive(Debug, Default, PartialEq)]
+pub struct Left {
+    /// Places in `game::DLC_SETS`.
+    pub sets: Vec<usize>,
+    /// How many personas of those sets the player carried.
+    pub personas: usize,
+}
+
+/// A block's records: the number in the header (the block's own, from 1, is in its upper half) and where the contents
+/// begin, in words from the block's start.
+const FLAGS: (u32, usize) = (0x05, 403);
+const COMPENDIUM: (u32, usize) = (0x53, 7265);
+const HERO: (u32, usize) = (0x100, 13_071);
+/// In a persona's entry the first half word's lowest bit says it is there, the second is its number.
+const PERSONA_WORDS: usize = 12;
+const HERO_EQUIPPED: usize = 18;
+const HERO_PERSONAS: usize = 19;
+const HERO_SLOTS: usize = 12;
+
+/// Takes the DLC sets that `like` does not know out of a save: the marks, and the sets' personas.
+fn without_dlc(area: &mut [u32], like: &[u32]) -> Result<Left> {
+    let flag = |a: &[u32], start: usize, n: usize| a[start + FLAGS.1 + n / 32] >> (n % 32) & 1 != 0;
+    let starts = RECORDS.map(|r| r - RECORDS[0]);
+    let owned = |i: usize| starts.iter().any(|s| flag(like, *s, game::DLC_MARK + i));
+    let missing: Vec<usize> = (0..game::DLC_SETS.len()).filter(|i| !owned(*i)).collect();
+    let mut left = Left::default();
+    for (k, start) in starts.into_iter().enumerate() {
+        for i in missing.iter().filter(|i| flag(area, start, game::DLC_MARK + **i)) {
+            if !left.sets.contains(i) {
+                left.sets.push(*i);
+            }
+        }
+        if missing.iter().any(|i| flag(area, start, game::DLC_TAKEN + i)) {
+            return Err("it has costumes or items of DLC that the PC save does not have".into());
+        }
+        let block = &mut area[start..];
+        if [FLAGS, COMPENDIUM, HERO].iter().any(|(id, at)| block[at - 3] != (k as u32 + 1) << 16 | id) {
+            return Err("its data is not laid out as this app knows it".into());
+        }
+        let clear = |block: &mut [u32], n: usize| block[FLAGS.1 + n / 32] &= !(1 << (n % 32));
+        missing.iter().for_each(|i| clear(block, game::DLC_MARK + i));
+        for (_, ids, had) in game::DLC_PERSONAS.iter().filter(|(set, ..)| missing.contains(set)) {
+            for id in ids.clone() {
+                clear(block, had + usize::from(id - ids.start()));
+                let at = COMPENDIUM.1 + id as usize * PERSONA_WORDS;
+                block[at..at + PERSONA_WORDS].fill(0);
+            }
+        }
+        let gone = |persona: &[u32]| {
+            let id = (persona[0] >> 16) as u16;
+            game::DLC_PERSONAS.iter().any(|(set, ids, _)| missing.contains(set) && ids.contains(&id))
+        };
+        // the game counts the personas and reads that many slots from the first: the others move up
+        let slots = HERO.1 + HERO_PERSONAS..HERO.1 + HERO_PERSONAS + HERO_SLOTS * PERSONA_WORDS;
+        let carried: Vec<_> = block[slots.clone()].chunks(PERSONA_WORDS).map(<[u32]>::to_vec).enumerate().filter(|(_, p)| p[0] & 1 != 0).collect();
+        let kept: Vec<_> = carried.iter().filter(|(_, p)| !gone(p)).collect();
+        if kept.len() == carried.len() {
+            continue;
+        }
+        if kept.is_empty() {
+            return Err("without the DLC personas it would have none left".into());
+        }
+        if k == 0 {
+            left.personas = carried.len() - kept.len();
+        }
+        let used = block[HERO.1 + HERO_EQUIPPED] as usize;
+        block[HERO.1 + HERO_EQUIPPED] = kept.iter().position(|(slot, _)| *slot == used).unwrap_or(0) as u32;
+        block[slots.clone()].fill(0);
+        for (to, (_, persona)) in block[slots].chunks_mut(PERSONA_WORDS).zip(kept) {
+            to.copy_from_slice(persona);
+        }
+    }
+    left.sets.sort_unstable();
+    Ok(left)
+}
+
+/// A save of either version, unscrambled and taken apart.
+struct Parts {
+    /// Up to the properties.
+    start: Vec<u8>,
+    /// The header's tag, with the slot's name in it.
+    head: Vec<u8>,
+    area: Vec<u32>,
+    here: bool,
+}
+
+fn take_apart(data: &[u8], slot: u32) -> Result<Parts> {
+    let data = unscramble(data)?;
+    let mut r = Reader { data: &data, at: 0 };
+    header(&mut r)?;
+    let start = data[..r.at].to_vec();
+    let (mut head, mut area, mut here) = (None, vec![0; AREA_WORDS], false);
+    while let Some(t) = tag(&mut r)? {
+        if t.name == HEAD.as_bytes() {
+            head = Some(renamed(&t, &data, &slot_name(slot))?);
+        } else if t.name == AREA.as_bytes() && t.kind == b"ArrayProperty" {
+            if t.value.len() != 4 + AREA_WORDS * 4 {
+                return Err(NOT_ONE.into());
+            }
+            here = true;
+            for (w, b) in area.iter_mut().zip(t.value[4..].chunks_exact(4)) {
+                *w = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+            }
+        } else if t.name == AREA.as_bytes() {
+            let value = t.value.try_into().ok().filter(|_| t.kind == b"UInt32Property");
+            *area.get_mut(t.index as usize).ok_or(NOT_ONE)? = u32::from_le_bytes(value.ok_or(NOT_ONE)?);
+        }
+    }
+    Ok(Parts { start, head: head.ok_or(NOT_ONE)?, area, here })
+}
+
+/// This version's save as the PC's save of `slot`. `like`: any PC save of the player, for what only the PC has; its
+/// scrambling is used too. `leave_out`: DLC that `like` was not played with is taken out, for a PC without it, where the
+/// game would not load the save. That loses personas, so it is the player's choice.
+pub fn export(data: &[u8], like: &[u8], slot: u32, leave_out: bool) -> Result<(Vec<u8>, Left)> {
+    let (mut from, pc) = (take_apart(data, slot)?, take_apart(like, slot)?);
+    if !from.here {
+        return Err("it is a save of the PC version already".into());
+    }
+    if pc.here || like.starts_with(b"GVAS") {
+        return Err("the save it is made after is not one of the PC's".into());
+    }
+    if from.start != pc.start {
+        return Err("the two versions of the game are not of the same age".into());
+    }
+    let mut out = from.start;
+    out.extend(from.head);
+    let left = if leave_out { without_dlc(&mut from.area, &pc.area)? } else { Left::default() };
+    for (i, w) in export_area(&from.area, &pc.area)?.iter().enumerate().filter(|(_, w)| **w != 0) {
+        push_text(&mut out, AREA);
+        push_text(&mut out, "UInt32Property");
+        for v in [4, i as u32] {
+            out.extend(v.to_le_bytes());
+        }
+        out.push(0);
+        out.extend(w.to_le_bytes());
+    }
+    push_text(&mut out, "None");
+    out.extend(0u32.to_le_bytes());
+    let key: Vec<u8> = like.iter().zip(game::PC_SAVE_START).map(|(d, s)| d ^ swap(*s)).collect();
+    Ok((scramble(&out, &key), left))
 }
 
 fn push_text(out: &mut Vec<u8>, s: &str) {

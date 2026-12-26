@@ -1,4 +1,4 @@
-# kind: evidence  the shaders play reached on the AYN Thor (the run-time captures, DM_NVN_SHDUMP, of 2034 keys up to 2026-12-24), all in shader_map.tsv: Prepare builds these and their paired pixel shaders, not all 32286 of the map
+# kind: evidence  the shaders play reached on the AYN Thor (the run-time captures, DM_NVN_SHDUMP, of 2044 keys up to 2026-12-26), all in shader_map.tsv: Prepare builds these and their paired pixel shaders, not all 32286 of the map
 000a52403808d4ae	pixel
 001c80bbb424da65	pixel
 00249ff50dbb20c4	vertex
@@ -9,6 +9,7 @@
 00b79e3c42b303de	pixel
 00be6c563eaf699a	pixel
 0112ef56e4663633	pixel
+012cd12b8baf76c0	pixel
 0156337e63866db9	vertex
 0194d904a1afa3e2	pixel
 0226318039c9bb1e	pixel
@@ -42,12 +43,14 @@
 07989fab043656f7	pixel
 07cdd66e2e1cba3c	vertex
 07cfd4466b63f793	pixel
+080efc9f13deb59e	pixel
 08539dbd25d6aca1	pixel
 0853ca35e6c93687	pixel
 08570499753eff3d	pixel
 0867564ead0a072a	vertex
 0892edd12cc716bc	pixel
 08b5379cafb020a1	pixel
+08bf05d6569e1d0e	pixel
 08ced787f5902ad4	pixel
 08cef50e5b7d101d	pixel
 090100c796159ceb	vertex
@@ -474,6 +477,7 @@
 3f5cb07fc1b7ec89	pixel
 3f6646515a5a8325	pixel
 3f67a1d18d8785fe	pixel
+3f6c995cd7058311	vertex
 3fbe61a66b7a0043	vertex
 3fdbeae59111ae57	compute
 3fdd45586d31a96a	compute
@@ -842,6 +846,7 @@
 6875318cf1570deb	pixel
 68bfd047ab32de18	pixel
 68d5125a2c8f88ec	pixel
+68f43567ff21e3a2	pixel
 691b7c4eee371021	vertex
 6989a5ff6461200b	pixel
 698ba924da321063	pixel
@@ -950,6 +955,7 @@
 773d063e8cf49ab7	pixel
 776e7d6941431a9b	pixel
 77a61849e58c08e8	pixel
+77f09da2e61815f8	pixel
 782c0dcc3f28ac22	pixel
 78515eb6f9cce0df	pixel
 78768e1371c304e2	pixel
@@ -1200,6 +1206,7 @@
 96d87317ba8839bd	pixel
 96dff349afe82295	pixel
 96e6029d1fb9e177	compute
+96e716debb21d091	pixel
 9713921ae9442036	vertex
 9730abb2f69c362c	vertex
 976276d38af79f48	pixel
@@ -1419,6 +1426,7 @@ b444af9c041dc5d2	pixel
 b45745078ce57233	pixel
 b4833c23b4c74d1f	vertex
 b4e995038ca500d5	pixel
+b50ae796a95d79c2	vertex
 b52c488aa42be484	pixel
 b52ef19d45f1e0f6	pixel
 b537d9d153eccc1d	pixel
@@ -1499,6 +1507,7 @@ bdf65e0be2cc4bb3	pixel
 bdffecd0b96aaaca	pixel
 be073f11280163b6	pixel
 be136b68b3c7ab5b	pixel
+be490bbcdd2914c3	pixel
 be9c57a791fcb561	vertex
 beaff12cf563519b	pixel
 bec8a1feae172acb	pixel
@@ -1897,6 +1906,7 @@ ef2c0dab2aeaa3de	pixel
 ef303d560a0a3c67	pixel
 ef359db9c5bdf7b0	pixel
 ef53007c562b0418	pixel
+ef747652bab1ca67	pixel
 efaff11006a25922	pixel
 efb94cd468878e05	pixel
 efc68ab5ab2977f7	pixel

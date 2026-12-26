@@ -20,14 +20,15 @@ fn held() -> MutexGuard<'static, Option<Lock>> {
     HELD.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn places(records: &str) -> Places {
+pub fn places(records: &str) -> Places {
     let rows: Vec<Vec<String>> = records.lines().map(wire::fields).collect();
-    let get = |name: &str| rows.iter().find(|r| r[0] == name).and_then(|r| r.get(1)).filter(|v| !v.is_empty()).cloned();
+    // the last one counts
+    let get = |name: &str| rows.iter().rfind(|r| r[0] == name).and_then(|r| r.get(1)).filter(|v| !v.is_empty()).cloned();
     Places {
-        app_root: get("root").unwrap_or_default().into(),
         game: get("game").unwrap_or_default().into(),
         id: game::TITLE_ID.into(),
         chosen: get("folder_save").map(PathBuf::from),
+        app_root: get("root").unwrap_or_default().into(),
         saves_root: get("save_dir"),
         migrated_from: get("migrated"),
         all_files: get("all_files").as_deref() == Some("1"),
@@ -57,7 +58,8 @@ fn save_start(records: &str, test_save: &str, name: &str, stamp: &str) -> String
         let places = places(records);
         whole(&places)?;
         let test = (!test_save.is_empty()).then(|| Path::new(test_save));
-        let s = start::start(&places, &mut held(), test, name, stamp)?;
+        let mut held = held();
+        let s = start::start(&places, &mut held, test, name, stamp)?;
         let mut out = vec![
             s.save.to_string_lossy().into_owned(),
             s.how.to_string(),
@@ -79,9 +81,13 @@ fn save_problem(records: &str, name: &str) -> Option<String> {
     Some(wire::record(&[kind, &problem.text()]))
 }
 
+/// The folder the game saves in: the running game's, else the one the next start picks.
+pub fn current(places: &Places) -> PathBuf {
+    held().as_ref().map_or_else(|| places.current(), |l| l.save().to_path_buf())
+}
+
 fn has_save(records: &str) -> bool {
-    let running = held().as_ref().map(|l| l.save().to_path_buf());
-    migrate::has_save(&running.unwrap_or_else(|| places(records).current()))
+    migrate::has_save(&current(&places(records)))
 }
 
 fn export(records: &str, into: &str, stamp: &str) -> String {

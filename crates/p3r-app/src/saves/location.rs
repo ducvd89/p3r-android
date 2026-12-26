@@ -46,7 +46,7 @@ impl Problem {
 }
 
 pub fn chosen_gone_text(name: &str) -> String {
-    format!("The save folder {name} is gone. Use the app's save, or pick the folder again.")
+    format!("The save folder {name} cannot be found: an SD card that is out, or a folder that was moved or renamed? Put it back where it was.")
 }
 
 /// Strictly inside the app's own storage, by the paths as written.
@@ -152,11 +152,16 @@ impl Places {
         })
     }
 
-    /// The picked folder, when it is gone where the app may look. It is never made again by itself.
+    /// The picked folder, when it is gone or out of the app's reach. It is never made again by itself.
     fn chosen_gone(&self) -> Option<Problem> {
         let dir = self.chosen.as_deref()?;
-        let readable = self.all_files || in_app(&self.app_root, dir);
-        (readable && !dir.is_dir()).then(|| Problem::ChosenGone(dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
+        if !self.all_files && !in_app(&self.app_root, dir) {
+            return Some(Problem::FolderUnreachable(format!(
+                "The save folder {} needs All files access, which the app does not have now. Allow it again in Android's settings.",
+                dir.display()
+            )));
+        }
+        (!dir.is_dir()).then(|| Problem::ChosenGone(dir.display().to_string()))
     }
 
     /// What stands between the player and a start, as far as the save goes.

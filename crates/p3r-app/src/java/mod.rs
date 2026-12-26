@@ -20,6 +20,9 @@ mod guide;
 mod menu;
 mod pads;
 mod saves;
+mod caller;
+mod folder;
+mod steam;
 mod tools;
 mod update;
 

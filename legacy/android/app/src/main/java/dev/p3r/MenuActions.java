@@ -50,7 +50,7 @@ final class MenuActions {
 
     private String facts() {
         Session s = game.session;
-        Facts f = new Facts().add("live", s.ctl() != null);
+        Facts f = new Facts().add("live", s.ctl() != null).add("files_dir", game.getFilesDir());
         for (Map.Entry<String, String> e : s.env.entrySet()) f.add("started", e.getKey(), e.getValue());
         String[] cap = Host.fpsCapStatus().split(" ");
         f.add("fps_cap_live", cap[0]).add("frame_gen_status", Host.frameGenStatus());
@@ -62,6 +62,9 @@ final class MenuActions {
         if (zip != null) f.add("export_zip", new File(zip).getName());
         String waiting = Core.pcWaiting(Folders.root(game).getPath());
         if (waiting != null) f.add("pc_waiting", waiting);
+        String folder = Core.folderChosen(Folders.root(game).getPath());
+        if (folder != null) f.add("save_folder", Wire.read(folder).get(0)[1]);
+        f.add("steam_login", SteamLogin.stored(game));
         if (shot != null) f.add("shot", new File(shot).isFile());
         f.add("stamp", SaveKeeper.stamp());
         if (driverWork != null) f.add("driver_work", driverWork);
@@ -186,8 +189,11 @@ final class MenuActions {
                 case "export_save" -> export();
                 case "import_save" -> importSave(rest);
                 case "import_cancel" -> game.session.saves.cancelImport();
-                case "import_pc" -> game.startActivityForResult(new Intent(game, SteamActivity.class).putExtra(SteamActivity.SAVE, game.session.env.get("DM_SAVE"))
-                        .putExtra(SteamActivity.KEYS, game.controllers.meanings()), PlayActivity.IMPORT_PC);
+                case "import_pc" -> steam(SteamActivity.class, PlayActivity.IMPORT_PC, false);
+                case "save_folder" -> game.startActivityForResult(new Intent(game, SaveFolderActivity.class).putExtra(SaveFolderActivity.PLACES, game.session.saves.places())
+                        .putExtra(PageActivity.KEYS, game.controllers.meanings()), PlayActivity.SAVE_FOLDER);
+                case "upload_pc" -> steam(UploadActivity.class, PlayActivity.STEAM, false);
+                case "steam_out" -> steam(UploadActivity.class, PlayActivity.STEAM, true);
                 case "quit" -> game.end();
                 case "restart" -> game.restart(new Intent());
                 case "shot" -> {
@@ -206,6 +212,19 @@ final class MenuActions {
         } catch (NumberFormatException | ArrayIndexOutOfBoundsException | ActivityNotFoundException e) {
             Log.w("p3r", "menu: " + line + ": " + e);
         }
+    }
+
+    /** out: only to sign out. */
+    private void steam(Class<? extends SteamPages> pages, int request, boolean out) {
+        game.startActivityForResult(new Intent(game, pages).putExtra(PageActivity.SAVE, game.session.env.get("DM_SAVE"))
+                .putExtra(PageActivity.KEYS, game.controllers.meanings()).putExtra(UploadActivity.OUT, out)
+                .putExtra(SteamPages.STAY, Core.steamStay(game.settings.stored())), request);
+    }
+
+    /** What the player chose on the sign-in page. */
+    void staySignedIn(boolean stay) {
+        if (stay == Core.steamStay(game.settings.stored())) return;
+        for (String[] r : Wire.read(Core.menuChange("steam_stay", 1, game.settings.stored(), facts()))) if (r[0].equals("W")) game.settings.change(r, 1);
     }
 
     // ---- files the player picks

@@ -18,13 +18,16 @@ A native port of the Nintendo Switch 2 version of Persona 3 Reload, not an emula
 
 **You need your own copy of the game.** There are no game files, keys or shader libraries here, and no help with getting them.
 
-## New in 1.3.2
+## New in 1.3.3
+
+- **Upload a save to Steam**: play on in the PC version. The save is converted and put into the PC slot you choose.
+- **Save folder**: keep your saves in a folder of your choice too, on the device or an SD card.
+- **Stay signed in to Steam**, if you want. It is off by default.
+- **Anime cutscenes** are always 16:9 and as large as fits.
+
+**1.3.2**
 
 - **Tiếng Việt**: play with [Tổ Mèo Cam](https://tomeocam.vn/game/persona-3-reload/)'s Vietnamese translation, used with their permission. Choose **Tiếng Việt - tomeocam.vn** at the first start or in the game menu under Game language.
-
-**1.3.1**
-
-- **Game language**: choose one of the game's 13 text languages at the first start, or later in the game menu.
 
 Everything else is in the [release notes](https://github.com/ducvd89/p3r-android/releases). The code before the rewrite (up to 1.1.5) is on the [`legacy`](https://github.com/ducvd89/p3r-android/tree/legacy) branch.
 
@@ -49,21 +52,41 @@ Everything else is in the [release notes](https://github.com/ducvd89/p3r-android
 - **Output resolution**: Native fills your screen, whatever its shape; or 1080p, 720p and 480p.
 - **Graphics options** that apply while you play: scene resolution, upscaler (TAA upscaling, GSR 2 or FSR 3.1), shadows, textures, post effects and view distance.
 - **Frame generation**: Lossless Scaling (LSFG 3.1 or 4.0) with your own `Lossless.dll`, or the MAKO-FG model. Experimental.
-- **PC saves**: App & save data › Import a PC save (Steam). The save is converted and put into the slot you choose, and your own saves are backed up first.
+- **PC saves**: bring a save over from the PC version, or upload one to your Steam Cloud. Saves are converted both ways, and what is replaced is kept as a backup.
+- **Save folder**: a copy of your saves in a folder you choose, updated after each save. Saves changed there, for example by a sync app, are used at the next start.
 - **Day-by-day guide** on the second screen or over the game. It follows the game's date. Second screen › **Prepare the guide** downloads [PowerPyx's walkthrough](https://www.powerpyx.com/persona-3-reload-100-walkthrough/) by Monomaru and keeps it on your device only; or import your own JSON guide file. None is included.
 - **Battle guide** on the second screen or over the game: each enemy's HP and weaknesses, read from your own game file. It needs no day-by-day guide.
 - **Shaders built on the phone**: the ones the game meets for the first time are built while you play.
 - **Turnip GPU driver** included; you can install others from the menu.
 
-## Importing a PC save
+## PC saves and Steam
 
-1. In the game menu, open App & save data › **Import a PC save (Steam)**.
-2. Sign in on Steam's own page to choose from your Steam Cloud, or choose a `SaveData*.sav` file. On the PC the files are in `%AppData%\SEGA\P3R\Steam`, in the folder with a number.
+Everything is in the game menu under **Steam and PC saves**.
+
+**From the PC to Android**
+
+1. Open **Import a PC save**.
+2. Sign in to Steam to choose from your Steam Cloud, or choose a `SaveData*.sav` file. On the PC the files are in `%AppData%\SEGA\P3R\Steam`, in the folder with a number.
 3. Pick a slot. The game restarts, and you load the save from the title menu.
 
-The app does not read or keep your password. It signs out of Steam and removes the downloaded files when you are done, so every import needs a new sign-in. Where Steam is blocked, use a file.
+**From Android to the PC**
 
-If the graphics are glitched right after loading a PC save, go to another area once.
+1. Close the game on the PC and open **Upload a save to Steam**.
+2. Choose a save, sign in and choose the PC slot. Your Steam account needs Persona 3 Reload in its library.
+3. If your PC does not have all the DLC this save uses, choose **Leave out DLC**. The save then loads there, without the DLC personas.
+4. Start the game on the PC through Steam and load that slot. If Steam reports a conflict, choose the cloud saves.
+
+You sign in by scanning a QR code with the Steam app; this app never sees your password. When you leave, it signs out, unless you turn on **Stay signed in to Steam**. Then the sign-in is kept on your device. This connection is not made or approved by Valve, so use it at your own risk. Where Steam is blocked, import from a file.
+
+If the graphics are glitched right after loading a save from the other version, go to another area once.
+
+## Save folder
+
+Game menu › App & save data › **Save folder**. The app can reach only the folder you pick. The game still saves in the app, and the folder gets a copy a moment later.
+
+- Close the game before you change saves in the folder. They are taken at the next start, with a backup of the ones before.
+- If the saves changed in both places, the game asks which ones to use.
+- If the folder is missing, the game starts with the saves in the app.
 
 ## Known issues
 
@@ -83,7 +106,7 @@ You need Rust with the `aarch64-linux-android` target, JDK 21, and the Android S
 
 ```bash
 cargo test --workspace
-tools/app/build.sh 1.3.2 p3r-android.apk
+tools/app/build.sh 1.3.3 p3r-android.apk
 ```
 
 Two parts are not in this repository: the [Bloodframe](https://github.com/ducvd89/bloodframe) pack for Android, and `libSPIRV-Tools-shared.so` from the NDK's SPIRV-Tools sources. [tools/app/README.md](tools/app/README.md) and `tools/app/stage.sh` say where they go.

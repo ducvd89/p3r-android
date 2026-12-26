@@ -90,6 +90,29 @@ public final class Core {
     /** The text of an import that failed, once; else null. */
     public static native String takeImportFailed(String root);
 
+    // The player's folder that holds the same saves. records: what SaveKeeper.places gives
+
+    /** {@code uri name} of the chosen folder, or null. */
+    public static native String folderChosen(String root);
+
+    /** The folder keeps what is in it. */
+    public static native void folderForget(String root);
+
+    /** {@code ok saves} (saves 1: there are some in it), or {@code error why}. */
+    public static native String folderLook(FolderWire folder);
+
+    /** mine: the app's saves go there with the next push; else the next start takes the folder's. Null, or why not. */
+    public static native String folderChoose(String records, FolderWire folder, String uri, String name, boolean mine, String stamp);
+
+    /** Before a start: {@code go}, {@code taken} (the folder's saves are the app's now), {@code ask here there} (the times of both), or {@code error why}. */
+    public static native String folderStart(String records, FolderWire folder, String stamp);
+
+    /** The answer: whether the app's saves count. Null, or why it failed. */
+    public static native String folderAnswer(String records, FolderWire folder, boolean mine, String stamp);
+
+    /** What the game saved goes into the folder: {@code done files}, {@code changed} (by something else: the next start asks), or {@code error why}. */
+    public static native String folderPush(String records, FolderWire folder);
+
     // Saves of the PC version
 
     /** One line a file of the folder, of either version: {@code name ok slot month day level} (slot 0: not known) or {@code name bad why}. */
@@ -102,6 +125,26 @@ public final class Core {
     public static native String pcWaiting(String root);
 
     public static native void pcCancel(String root);
+
+    // Steam Cloud. The answers' first field: ok, signin (the sign-in is no longer good) or error, then why
+
+    /** Whether the player chose to stay signed in to Steam. */
+    public static native boolean steamStay(String stored);
+
+    /** Shows Steam's code until it was scanned: {@code ok account token}. */
+    public static native String steamSignIn(SteamWire net);
+
+    /** Fills {@code dir} with the PC version's cloud saves, those in its folder {@code saves}: {@code ok count}. */
+    public static native String steamFetch(SteamWire net, String account, String token, String dir);
+
+    /** The save's DLC that the PC's saves in {@code dir} do not know: {@code ok known}, {@code ok unknown sets personas} or {@code ok fixed why}. */
+    public static native String steamDlc(String dir, String save, String backups);
+
+    /** Converts the save and puts it into the cloud's slot: {@code ok name}, the replaced save's copy in {@code backups} or empty. */
+    public static native String steamUpload(SteamWire net, String account, String token, String dir, String save, int slot, boolean leaveOutDlc, String backups);
+
+    /** Ends the sign-in at Steam; null when Steam confirmed it, else why not. */
+    public static native String steamSignOut(SteamWire net, String account, String token);
 
     /** How long to wait before backing up after a save; {@code sinceLastMs} -1: never backed up. */
     public static native long guardWaitMs(long sinceLastMs);

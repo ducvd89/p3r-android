@@ -10,7 +10,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 
 /// Runs `f`, stopping before its change number `at`. True when it stopped.
-fn stopped_at(at: u32, f: impl FnOnce()) -> bool {
+pub fn stopped_at(at: u32, f: impl FnOnce()) -> bool {
     STEPS.set(at);
     let r = catch_unwind(AssertUnwindSafe(f));
     STEPS.set(u32::MAX);
@@ -130,7 +130,7 @@ fn a_full_disk_or_a_stop_in_a_backup_leaves_no_backup() {
     }
 }
 
-fn places(t: &Temp) -> Places {
+pub fn places(t: &Temp) -> Places {
     Places {
         app_root: t.join("app"),
         game: t.join("games/p3r.nup"),

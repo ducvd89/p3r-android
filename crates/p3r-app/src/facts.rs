@@ -115,6 +115,10 @@ pub struct Facts {
     pub export_zip: Option<String>,
     /// The slots a PC save waits for, as a list to read.
     pub pc_waiting: Option<String>,
+    /// The save's folder, when it is not the app's own.
+    pub save_folder: Option<String>,
+    /// A Steam sign-in is kept.
+    pub steam_login: bool,
     pub has_save: bool,
     /// A frame dump was asked for: whether the file is there.
     pub shot: Option<bool>,
@@ -208,7 +212,9 @@ impl Facts {
             "import_pending" => self.import_pending = flag,
             "export_zip" => self.export_zip = some(),
             "pc_waiting" => self.pc_waiting = some(),
+            "save_folder" => self.save_folder = some(),
             "has_save" => self.has_save = flag,
+            "steam_login" => self.steam_login = flag,
             "shot" => self.shot = Some(flag),
             "stamp" => self.stamp = first,
             "driver_work" => self.driver_work = some(),

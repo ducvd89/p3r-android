@@ -1,6 +1,9 @@
 import dev.p3r.Core;
 import dev.p3r.Net;
+import dev.p3r.FolderWire;
+import dev.p3r.SteamWire;
 import java.io.FileDescriptor;
+import java.io.File;
 import java.io.FileInputStream;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
@@ -61,6 +64,7 @@ public class CoreTest {
         saves(top);
         others(top);
         updates(top);
+        steam(top);
         System.out.println("CoreTest: OK");
     }
 
@@ -115,6 +119,91 @@ public class CoreTest {
         Core.saveRelease();
         check(Core.guardRun(places, "g3").startsWith("error\t"), "no backup without the lock");
         check(Core.saveExport(places, top.resolve("dl").toString(), "e2").startsWith("ok\t"), "an export with no game running");
+        folder(places, root, save, new Folder(Files.createDirectories(top.resolve("card/Mine"))));
+    }
+
+    private static void folder(String places, Path root, Path save, Folder card) throws Exception {
+        String app = root.toString();
+        check(Core.folderChosen(app) == null && Core.folderStart(places, card, "s").equals("go"), "no folder yet");
+        check(Core.folderLook(card).equals("ok\t0"), "folderLook: " + Core.folderLook(card));
+        check(Core.folderChoose(places, card, "content://x", "Mine \ud83c\udfae", true, "s") == null, "folderChoose");
+        check(Core.folderChosen(app).equals("content://x\tMine \ud83c\udfae"), "folderChosen: " + Core.folderChosen(app));
+        String done = Core.folderPush(places, card);
+        Path there = card.root.resolve("040091C0232EE000/slot0.sav");
+        check(done.equals("done\t1") && Files.readString(there).equals("zero"), "folderPush: " + done);
+        check(Core.folderPush(places, card).equals("done\t0") && Core.folderLook(card).equals("ok\t1"), "nothing new");
+        Files.writeString(there, "elsewhere");
+        check(Core.folderPush(places, card).equals("changed"), "a change from outside");
+        check(Core.folderStart(places, card, "s4").equals("taken") && Files.readString(save.resolve("slot0.sav")).equals("elsewhere"), "taken");
+        Files.writeString(there, "once more");
+        Files.writeString(save.resolve("slot0.sav"), "here");
+        String[] ask = Core.folderStart(places, card, "s5").split("\t");
+        check(ask.length == 3 && ask[0].equals("ask") && Long.parseLong(ask[1]) > 1L << 40 && Long.parseLong(ask[2]) > 1L << 40, "ask: " + String.join(" ", ask));
+        check(Core.folderAnswer(places, card, true, "s6") == null && Core.folderPush(places, card).equals("done\t1"), "folderAnswer");
+        check(Files.readString(there).equals("here"), "the app's saves count");
+        card.away = true;
+        check(Core.folderStart(places, card, "s7").equals("error\tthe card is out") && Core.folderPush(places, null).startsWith("error\t"), "away");
+        Core.folderForget(app);
+        check(Core.folderChosen(app) == null, "folderForget");
+    }
+
+    static final class Folder implements FolderWire {
+        final Path root;
+        boolean away;
+
+        Folder(Path root) {
+            this.root = root;
+        }
+
+        interface Work {
+            void run() throws Exception;
+        }
+
+        private static boolean did(Work w) {
+            try {
+                w.run();
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        public byte[] list(String dir) {
+            if (away) return null;
+            File[] in = root.resolve(dir).toFile().listFiles();
+            if (in == null) return "-".getBytes(StandardCharsets.UTF_8);
+            StringBuilder out = new StringBuilder();
+            for (File f : in) out.append(f.getName()).append(f.isDirectory() ? "" : "\t" + f.length() + "\t" + f.lastModified()).append('\n');
+            return out.toString().getBytes(StandardCharsets.UTF_8);
+        }
+
+        public byte[] read(String path) {
+            try {
+                return Files.readAllBytes(root.resolve(path));
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
+        public boolean write(String path, byte[] data) {
+            return did(() -> Files.write(root.resolve(path), data));
+        }
+
+        public boolean makeDir(String path) {
+            return did(() -> Files.createDirectory(root.resolve(path)));
+        }
+
+        public boolean remove(String path) {
+            return did(() -> Files.delete(root.resolve(path)));
+        }
+
+        public boolean rename(String path, String name) {
+            return did(() -> Files.move(root.resolve(path), root.resolve(path).resolveSibling(name)));
+        }
+
+        public String why() {
+            return "the card is out";
+        }
     }
 
     private static void others(Path top) throws Exception {
@@ -133,6 +222,52 @@ public class CoreTest {
         String page = Core.battle(top.resolve("enemies.tsv").toString(), "battle_ids=9\n", "");
         check(page.startsWith("page\t"), "battle: " + page);
         check(Core.battle(top.resolve("enemies.tsv").toString(), "battle_ids=9\n", page) == null, "battle unchanged");
+    }
+
+    /** Answers the sign-in; its server has no good answer to a connection. */
+    static final class Steam implements SteamWire {
+        final StringBuilder seen = new StringBuilder();
+        boolean reached;
+
+        public byte[] http(String method, String url, String[] headers, byte[] body) {
+            seen.append(method).append(headers.length).append(body.length > 0 ? "b " : " ");
+            String said = url.contains("Begin") ? "\"client_id\":\"1\",\"request_id\":\"2\",\"challenge_url\":\"https://s.team/q/1/2\""
+                    : url.contains("Poll") ? "\"refresh_token\":\"t\",\"account_name\":\"\u00e9\"" : "\"serverlist\":[{\"endpoint\":\"a.steamserver.net:443\"}]";
+            return ("{\"response\":{" + said + "}}").getBytes(StandardCharsets.UTF_8);
+        }
+
+        public boolean open(String host, int port) {
+            seen.append(host).append(port).append(' ');
+            return reached;
+        }
+
+        public boolean write(byte[] data) {
+            seen.append(new String(data, StandardCharsets.UTF_8).split(" ")[0]).append(' ');
+            return true;
+        }
+
+        public byte[] read() { return "HTTP/1.1 500 No\r\n\r\n".getBytes(StandardCharsets.UTF_8); }
+        public void close() { seen.append("closed "); }
+        public void show(String what, String text) { seen.append(what).append(text.split("\n").length > 1 ? "+ " : " "); }
+        public void sleep(long ms) { seen.append(ms).append(' '); }
+        public boolean stopped() { return false; }
+        public String why() { return "No way"; }
+    }
+
+    private static void steam(Path top) throws Exception {
+        check(!Core.steamStay(""), "steamStay");
+        Steam s = new Steam();
+        check(Core.steamSignIn(s).equals("ok\t\u00e9\tt"), "steamSignIn");
+        check(s.seen.toString().equals("POST2b qr+ 4000 POST2b "), s.seen.toString());
+        String dir = top.resolve("steam").toString();
+        check(Core.steamFetch(s, "a", "t", dir).equals("error\tNo way"), "steamFetch: why it failed");
+        s.reached = true;
+        s.seen.setLength(0);
+        check(Core.steamFetch(s, "a", "t", dir).equals("error\tSteam's server refused the connection"), "steamFetch");
+        check(s.seen.toString().contains("a.steamserver.net443 GET "), s.seen.toString());
+        check(Core.steamDlc(dir, dir, dir).startsWith("error\t"), "steamDlc");
+        check(Core.steamUpload(s, "a", "t", dir, dir, 1, true, dir).startsWith("error\t"), "steamUpload");
+        check(Core.steamSignOut(s, "a", "t").contains("refused"), "steamSignOut");
     }
 
     private static void updates(Path top) throws Exception {

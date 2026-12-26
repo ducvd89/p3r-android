@@ -8,6 +8,7 @@
 
 pub mod archive;
 pub mod backup;
+pub mod folder;
 pub mod fsx;
 pub mod guard;
 pub mod journal;
@@ -22,7 +23,7 @@ pub mod users;
 pub mod zip;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::path::{Path, PathBuf};
 

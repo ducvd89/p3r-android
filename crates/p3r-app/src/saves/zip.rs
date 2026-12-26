@@ -105,6 +105,25 @@ impl Drop for Z {
     }
 }
 
+/// The content of a plain gzip block that is `size` long.
+pub fn gunzip(data: &[u8], size: usize) -> io::Result<Vec<u8>> {
+    const HEAD: usize = 10;
+    if data.len() < HEAD + 8 || data[..4] != [0x1f, 0x8b, 8, 0] || size > 64 << 20 {
+        return Err(broken("the data does not unpack"));
+    }
+    let mut out = vec![0; size];
+    // one more byte of room shows a content that is longer
+    let mut over = [0; 1];
+    let mut z = Z::new(false)?;
+    let (taken, made, ended) = z.step(&data[HEAD..], &mut out, false)?;
+    let ended = ended || z.step(&data[HEAD + taken..], &mut over, false)?.1 == 0;
+    let sum = u32::from_le_bytes(data[data.len() - 8..data.len() - 4].try_into().unwrap_or_default());
+    if made != size || !ended || crc(0, &out) != sum {
+        return Err(broken("the data does not unpack"));
+    }
+    Ok(out)
+}
+
 fn broken(why: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, why.to_string())
 }
