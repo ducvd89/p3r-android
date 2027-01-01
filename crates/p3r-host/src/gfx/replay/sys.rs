@@ -240,6 +240,8 @@ pub trait Sys: Driver {
     fn rp_dfeed_stats(&mut self, frames: f64) -> String;
     /// `vka_gbar_stats`.
     fn gbar_stats(&mut self, frames: f64) -> String;
+    /// What the full barriers were for.
+    fn bar_causes(&mut self, frames: f64) -> String;
     /// `vka_drv_memo_stats`.
     fn drv_memo_stats(&mut self) -> String;
     /// `vka_tbuf_stats`.
@@ -757,6 +759,10 @@ pub mod mock {
         }
         fn rp_dfeed_stats(&mut self, _frames: f64) -> String {
             self.note("rp_dfeed_stats");
+            self.prof.clone()
+        }
+        fn bar_causes(&mut self, _frames: f64) -> String {
+            self.note("bar_causes");
             self.prof.clone()
         }
         fn gbar_stats(&mut self, _frames: f64) -> String {

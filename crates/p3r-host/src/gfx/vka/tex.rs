@@ -151,6 +151,13 @@ pub struct Img {
     pub wt: c_int,
     pub edge_h: [u64; 2],
     pub edged: c_int,
+    /// Its shared ends are not protected: their hashes say whether the CPU wrote them (`tracked::open_clean`).
+    pub open: u8,
+    /// How often only a neighbour's pages were written ([`edges_clean`](super::super::tex::tracked::edges_clean)).
+    pub beside: u8,
+    /// Open and unchanged for this many sixteenths of checks, and how often that closed it: the patience doubles.
+    pub quiet: u8,
+    pub closed: u8,
     pub hash: u64,
     pub gw_seen: u64,
     pub from_mem: c_int,
@@ -213,6 +220,10 @@ pub struct Img {
     pub rb_srgb: u8,
     pub rb_holds: u16,
     pub smap_n: u32,
+    /// Smaller levels of our own below the game's, not counted in `levels` (`tex/own_mips.rs`).
+    pub xl: u8,
+    /// They hold the content of level 0.
+    pub xl_ok: u8,
 }
 
 const _: () = {

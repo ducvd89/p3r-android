@@ -3,6 +3,7 @@ package dev.p3r;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.os.SystemClock;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
@@ -18,6 +19,10 @@ import java.util.function.Consumer;
 
 /** The full page of the start, the preparing step and every problem: title, message, progress bar, buttons. */
 final class StatusView extends FrameLayout {
+    /** As a fraction: a bar that moves without an end in sight. */
+    static final float BUSY = -2;
+    private static final long BUSY_MS = 1600;
+
     private final Page page;
     private final LinearLayout buttons;
     private final ScrollView choices;
@@ -130,6 +135,16 @@ final class StatusView extends FrameLayout {
                 fill.setColor(Look.ACCENT);
                 canvas.drawRoundRect(x, y, x + Math.max(h, width * Math.min(1, fraction)), y + h, h / 2, h / 2, fill);
                 y += h + 24 * s;
+            }
+            if (fraction == BUSY) {
+                float h = 12 * s, part = width * 0.25f;
+                float at = (SystemClock.uptimeMillis() % BUSY_MS) / (float) BUSY_MS * (width + part) - part;
+                fill.setColor(Look.TRACK);
+                canvas.drawRoundRect(x, y, x + width, y + h, h / 2, h / 2, fill);
+                fill.setColor(Look.ACCENT);
+                canvas.drawRoundRect(x + Math.max(0, at), y, x + Math.min(width, at + part), y + h, h / 2, h / 2, fill);
+                y += h + 24 * s;
+                postInvalidateDelayed(33);
             }
             if (!message.isEmpty()) block(canvas, message, x, y, 34 * s, Look.SOFT, false, width);
             if (!hint.isEmpty()) block(canvas, hint, x, getHeight() - 250 * s, 28 * s, Look.DIM, false, width);

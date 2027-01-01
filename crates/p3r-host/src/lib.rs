@@ -20,6 +20,7 @@ pub mod audio_render;
 pub mod calendar;
 pub mod color;
 pub mod layers;
+pub mod game_code;
 pub mod cstr;
 pub mod days;
 pub mod env;
@@ -44,6 +45,7 @@ pub mod save;
 pub mod sdk;
 pub mod services;
 pub mod sha256;
+pub mod ue_budget;
 pub mod ue_presets;
 
 #[cfg(all(target_os = "android", not(test)))]
@@ -101,3 +103,5 @@ pub mod threads;
 pub mod ue_cvar;
 #[cfg(all(target_os = "android", not(test)))]
 pub mod ue_malloc;
+#[cfg(all(target_os = "android", not(test)))]
+pub mod ue_memory;

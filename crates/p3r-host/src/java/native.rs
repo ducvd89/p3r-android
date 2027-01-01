@@ -178,6 +178,7 @@ export! {
     fn Java_dev_p3r_Host_unpinThreads(_e: Jni, _c: Object) -> i32 { placement::unpin() }
     fn Java_dev_p3r_Host_skipStatus(e: Jni, _c: Object) -> Object { Env::from_raw(e).new_string(&crate::gfx::replay::capi::skip_status()) }
     fn Java_dev_p3r_Host_warmStatus(_e: Jni, _c: Object) -> i32 { crate::gfx::replay::capi::warm_status() }
+    fn Java_dev_p3r_Host_title(_e: Jni, _c: Object) -> i32 { crate::game_code::title() }
     fn Java_dev_p3r_Host_prewarmProgress(_e: Jni, _c: Object) -> i64 { crate::gfx::pso::capi::prewarm_progress() }
     fn Java_dev_p3r_Host_prewarmSkip(_e: Jni, _c: Object) { crate::gfx::pso::capi::prewarm_skip() }
 }

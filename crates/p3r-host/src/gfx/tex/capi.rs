@@ -95,8 +95,10 @@ pub unsafe extern "C" fn vka_xp_ts(_cb: VkCommandBuffer, _site: c_int) {}
 
 /// A full memory barrier.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn vka_barrier_at(cb: VkCommandBuffer, _file: *const c_char, _line: c_int) {
-    barrier::full(cb);
+pub unsafe extern "C" fn vka_barrier_at(cb: VkCommandBuffer, file: *const c_char, _line: c_int) {
+    // SAFETY: a compile-time string, or null.
+    let why = if file.is_null() { barrier::Why::Other } else { unsafe { std::ffi::CStr::from_ptr(file) }.to_str().map_or(barrier::Why::Other, barrier::why_of) };
+    barrier::full(cb, why);
 }
 
 /// A stage-scoped memory barrier.
@@ -256,6 +258,7 @@ pub unsafe extern "C" fn nvn_tex_follow_counts(c: *mut u64) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn vka_tex_follow_line(frame: u64) {
     follow::line(frame);
+    crate::gfx::perf::passes::frame(frame);
 }
 
 // ---------- the write log ----------

@@ -614,6 +614,7 @@ fn init_once() -> c_int {
     // then the encoder, then gbar on top of it.
     // SAFETY: a NUL-terminated C string the driver filled.
     hooks::vka_desc_lock_install(pdr.driverName.as_ptr());
+    crate::gfx::perf::passes::install(); // under the encoder: where the driver is called
     vka_enc_install();
     vka_gbar_install(); // on top of the encoder: sees every work command the replay records
     let lim = &dv().props.limits;

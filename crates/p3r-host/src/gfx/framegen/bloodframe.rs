@@ -15,43 +15,21 @@
 //! * a second batch waits for each output's `out_ready` and takes the outputs back, so the presents
 //!   after it in queue order may read them.
 
-use std::ffi::{CStr, c_char, c_int, c_void};
+use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::mem::{offset_of, size_of};
 use std::ptr::{null, null_mut};
+use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
 
+use super::asked::{Asked, Engine, Run};
 use super::pace::MAX_GENERATIONS;
 use crate::gfx::tex_layout::TARGET_2D;
 use crate::gfx::vk::*;
 use crate::gfx::vka::{self, Dev, Fmt, Img};
 use crate::{vka_env, vlog, vred};
 
-/// Which of the library's backends makes the frames.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Engine {
-    Lsfg3,
-    Lsfg4,
-    Mako,
-}
-
-impl Engine {
-    /// `DM_FG_ENGINE`, else by whether there is a Lossless.dll.
-    fn choose(set: Option<&str>, dll: bool) -> Engine {
-        match set {
-            Some("mako") => Engine::Mako,
-            Some("lsfg4") => Engine::Lsfg4,
-            Some("lsfg") => Engine::Lsfg3,
-            _ if dll => Engine::Lsfg3,
-            _ => Engine::Mako,
-        }
-    }
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Engine::Lsfg3 => "LSFG 3.1",
-            Engine::Lsfg4 => "LSFG 4.0",
-            Engine::Mako => "MAKO-FG (experimental)",
-        }
-    }
+unsafe extern "C" {
+    // ctl/live.rs: moves whenever a switch changes
+    static vka_env_gen: AtomicU32;
 }
 
 // ---- the library's C API (its android/bb_lsfg.h; checked by tools/bb_abi_check.c) ----
@@ -167,14 +145,6 @@ unsafe extern "C" {
     fn AHardwareBuffer_release(buffer: *mut AHardwareBuffer);
 }
 
-/// The engine asked for. Read once.
-fn engine() -> Engine {
-    static ENGINE: std::sync::OnceLock<Engine> = std::sync::OnceLock::new();
-    *ENGINE.get_or_init(|| {
-        Engine::choose(crate::env::get("DM_FG_ENGINE").as_deref(), crate::env::non_empty("DM_LSFG_DLL").is_some())
-    })
-}
-
 const RING: usize = 3;
 const NO_FD: c_int = -1;
 
@@ -208,8 +178,12 @@ pub struct Bloodframe {
     /// The library once it was opened; `Err` once that failed (not tried again).
     api: Option<Result<Api, ()>>,
     /// The library runs, started with these.
-    running: Option<(c_int, c_int, c_int)>,
-    /// Why LSFG 4.0 was given up for this run: LSFG 3.1 runs instead.
+    running: Option<Run>,
+    /// What the player asked for, and the switches' generation it was read at.
+    asked: Option<(u32, Asked)>,
+    /// The dll's path, which the library may keep a pointer to.
+    dll: CString,
+    /// Why LSFG 4.0 was given up until the player asks for something else: LSFG 3.1 runs instead.
     no_lsfg4: Option<String>,
     info: Info,
     ctx: c_int,
@@ -240,6 +214,8 @@ impl Default for Bloodframe {
         Bloodframe {
             api: None,
             running: None,
+            asked: None,
+            dll: CString::default(),
             no_lsfg4: None,
             info: Info::default(),
             ctx: -1,
@@ -605,13 +581,11 @@ impl Bloodframe {
             }
         };
         let gens = gens.clamp(1, MAX_GENERATIONS as c_int);
-        let light = c_int::from(vka_env!("DM_BF_PERF", 0) != 0);
+        let light = vka_env!("DM_BF_PERF", 0) != 0;
         loop {
             let engine = self.engine();
-            // LSFG 4.0 has one model: the switch does not restart it
-            let perf = if engine == Engine::Lsfg4 { 0 } else { light };
             // SAFETY: the caller's.
-            let r = unsafe { self.start(&api, engine, gens, flow, perf).and_then(|()| self.context(&api, e)) };
+            let r = unsafe { self.start(&api, engine, gens, flow, light).and_then(|()| self.context(&api, e)) };
             match r {
                 Err(why) if engine == Engine::Lsfg4 => {
                     vred!("LSFG 4.0 is unavailable, LSFG 3.1 runs instead: {why}");
@@ -626,10 +600,27 @@ impl Bloodframe {
 
     /// The engine that runs: the one asked for, or LSFG 3.1 once LSFG 4.0 did not start.
     pub fn engine(&self) -> Engine {
-        match engine() {
+        match self.asked.as_ref().map_or(Engine::Mako, |a| a.1.engine) {
             Engine::Lsfg4 if self.no_lsfg4.is_some() => Engine::Lsfg3,
             e => e,
         }
+    }
+
+    /// Reads the switches again when one changed. `true`: the player asks for something else than before, so
+    /// what failed may be tried again.
+    pub fn follow(&mut self) -> bool {
+        // SAFETY: an atomic that lives as long as the process.
+        let now = unsafe { vka_env_gen.load(SeqCst) };
+        if self.asked.as_ref().is_some_and(|a| a.0 == now) {
+            return false;
+        }
+        let asked = Asked::read();
+        let other = self.asked.as_ref().is_some_and(|a| a.1 != asked);
+        if other {
+            self.no_lsfg4 = None;
+        }
+        self.asked = Some((now, asked));
+        other
     }
 
     /// Why LSFG 3.1 runs in place of LSFG 4.0.
@@ -637,11 +628,14 @@ impl Bloodframe {
         self.no_lsfg4.as_deref()
     }
 
-    unsafe fn start(&mut self, api: &Api, engine: Engine, gens: c_int, flow: c_int, perf: c_int) -> Result<(), String> {
-        if self.running == Some((gens, flow, perf)) {
+    unsafe fn start(&mut self, api: &Api, engine: Engine, gens: c_int, flow: c_int, light: bool) -> Result<(), String> {
+        let Some((_, asked)) = &self.asked else { return Err("the settings were not read".into()) };
+        let run = asked.run(engine, gens, flow, light);
+        if self.running.as_ref() == Some(&run) {
             return Ok(());
         }
-        // generated count, flow and model are fixed at the library's start
+        let perf = c_int::from(run.perf);
+        // all of it is fixed at the library's start
         unsafe { self.teardown() };
         // SAFETY: the device is up.
         let dev = unsafe { vka::v() };
@@ -652,11 +646,11 @@ impl Bloodframe {
         // SAFETY: the table entry is the driver's loader; the library takes it as a void pointer.
         let gipa = unsafe { (*(&raw const vka::vk)).vkGetInstanceProcAddr };
         let flow_pct = if flow > 0 { flow } else { 100 };
+        // after the last use of the one before
+        self.dll = run.dll.as_ref().and_then(|d| CString::new(d.path.as_str()).ok()).unwrap_or_default();
         let config = Config {
             gipa: gipa.map_or(null_mut(), |f| f as *mut c_void),
-            // SAFETY: getenv's own string, which stays while the variable is not set again (the
-            // library may keep the pointer).
-            dll_path: unsafe { libc::getenv(c"DM_LSFG_DLL".as_ptr()) },
+            dll_path: if run.dll.is_some() { self.dll.as_ptr() } else { null() },
             device_uuid: idp.deviceUUID,
             driver_uuid: idp.driverUUID,
             flow_scale: flow_pct as f32 / 100.0,
@@ -664,7 +658,7 @@ impl Bloodframe {
             generation_count: gens,
             shared_format: VK_FORMAT_R8G8B8A8_UNORM,
             hdr: 0,
-            fp16: c_int::from(vka_env!("DM_BF_FP16", 1) != 0),
+            fp16: c_int::from(run.fp16),
         };
         let mut err = [0u8; 256];
         let (ep, en) = err_buf(&mut err);
@@ -699,7 +693,7 @@ impl Bloodframe {
         if rc != 0 {
             return Err(format!("Bloodframe did not start: {}", text(&err)));
         }
-        self.running = Some((gens, flow, perf));
+        self.running = Some(run);
         let (mut d, mut s) = ([0u8; 300], [0u8; 200]);
         if let Some(diag) = api.diag {
             let (p, n) = err_buf(&mut d);
@@ -741,7 +735,7 @@ impl Bloodframe {
         // releases a half-made context.
         unsafe {
             let dev = vka::v();
-            let gens = self.running.map_or(0, |r| r.0) as usize;
+            let gens = self.running.as_ref().map_or(0, |r| r.gens) as usize;
             for i in 0..2 {
                 self.inputs[i] = ahb_new(e, self.info.input_ahb_usage)
                     .ok_or_else(|| format!("input AHardwareBuffer {}x{} not allocated", e.width, e.height))?;
@@ -834,7 +828,7 @@ impl Bloodframe {
             return 0;
         };
         let [cx, cy, cw, ch] = crop;
-        let gens = self.running.map_or(0, |r| r.0) as usize;
+        let gens = self.running.as_ref().map_or(0, |r| r.gens) as usize;
         let ng = ng.min(gens);
         let k = self.next as usize % RING;
         self.next = self.next.wrapping_add(1);

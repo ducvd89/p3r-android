@@ -52,7 +52,9 @@ pub fn swap_in(c: &mut Cache, im: *mut Img, n: *mut Img, cb: VkCommandBuffer) ->
     };
     sys::img_barrier(cb, unsafe { (*n).img }, aspect, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
     let mut copies = Vec::with_capacity(16);
-    for lv in 0..levels {
+    // SAFETY: im and n are live images the caller holds.
+    let xl = unsafe { if (*im).xl == (*n).xl && (*im).xl_ok != 0 { u32::from((*im).xl) } else { 0 } };
+    for lv in 0..levels + xl {
         if copies.len() == 16 {
             break;
         }
@@ -77,6 +79,8 @@ pub fn swap_in(c: &mut Cache, im: *mut Img, n: *mut Img, cb: VkCommandBuffer) ->
     // among them.
     unsafe {
         (*im).img = (*n).img;
+        std::mem::swap(&mut (*im).xl, &mut (*n).xl);
+        (*im).xl_ok = (xl != 0) as u8;
         (*im).m = (*n).m;
         (*im).views = std::ptr::null_mut();
         (*im).usage = (*n).usage;

@@ -108,12 +108,26 @@ pub fn pool_del(mem: *const c_void) {
     unsafe { crate::gfx::mem::capi::mtl_pool_del(mem) };
 }
 
+/// [`pool_need`] has nothing to do for `[a, a + n)`.
+pub fn pool_settled(a: u64, n: u64) -> bool {
+    #[cfg(all(target_os = "android", not(test)))]
+    {
+        crate::gfx::mem::pools::settled(a, n)
+    }
+    #[cfg(not(all(target_os = "android", not(test))))]
+    {
+        let _ = (a, n);
+        false
+    }
+}
+
 /// The GPU is given an address in the pool at `addr`: it becomes placed memory.
 pub fn pool_need(addr: *const c_void, len: u64, why: &'static CStr) {
+    #[cfg(any(not(target_os = "android"), test))]
     note(Call::PoolNeed(addr as u64, len, why.to_str().unwrap_or("")));
+    // every bind of every draw comes here: the reason is made text only when a pool is placed
     #[cfg(all(target_os = "android", not(test)))]
-    // SAFETY: why is a NUL terminated C string that lives for the call.
-    unsafe { crate::gfx::mem::capi::mtl_pool_need(addr, len, why.as_ptr()) };
+    crate::gfx::mem::pools::need(addr as u64, len, || why.to_str().unwrap_or(""));
 }
 
 /// The textures a pool's range holds go with it.

@@ -113,7 +113,7 @@ impl Api for super::live::Live {
     }
 
     fn barrier(&mut self, cb: VkCommandBuffer) {
-        crate::gfx::tex::barrier::full(cb);
+        crate::gfx::tex::barrier::full(cb, crate::gfx::tex::barrier::Why::Texel);
     }
 
     fn copy(&mut self, cb: VkCommandBuffer, src: VkBuffer, dst: VkBuffer, region: VkBufferCopy) {

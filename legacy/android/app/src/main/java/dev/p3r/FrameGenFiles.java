@@ -24,9 +24,15 @@ final class FrameGenFiles {
         return new File(c.getFilesDir(), "lsfg/Lossless.dll");
     }
 
+    private static File picked(Context c) {
+        return new File(c.getFilesDir(), "lsfg/picked");
+    }
+
     /** The private copy of the DLL found in a usual place or picked earlier; null when there is none. */
     static String dll(Context c) {
         File own = copy(c);
+        // a file the player picked stays until they pick another
+        if (picked(c).isFile() && isDll(own)) return own.getPath();
         File[] places = new File[PLACES.length + 1];
         for (int i = 0; i < PLACES.length; i++) places[i] = new File(PLACES[i]);
         places[PLACES.length] = new File(Folders.root(c), "Lossless.dll");
@@ -52,6 +58,7 @@ final class FrameGenFiles {
             put(in, part);
             if (!isDll(part)) return "That file is not Lossless.dll.";
             Files.move(part.toPath(), own.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            picked(c).createNewFile();
             return null;
         } catch (IOException | SecurityException e) {
             return e.getMessage();

@@ -23,6 +23,15 @@ pub const MEM_MAP_LIMIT: bool = true;
 /// to the GPU again; otherwise only what changed, once.
 pub const SCENE_UPLOAD: u64 = 0x84f_66b0;
 
+/// main's page cache (pages its pools freed and it keeps mapped) and the function that unmaps some of them.
+pub const PAGE_CACHE: u64 = 0x79c_c9c0;
+pub const PAGE_CACHE_EVICT: u64 = 0x183_a6c0;
+/// main's calls of the SDK's mutex functions.
+pub const MUTEX_TRY_LOCK: u64 = 0x563_42d0;
+pub const MUTEX_UNLOCK: u64 = 0x563_42f0;
+/// Points to the KiB of memory main's textures take.
+pub const TEXTURE_KB_PTR: u64 = 0x78b_2388;
+
 /// Unreal's console variable for its frame limit.
 pub const UE_FPS_CVAR: &str = "t.MaxFPS";
 /// The game starts docked (1) unless the launcher says handheld.

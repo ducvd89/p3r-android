@@ -241,7 +241,13 @@ final class MenuActions {
             String said;
             if (request == PICK_DLL) {
                 String why = FrameGenFiles.install(context, uri);
-                said = why == null ? "Lossless.dll chosen: used from the game's next start" : "Not used: " + why;
+                said = why == null ? "Lossless.dll chosen." : "Not used: " + why;
+                if (why == null) {
+                    game.main.post(() -> {
+                        readPhone();
+                        activate("lsfg_dll_new", false);
+                    });
+                }
             } else {
                 String name = displayName(context, uri).replaceAll("(?i)\\.zip$", "");
                 String why;

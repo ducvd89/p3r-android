@@ -97,6 +97,7 @@ DM_VK_CS_WAIT=1
 DM_VK_TBUF_SWEEP=1
 DM_UE_SHADOW_LOW=1
 DM_UE_TEX_LOWEST=1
+DM_UE_TEX_BUDGET=1
 DM_UE_FX_REDUCED=1
 DM_UE_DIST_SHORTEST=1
 DM_UE_RES_LOW=1
@@ -124,6 +125,7 @@ DM_VK_PSO_ASYNC=2
 DM_NVN_SHDUMP=<ext>/shdump
 DM_MOTION_SENS=0.5
 DM_LANG=en-US
+DM_UE_SKIP_WARNINGS=1
 PN_BUILD_ID=D6C415C3D1FF71490B10784F46EC5C2A00000000000000000000000000000000
 DM_NVN_SHDUMP=/sdcard/Android/data/com.cid.p3r/files/shdump
 DM_VK_B2T_SNAP=122"
@@ -160,10 +162,12 @@ fn a_new_player_gets_the_recommended_settings() {
         "DM_VK_TBUF_SWEEP",
         "DM_UE_SHADOW_LOW",
         "DM_UE_TEX_LOWEST",
+        "DM_UE_TEX_BUDGET",
         "DM_UE_FX_REDUCED",
         "DM_UE_DIST_SHORTEST",
         "DM_UE_RES_LOW",
         "DM_UE_TAA_UP",
+        "DM_UE_SKIP_WARNINGS",
     ] {
         assert_eq!(p.value(on), Some("1"), "{on}");
     }
@@ -177,6 +181,7 @@ fn a_new_player_gets_the_recommended_settings() {
         "DM_USERS",
         "DM_TIME",
         "DM_VK_STRETCH",
+        "DM_UE_SKIP_MOVIE",
     ] {
         assert_eq!(p.value(unset), None, "{unset}");
     }

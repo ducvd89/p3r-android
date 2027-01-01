@@ -150,6 +150,10 @@ impl Shared {
         if !t.is_empty() {
             crate::vlog!("{}", t);
         }
+        let t = s.bar_causes(n);
+        if !t.is_empty() {
+            crate::vlog!("{}", t);
+        }
         let t = self.oq.stats(n, &mut h.oq);
         if !t.is_empty() {
             crate::vlog!("{}", t);
@@ -277,7 +281,8 @@ mod tests {
         assert!(at("floor_stats") < at("rp_bar_stats"));
         assert!(at("rp_bar_stats") < at("rp_dfeed_stats"));
         assert!(at("rp_dfeed_stats") < at("gbar_stats"));
-        assert!(at("gbar_stats") < at("drv_memo_stats"));
+        assert!(at("gbar_stats") < at("bar_causes"));
+        assert!(at("bar_causes") < at("drv_memo_stats"));
         assert!(at("drv_memo_stats") < at("tbuf_stats"));
         assert!(at("tbuf_stats") < at("draw_unplaced"));
         // the display census is not yet due at frame 600

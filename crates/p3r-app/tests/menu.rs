@@ -63,15 +63,15 @@ fn every_page_has_its_rows() {
     );
     assert_eq!(
         ids(Page::Graphics),
-        "fps_cap output ue_res ue_upscale ue_shadow ue_texture ue_effects ue_distance crt driver overlay pso_async back"
+        "fps_cap output ue_res ue_upscale ue_shadow ue_shadow_few ue_glow ue_texture DM_UE_TEX_BUDGET ue_effects ue_distance crt driver overlay pso_async back"
     );
-    assert_eq!(ids(Page::FrameGen), "multiplier lsfg_target lsfg_flow bf_perf bf_fp16 fg_engine lsfg_dll back");
+    assert_eq!(ids(Page::FrameGen), "fg_engine multiplier lsfg_target lsfg_flow bf_perf bf_fp16 lsfg_dll back");
     assert_eq!(ids(Page::Controls), "button_layout rumble rumble_strength back");
     assert_eq!(ids(Page::Touch), "touch_mode touch_opacity touch_size edit_layout reset_layout back");
     assert_eq!(ids(Page::Audio), "volume mix_audio back");
     assert_eq!(ids(Page::Screen), "bottom_screen guide_float guide_alpha prepare_guide import_guide back");
     assert_eq!(ids(Page::App), "pause_return save_folder export_save import_save quit back");
-    assert_eq!(ids(Page::Debug), "dump_frame occlusion back");
+    assert_eq!(ids(Page::Debug), "dump_frame DM_UE_SKIP_WARNINGS DM_UE_SKIP_MOVIE occlusion back");
     assert_eq!(ids(Page::Driver), "gpu_driver driver_zip driver_github back");
     let none = Facts {
         touch: None,
@@ -97,6 +97,7 @@ fn a_group_goes_through_default_and_its_members() {
     assert_eq!(walk(Page::Graphics, "ue_res", 1, 5, &mut s, &f), ["50%", "100%", "85%", "75%", "67%"]);
     assert_eq!(walk(Page::Graphics, "ue_upscale", 1, 4, &mut s, &f), ["GSR 2", "FSR 3.1", "TAA", "TAA upscaling"]);
     assert_eq!(walk(Page::Graphics, "ue_shadow", -1, 3, &mut s, &f), ["Medium", "Default", "Low"]);
+    assert_eq!(walk(Page::Graphics, "ue_shadow_few", 1, 3, &mut s, &f), ["Reduced", "Low", "Default"]);
     let fx = change("ue_res", 1, &s, &f);
     assert_eq!(fx.live, ["env DM_UE_RES_LOWEST=1", "env DM_UE_RES_HIGH=0", "env DM_UE_RES_MED=0", "env DM_UE_RES_LOW=0"]);
     assert_eq!(fx.writes.len(), 4);
@@ -114,11 +115,10 @@ fn crt_overlay_and_async_shaders() {
     assert_eq!(change("crt", -1, &s, &f).live, ["env DM_VK_CRT=5"]);
     assert_eq!(walk(Page::Graphics, "overlay", 1, 2, &mut s, &f), ["Off", "On"]);
     assert_eq!(walk(Page::Graphics, "pso_async", 1, 1, &mut s, &f), ["Off"]);
-    let started = Facts {
-        started: vec![("DM_VK_PSO_ASYNC".into(), "2".into())],
-        ..f
-    };
-    assert_eq!(find(rows(Page::Graphics, &s, &started), "pso_async").value, "Off - next start");
+    assert_eq!(find(rows(Page::Graphics, &s, &f), "pso_async").value, "Off");
+    assert_eq!(change("pso_async", 1, &s, &f).live, ["env DM_VK_PSO_ASYNC=2"]);
+    assert_eq!(change("DM_UE_TEX_BUDGET", 1, &s, &f).live, ["env DM_UE_TEX_BUDGET=0"]);
+    assert_eq!(find(rows(Page::Graphics, &s, &Facts { live: false, ..f }), "pso_async").value, "Off - next start");
 }
 
 #[test]
@@ -147,6 +147,9 @@ fn frame_generation_rows() {
     assert_eq!(walk(Page::FrameGen, "lsfg_target", 1, 4, &mut s, &f), ["60 fps", "90 fps", "120 fps", "Fixed multiplier"]);
     assert_eq!(walk(Page::FrameGen, "lsfg_flow", 1, 3, &mut s, &f), ["75 %", "100 %", "100 %"]);
     assert_eq!(walk(Page::FrameGen, "fg_engine", 1, 3, &mut s, &f), ["LSFG 4.0", "MAKO-FG", "LSFG 3.1"]);
+    assert_eq!(change("fg_engine", 1, &s, &f).live, ["env DM_FG_ENGINE=lsfg4"]);
+    let picked = Facts { lsfg_dll: Some("/d/Lossless.dll".into()), ..f.clone() };
+    assert_eq!(activate("lsfg_dll_new", false, &s, &picked).live, ["env DM_LSFG_DLL=/d/Lossless.dll", "env DM_FG_ENGINE=lsfg"]);
     assert_eq!(walk(Page::FrameGen, "bf_perf", 1, 1, &mut s, &f), ["On"]);
     assert_eq!(change("bf_fp16", 1, &s, &f).live, ["env DM_BF_FP16=0"]);
     let failed = Facts {
@@ -319,6 +322,10 @@ fn the_driver_pages() {
 
 #[test]
 fn a_frame_dump_names_its_file() {
+    for (skip, value) in [("DM_UE_SKIP_WARNINGS", "On"), ("DM_UE_SKIP_MOVIE", "Off")] {
+        assert_eq!(find(rows(Page::Debug, &fresh(), &facts()), skip).value, value);
+        assert!(change(skip, 1, &fresh(), &facts()).live.is_empty());
+    }
     let fx = activate("dump_frame", false, &fresh(), &facts());
     assert_eq!(fx.live, ["shot /storage/emulated/0/Android/data/p.q/files/shots/040091C0232EE000-now.png"]);
     assert_eq!(fx.note.as_deref(), Some("The next frame goes to Android/data/p.q/files/shots/040091C0232EE000-now.png."));

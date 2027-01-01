@@ -198,6 +198,11 @@ pub fn view_of(e: &Entry, im: *mut Img, vt_want: i32, storage: bool, ovr: VkForm
     if l0 + nl > levels {
         nl = levels - l0;
     }
+    // SAFETY: im is a live image.
+    let (xl, xl_ok) = unsafe { ((*im).xl, (*im).xl_ok) };
+    if xl_ok != 0 && !storage && levels == 1 && super::own_mips::on() {
+        nl += u32::from(xl);
+    }
     if a0 + na > dmax {
         na = dmax - a0;
     }

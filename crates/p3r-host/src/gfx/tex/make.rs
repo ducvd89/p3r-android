@@ -495,8 +495,10 @@ fn img_create_(c: &mut Cache, t: &Src, f: &Fmt, base: u32, res: bool, want: Want
     im.aspect = g.aspect;
     let full = geometry(t, f, 0, tbuf, tbw, tbh); // (the C logs before it takes the base off)
     let mut vstride = 0u32;
+    im.xl = if res || tbuf { 0 } else { super::own_mips::extra(d, im.layers, f) as u8 };
     let is_vid = sys::video(im.mem, im.L.size, &mut vstride);
     if is_vid {
+        im.xl = 0;
         im.is_video = 1;
         im.d.flags |= F_LINEAR;
         if im.d.stride == 0 {
@@ -578,7 +580,7 @@ fn img_create_(c: &mut Cache, t: &Src, f: &Fmt, base: u32, res: bool, want: Want
     // Image families: an image of the shape whose (pool, offset, format) holds live descriptions of
     // other sizes may be bound to the family's allocation.
     let (mut flw, mut flh, mut fcand) = (0u32, 0u32, false);
-    if !zs && !res && !tbuf && !is_vid && f.kind <= 2 && sys::comp_ctl() != 0 && !c.families.is_empty() && im.levels == 1 && im.layers == 1 && im.samples == 1 && g.base == 0 {
+    if !zs && !res && !tbuf && !is_vid && im.xl == 0 && f.kind <= 2 && sys::comp_ctl() != 0 && !c.families.is_empty() && im.levels == 1 && im.layers == 1 && im.samples == 1 && g.base == 0 {
         if ifam_shape(t) {
             let (fam, lw, lh) = c.families.family(t.pool as usize as u64, t.off, d.format as u32, im.w, im.h);
             if fam {
@@ -616,7 +618,7 @@ fn img_create_(c: &mut Cache, t: &Src, f: &Fmt, base: u32, res: bool, want: Want
     ci.imageType = it;
     ci.format = f.vk;
     ci.extent = VkExtent3D { width: im.w, height: im.h, depth: im.depth };
-    ci.mipLevels = im.levels;
+    ci.mipLevels = im.levels + u32::from(im.xl);
     ci.arrayLayers = im.layers;
     ci.samples = im.samples;
     ci.tiling = VK_IMAGE_TILING_OPTIMAL;

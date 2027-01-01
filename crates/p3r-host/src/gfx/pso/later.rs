@@ -376,31 +376,26 @@ pub fn lat_max(d: u64) {
     AS.lat_max_ns.fetch_max(d, Relaxed);
 }
 
-/// `as_start`: the asynchronous threads, DM_VK_PSO_ASYNC at most 4 of them.
+/// The asynchronous threads the frame path may use now: `DM_VK_PSO_ASYNC`, at most 4, read live. 0: a missing
+/// pipeline is waited for. Threads are started when they are first asked for and stay: what is queued is made.
 #[cfg(all(target_os = "android", not(test)))]
-pub fn as_start() {
-    let mut v = crate::vka_env!("DM_VK_PSO_ASYNC", 0);
-    v = v.clamp(0, 4);
-    for _ in 0..v {
+pub fn as_threads() -> i32 {
+    static ASKED: AtomicI32 = AtomicI32::new(0);
+    let want = crate::vka_env!("DM_VK_PSO_ASYNC", 0).clamp(0, 4);
+    // most calls: nothing new is asked for
+    let had = if ASKED.load(Relaxed) < want { ASKED.fetch_max(want, AcqRel) } else { want };
+    for _ in had..want {
         if spawn(c"vk-psoasync", as_main) {
             AS.threads.fetch_add(1, Relaxed);
         }
     }
-    if v != 0 {
+    let n = AS.threads.load(Relaxed);
+    if had < want {
         pvlog!(
-            "asynchronous pipelines: {} of {} background threads (DM_VK_PSO_ASYNC): a pipeline the cache lacks is made off the frame path and its draws are skipped until then",
-            AS.threads.load(Relaxed),
-            v
+            "asynchronous pipelines: {n} of {want} background threads (DM_VK_PSO_ASYNC): a pipeline the cache lacks is made off the frame path and its draws are skipped until then"
         );
     }
-}
-
-/// `as_threads`: once per process.
-#[cfg(all(target_os = "android", not(test)))]
-pub fn as_threads() -> i32 {
-    static ONCE: OnceLock<()> = OnceLock::new();
-    ONCE.get_or_init(as_start);
-    AS.threads.load(Relaxed)
+    n.min(want)
 }
 
 /// `cq_start`: the compute lane's threads, two of them.

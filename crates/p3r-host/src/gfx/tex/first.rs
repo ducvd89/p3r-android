@@ -3,6 +3,7 @@
 //!
 //! Every function is called with the cache's lock held.
 
+use super::barrier::{CAUSES, Why};
 use super::cache::Cache;
 use super::mode::{self, Ask, In, Mode, Out};
 use super::registry::TexObj;
@@ -10,6 +11,7 @@ use super::shape;
 use super::sys;
 use super::tracked;
 use super::writes::Step;
+use crate::gfx::tex_layout::TARGET_BUFFER;
 use crate::gfx::vka::tex::{Fmt, Img};
 use crate::gfx::vk::*;
 
@@ -297,11 +299,39 @@ pub fn first_mode(c: &mut Cache, t: &TexObj, f: &Fmt, cpu: bool, rule_cpu: bool,
     out
 }
 
+/// Whether `im`'s first content is the only work on it in the upload batch `cb`: a buffer texture with memory of
+/// its own, filled from the game's memory. Nothing in the batch reads it or writes it again, and the batch ends
+/// with a full barrier before the work that does, so it needs none of its own. Unreal's particles make a
+/// hundred and more a frame.
+fn alone_in_batch(im: *mut Img, cb: VkCommandBuffer, mode: Mode) -> bool {
+    // SAFETY: im is a live image.
+    let own = unsafe { (*im).d.target == TARGET_BUFFER && !(*im).m.fam() && !(*im).m.z() && (*im).vpool.is_null() };
+    own && matches!(mode, Mode::Track | Mode::Fill) && sys::up_here() && !cb.is_null() && cb != sys::rp_cb() && sys::bar_scope()
+}
+
+/// After an upload that ended in `cb`, null after a GPU hang. `alone`: [`alone_in_batch`], unless the upload went
+/// on in the submission, where its readers are the next commands.
+fn uploaded(cb: VkCommandBuffer, alone: bool) {
+    if cb.is_null() {
+        return;
+    }
+    if alone && sys::up_here() && cb != sys::rp_cb() {
+        CAUSES.left_out();
+    } else {
+        sys::full_barrier_for(cb, Why::FirstUse);
+    }
+}
+
 /// `img_first_use`: the image's first use gives it its content.
 pub fn first_use(c: &mut Cache, im: *mut Img, t: &TexObj, mut cb: VkCommandBuffer, mode: Mode) {
     // SAFETY: im is a live image.
     let (img, aspect) = unsafe { ((*im).img, (*im).aspect) };
-    sys::img_barrier(cb, img, aspect, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
+    let alone = alone_in_batch(im, cb, mode);
+    if alone {
+        sys::img_new_barrier(cb, img, aspect, VK_IMAGE_LAYOUT_GENERAL);
+    } else {
+        sys::img_barrier(cb, img, aspect, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
+    }
     // SAFETY: im is a live image.
     unsafe { (*im).inited = 1 };
     // An image family's allocation is zeroed whole at the first use of any of its images, so no later
@@ -313,13 +343,13 @@ pub fn first_use(c: &mut Cache, im: *mut Img, t: &TexObj, mut cb: VkCommandBuffe
         let (fuse, zb, zn) = sys::fam_use(unsafe { &(*im).m });
         if fuse == VKIF_USE_ALL {
             sys::cmd_fill_buffer(cb, zb, 0, zn, 0);
-            sys::full_barrier(cb);
+            sys::full_barrier_for(cb, Why::FirstUse);
         }
         if (fuse == VKIF_USE_KEEP && (mode == Mode::Zero || mode == Mode::Fill)) || (fuse == VKIF_USE_ALL && mode == Mode::Zero) {
             // SAFETY: im is a live image.
             unsafe { (*im).mode = mode as u8 };
             c.up_modes[mode as usize] += 1;
-            sys::full_barrier(cb);
+            sys::full_barrier_for(cb, Why::FirstUse);
             return;
         }
     }
@@ -347,10 +377,7 @@ pub fn first_use(c: &mut Cache, im: *mut Img, t: &TexObj, mut cb: VkCommandBuffe
             }
             tracked::upload_tracked(c, im, t, cb);
             c.up_modes[mode as usize] += 1;
-            let cb = sys::up_cur(cb);
-            if !cb.is_null() {
-                sys::full_barrier(cb);
-            }
+            uploaded(sys::up_cur(cb), alone);
         }
         Mode::Sparse => {
             // SAFETY: im is a live image.
@@ -359,16 +386,13 @@ pub fn first_use(c: &mut Cache, im: *mut Img, t: &TexObj, mut cb: VkCommandBuffe
             c.up_modes[mode as usize] += 1;
             let cb = sys::up_cur(cb);
             if !cb.is_null() {
-                sys::full_barrier(cb);
+                sys::full_barrier_for(cb, Why::FirstUse);
             }
         }
         Mode::Fill => {
             tracked::upload_fill(c, im, t, cb);
             c.up_modes[mode as usize] += 1;
-            let cb = sys::up_cur(cb);
-            if !cb.is_null() {
-                sys::full_barrier(cb);
-            }
+            uploaded(sys::up_cur(cb), alone);
         }
         Mode::Zero => {
             c.up_modes[mode as usize] += 1;
@@ -388,7 +412,7 @@ pub fn first_use(c: &mut Cache, im: *mut Img, t: &TexObj, mut cb: VkCommandBuffe
                 cb = sys::up_cur(cb);
             }
             if !cb.is_null() {
-                sys::full_barrier(cb);
+                sys::full_barrier_for(cb, Why::FirstUse);
             }
         }
     }
@@ -539,6 +563,66 @@ mod tests {
         assert_eq!(c.up_modes[Mode::Track as usize], 1);
         assert_eq!(k.last(), Some(&"fullbar"));
         assert!(k.contains(&"upcur"));
+    }
+
+    /// The first use of a buffer texture's image, recorded into `cb`; what was recorded.
+    fn first_of_buffer(cb: usize, mode: Mode, change: impl FnOnce(*mut Img)) -> Vec<&'static str> {
+        let mut c = fresh();
+        let im = img();
+        // SAFETY: im is the image under test.
+        unsafe {
+            (*im).d.target = TARGET_BUFFER;
+            (*im).f.bpb = 4;
+            ((*im).w, (*im).h) = (1024, 1);
+        }
+        change(im);
+        let mem = vec![0u8; 64 * 64];
+        let mut t = tex(mem.as_ptr().cast_mut());
+        t.d.target = TARGET_BUFFER;
+        t.l.size = 4096;
+        first_use(&mut c, im, &t, VkCommandBuffer(cb), mode);
+        kinds(&sys::take().0)
+    }
+
+    #[test]
+    fn a_buffer_texture_uploaded_into_the_batch_leaves_its_barrier_to_the_batch_s_end() {
+        let _g = crate::gfx::tex::sys::test_lock();
+        sys::set_make(|m| (m.up_here, m.rp_cb, m.bar_full) = (true, 5, false));
+        for mode in [Mode::Track, Mode::Fill] {
+            let k = first_of_buffer(1005, mode, |_| ());
+            assert_eq!(k.first(), Some(&"imgnew"), "{k:?}");
+            assert!(k.contains(&"copyimg") && !k.contains(&"fullbar") && !k.contains(&"imgbar"), "{k:?}");
+        }
+        let full = |k: Vec<&'static str>| assert!(k.contains(&"imgbar") && !k.contains(&"imgnew") && k.last() == Some(&"fullbar"), "{k:?}");
+        // in the submission itself its readers may be next
+        full(first_of_buffer(5, Mode::Track, |_| ()));
+        // an image, whose content may come another way
+        full(first_of_buffer(1005, Mode::Track, |im| unsafe { (*im).d.target = crate::gfx::tex_layout::TARGET_2D }));
+        // cleared, not copied
+        full(first_of_buffer(1005, Mode::Zero, |_| ()));
+        // not in a batch
+        sys::set_make(|m| m.up_here = false);
+        full(first_of_buffer(1005, Mode::Track, |_| ()));
+        // DM_VK_BAR_SCOPE=0: as before
+        sys::set_make(|m| (m.up_here, m.bar_full) = (true, true));
+        full(first_of_buffer(1005, Mode::Track, |_| ()));
+        sys::set_make(|m| (m.up_here, m.rp_cb, m.bar_full) = (false, 0, false));
+    }
+
+    #[test]
+    fn an_upload_that_went_on_in_the_submission_ends_with_its_barrier() {
+        let _g = crate::gfx::tex::sys::test_lock();
+        drop(fresh());
+        sys::set_make(|m| (m.up_here, m.rp_cb, m.bar_full) = (true, 5, false));
+        uploaded(VkCommandBuffer(1005), true);
+        assert!(sys::take().0.is_empty());
+        uploaded(VkCommandBuffer(5), true);
+        assert_eq!(kinds(&sys::take().0), ["fullbar"]);
+        uploaded(VkCommandBuffer(1005), false);
+        assert_eq!(kinds(&sys::take().0), ["fullbar"]);
+        uploaded(VkCommandBuffer::NULL, false);
+        assert!(sys::take().0.is_empty());
+        sys::set_make(|m| (m.up_here, m.rp_cb) = (false, 0));
     }
 
     #[test]

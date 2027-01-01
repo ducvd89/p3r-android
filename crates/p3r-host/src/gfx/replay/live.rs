@@ -414,8 +414,7 @@ impl Sys for Host {
         crate::gfx::enc::live::vka_enc_switch(cb);
     }
     fn barrier(&mut self, cb: VkCommandBuffer) {
-        // SAFETY: the name is a compile-time string and the line is this call's.
-        unsafe { vka_barrier_at(cb, c"gfx/replay/live.rs".as_ptr(), line!() as c_int) };
+        crate::gfx::tex::barrier::full(cb, crate::gfx::tex::barrier::Why::Submit);
     }
     fn gbar_game(&mut self, cb: VkCommandBuffer, bits: u32) -> bool {
         crate::gfx::gbar::live::vka_gbar_game(cb, bits) != 0
@@ -628,6 +627,9 @@ impl Sys for Host {
     fn gbar_stats(&mut self, frames: f64) -> String {
         stats_str(|b, n| unsafe { crate::gfx::gbar::live::vka_gbar_stats(b, n, frames) })
     }
+    fn bar_causes(&mut self, frames: f64) -> String {
+        crate::gfx::tex::barrier::CAUSES.line(frames, crate::gfx::tex::barrier::scope())
+    }
     fn drv_memo_stats(&mut self) -> String {
         // SAFETY: the replay's thread.
         unsafe { drawing::draw() }.drv_memo_stats()
@@ -758,7 +760,7 @@ impl Clears for Host {
         unsafe { vka_img_written_at(im, -1, c"gfx/replay/live.rs".as_ptr(), line!() as c_int) };
     }
     fn barrier(&mut self, cb: VkCommandBuffer) {
-        Sys::barrier(self, cb);
+        crate::gfx::tex::barrier::full(cb, crate::gfx::tex::barrier::Why::Clear);
     }
     fn barrier_stages(&mut self, cb: VkCommandBuffer, src: VkPipelineStageFlags, src_acc: VkAccessFlags, dst: VkPipelineStageFlags, dst_acc: VkAccessFlags) {
         // SAFETY: the name is a compile-time string and the line is this call's.
@@ -876,7 +878,7 @@ impl B2T for Host {
         (unsafe { vka_cpu_read_gpu(src, n, out.cast()) }) != 0
     }
     fn barrier(&mut self, cb: VkCommandBuffer) {
-        Clears::barrier(self, cb);
+        crate::gfx::tex::barrier::full(cb, crate::gfx::tex::barrier::Why::Copy);
     }
     fn img_written(&mut self, im: *mut Img) {
         Clears::img_written(self, im);
@@ -892,6 +894,11 @@ impl B2T for Host {
     fn tex_b2t_mirror(&mut self, cb: VkCommandBuffer, im: *const Img, t: *const Tex, level: u32, layer: u32, r: &CopyRegion, sbuf: VkBuffer, soff: VkDeviceSize, row: usize, span: usize) -> bool {
         // SAFETY: the image and the texture are held, the region and the buffer are the copy's.
         (unsafe { vka_tex_b2t_mirror(cb, im, t, level, layer, r, sbuf, soff, row, span) }) != 0
+    }
+    fn own_mips(&mut self, cb: VkCommandBuffer, im: *mut Img, src: u64, p: &super::copy_buffer::Plan) {
+        // SAFETY: gpu_addr found the copy's whole span in placed guest memory, which the CPU reads at its address.
+        let bytes = unsafe { std::slice::from_raw_parts(src as *const u8, p.span as usize) };
+        crate::gfx::tex::own_mips::fill(&mut crate::gfx::tex::cache::lock(), im, cb, bytes, p.row);
     }
     fn count_op(&mut self) {
         Clears::count_op(self);
@@ -977,7 +984,7 @@ impl DepthCopy for Host {
         Clears::view(self, im, fmt, ty, aspect, level, nlevels, layer, nlayers)
     }
     fn barrier(&mut self, cb: VkCommandBuffer) {
-        Clears::barrier(self, cb);
+        crate::gfx::tex::barrier::full(cb, crate::gfx::tex::barrier::Why::Copy);
     }
     fn dyn_invalidate(&mut self) {
         Clears::dyn_invalidate(self);
@@ -1102,7 +1109,6 @@ impl SnapIo for Host {
 
 unsafe extern "C" {
     // vka_tex.c: the textures, the barriers and the writes' notes.
-    fn vka_barrier_at(cb: VkCommandBuffer, file: *const c_char, line: c_int);
     fn vka_barrier_stages_at(cb: VkCommandBuffer, src: VkPipelineStageFlags, src_acc: VkAccessFlags, dst: VkPipelineStageFlags, dst_acc: VkAccessFlags, file: *const c_char, line: c_int);
     fn vka_img_written_at(im: *mut Img, color_level: c_int, file: *const c_char, line: c_int);
     fn vka_img_written_rect_at(im: *mut Img, color_level: c_int, lv: u32, l0: u32, nl: u32, x: u32, y: u32, w: u32, h: u32, file: *const c_char, line: c_int);

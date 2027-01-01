@@ -18,20 +18,26 @@ fn dim(w: u32, lv: u32) -> u32 {
     w.checked_shr(lv).unwrap_or(0).max(1)
 }
 
-/// `ft_hash`: the hash of a range of the storage, eight bytes at a time.
+/// The hash of a range of the storage: four sums side by side, 32 bytes at a time, as it is taken of
+/// every open image before each submission.
 pub fn edge_hash(b: &[u8]) -> u64 {
-    let mut h = 0x9e3779b97f4a7c15u64 ^ b.len() as u64;
-    let mut i = 0;
-    while i + 8 <= b.len() {
-        let mut w = [0u8; 8];
-        w.copy_from_slice(&b[i..i + 8]);
-        h ^= u64::from_le_bytes(w).wrapping_mul(0x87c37b91114253d5);
-        h = h.rotate_left(31).wrapping_mul(0x4cf5ad432745937f);
-        i += 8;
+    const A: u64 = 0x87c37b91114253d5;
+    const B: u64 = 0x4cf5ad432745937f;
+    const S: u64 = 0x9e3779b97f4a7c15;
+    let word = |w: &[u8]| u64::from_le_bytes([w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]]);
+    let mix = |h: u64, w: u64| (h ^ w.wrapping_mul(A)).rotate_left(31).wrapping_mul(B);
+    let mut s = [S, S ^ A, S ^ B, S ^ A ^ B];
+    let mut wide = b.chunks_exact(32);
+    for c in &mut wide {
+        s = [mix(s[0], word(&c[..8])), mix(s[1], word(&c[8..16])), mix(s[2], word(&c[16..24])), mix(s[3], word(&c[24..32]))];
     }
-    while i < b.len() {
-        h = (h ^ u64::from(b[i])).wrapping_mul(0x100000001b3);
-        i += 1;
+    let mut h = s.into_iter().fold(S ^ b.len() as u64, mix);
+    let mut rest = wide.remainder().chunks_exact(8);
+    for w in &mut rest {
+        h = mix(h, word(w));
+    }
+    for &v in rest.remainder() {
+        h = (h ^ u64::from(v)).wrapping_mul(0x100000001b3);
     }
     h ^ (h >> 29)
 }
@@ -434,9 +440,20 @@ mod tests {
 
     #[test]
     fn edge_hash_and_edges() {
-        assert_eq!(edge_hash(&[]), 0x9e3779b97f4a7c15u64 ^ (0x9e3779b97f4a7c15u64 >> 29));
-        assert_eq!(edge_hash(&[0]), edge_hash(&[0]));
-        assert_ne!(edge_hash(&[0]), edge_hash(&[1]));
+        // every byte of every length counts, in its place
+        for len in [1usize, 7, 8, 9, 31, 32, 33, 40, 64, 100] {
+            let mut b: Vec<u8> = (0..len as u8).collect();
+            let h = edge_hash(&b);
+            assert_eq!(edge_hash(&b), h);
+            assert_ne!(edge_hash(&b[1..]), h);
+            for i in 0..len {
+                b[i] ^= 0x10;
+                assert_ne!(edge_hash(&b), h, "byte {i} of {len}");
+                b[i] ^= 0x10;
+            }
+        }
+        let (a, b) = ([[1u8; 8], [2; 8], [3; 8], [4; 8]].concat(), [[2u8; 8], [1; 8], [3; 8], [4; 8]].concat());
+        assert_ne!(edge_hash(&a), edge_hash(&b));
         // a page of 4 KiB, a range that starts mid-page: a shared head, one whole page, no tail
         let e = edges(0x1800, 0x2800, 4096);
         assert_eq!(e.head, (0x1800, 0x2000));

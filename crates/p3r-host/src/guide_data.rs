@@ -146,3 +146,42 @@ mod tests {
         assert_eq!(parse_maps(m, &["[anon:scudo:"]), [0x1000..0x2000]);
     }
 }
+
+/// How far around a known unit others are looked for: the two of a fight were 7 MiB apart.
+const BESIDE: u64 = 16 << 20;
+
+/// The parts of `hot` within [`BESIDE`] of a unit, apart from each other.
+pub fn beside(hot: &[Range<u64>], units: &[u64]) -> Vec<Range<u64>> {
+    let mut out = Vec::<Range<u64>>::new();
+    let mut units = units.to_vec();
+    units.sort_unstable();
+    for u in units {
+        let Some(r) = hot.iter().find(|r| r.contains(&u)) else { continue };
+        let (a, b) = (r.start.max((u & !4095).saturating_sub(BESIDE)), r.end.min((u & !4095) + BESIDE));
+        match out.last_mut().filter(|l| l.contains(&a)) {
+            Some(l) => l.end = b,
+            None => out.push(a..b),
+        }
+    }
+    out
+}
+/// The two units of a fight were 7 MiB apart.
+
+#[cfg(test)]
+mod beside_tests {
+    use super::*;
+
+    #[test]
+    fn known_units_are_looked_for_around_them_only() {
+        let m = 1u64 << 20;
+        let hot = [0x1000_0000..0x1000_0000 + 512 * m, 0x9000_0000..0x9000_0000 + 8 * m];
+        let (a, b) = (0x1000_0000 + 100 * m + 0x58, 0x1000_0000 + 107 * m);
+        // two near each other share one part
+        assert_eq!(beside(&hot, &[b, a]), [0x1000_0000 + 84 * m..0x1000_0000 + 123 * m]);
+        // far apart: one each; never outside the mapping
+        let c = 0x1000_0000 + 511 * m;
+        assert_eq!(beside(&hot, &[a, c, 0x9000_0000 + m]).len(), 3);
+        assert_eq!(beside(&hot, &[0x9000_0000 + m]), [0x9000_0000..0x9000_0000 + 8 * m]);
+        assert!(beside(&hot, &[0x5000]).is_empty());
+    }
+}

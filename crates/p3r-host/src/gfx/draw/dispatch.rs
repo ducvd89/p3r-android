@@ -441,6 +441,8 @@ pub unsafe fn dispatch<A: Api + Later>(api: &mut A, d: &mut Draw, s: &mut DState
         api.copy(cb, ib, c0.buf, &c[..if s.b.nvn2 != 0 { 2 } else { 1 }]);
         api.barrier(cb);
     }
+    #[cfg(all(target_os = "android", not(test)))]
+    crate::gfx::perf::passes::name(p.0, key);
     api.bind_pipeline(cb, p);
     if dp.ind != 0 {
         api.cmd_dispatch_indirect(cb, ib, io);

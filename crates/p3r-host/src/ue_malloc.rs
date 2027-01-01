@@ -57,8 +57,38 @@ fn align_of(n: usize, a: u32) -> usize {
     if (a > 16 || n > 128 * 1024) && a < 4096 { 4096 } else { a.max(16) }
 }
 
+/// A thread's own part of [`USED`]. Every thread of the game allocates all the time: one number for all
+/// of them had each wait for the others' cores.
+#[repr(align(64))]
+struct Part(AtomicI64);
+static PARTS: [Part; 64] = [const { Part(AtomicI64::new(0)) }; 64];
+/// A part this large goes into [`USED`].
+const PART_MAX: i64 = 1 << 20;
+
+fn part() -> &'static AtomicI64 {
+    #[cfg(target_os = "android")]
+    let t = {
+        let t: usize;
+        // SAFETY: reads the thread's own pointer register.
+        unsafe { std::arch::asm!("mrs {t}, tpidr_el0", t = out(reg) t, options(nomem, nostack, preserves_flags)) };
+        t
+    };
+    #[cfg(not(target_os = "android"))]
+    let t = 0usize;
+    &PARTS[(t >> 12 ^ t >> 18) % PARTS.len()].0
+}
+
 fn used(d: i64) {
+    let p = part();
+    if (p.fetch_add(d, Relaxed) + d).abs() < PART_MAX {
+        return;
+    }
+    let d = p.swap(0, Relaxed);
     let after = USED.fetch_add(d, SeqCst) + d;
+    // only read while it holds: every thread of the game comes here at every block
+    if after <= PEAK.load(Relaxed) {
+        return;
+    }
     let peak = PEAK.fetch_max(after, SeqCst);
     if after > peak && after >> 28 != peak >> 28 {
         crate::log!("[mem] Unreal heap up to {:.2} GB in use", after as f64 / 1_073_741_824.0);

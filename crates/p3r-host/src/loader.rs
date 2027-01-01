@@ -207,6 +207,11 @@ unsafe fn prepare_code(m: &mut Module) {
     }
     if m.name() == "main" {
         camera_shape(m);
+        let known = CStr::from_ptr(m.build_id.as_ptr()).to_bytes() == crate::profile::MAIN_BUILD.as_bytes();
+        let text = std::slice::from_raw_parts_mut(m.base.cast::<u32>(), m.ro_off as usize / 4);
+        if !crate::game_code::install(text, known) {
+            log!("[RED] main: not the known code: all costume textures are loaded at the start");
+        }
     }
 }
 

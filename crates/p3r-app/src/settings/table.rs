@@ -219,6 +219,51 @@ macro_rules! option_toggle {
     };
 }
 
+/// A toggle with a row: the game is told both ways, and a change reaches it at once.
+macro_rules! live_toggle {
+    ($t:expr) => {
+        Setting {
+            id: $t.env,
+            label: $t.label,
+            help: $t.help,
+            kind: Kind::Toggle,
+            mark: Mark::Live,
+            env: |c, env| add(env, $t.env, option_on(c.s, $t.env, true) as i32),
+            values: |_| BOTH.to_vec(),
+            get: |c| bool_row(option_on(c.s, $t.env, true)),
+            text: |_, v| on_off(v),
+            set: |_, v, fx| {
+                put_own(fx, &format!("opt_{}", $t.env), Value::Bool(v != 0));
+                fx.env($t.env, v);
+            },
+            ..NONE
+        }
+    };
+}
+
+/// A toggle with a row, on or off until the player chooses; the start reads it.
+macro_rules! start_toggle {
+    ($t:expr, $on:expr) => {
+        Setting {
+            id: $t.env,
+            label: $t.label,
+            help: $t.help,
+            kind: Kind::Toggle,
+            mark: Mark::Start($t.env),
+            env: |c, env| {
+                if option_on(c.s, $t.env, $on) {
+                    add(env, $t.env, 1);
+                }
+            },
+            values: |_| BOTH.to_vec(),
+            get: |c| bool_row(option_on(c.s, $t.env, $on)),
+            text: |_, v| on_off(v),
+            set: |_, v, fx| put_own(fx, &format!("opt_{}", $t.env), Value::Bool(v != 0)),
+            ..NONE
+        }
+    };
+}
+
 fn toggle_env(c: &Ctx, t: &Toggle, env: &mut Env) {
     if option_on(c.s, t.env, true) {
         add(env, t.env, 1);
@@ -566,8 +611,12 @@ fn pso_async(s: &Stored) -> bool {
     own_bool(s, "vk_pso_async").unwrap_or(true)
 }
 
+fn pso_threads(on: bool) -> i32 {
+    if on { 2 } else { 0 }
+}
+
 fn pso_env(c: &Ctx, env: &mut Env) {
-    add(env, "DM_VK_PSO_ASYNC", if pso_async(c.s) { 2 } else { 0 });
+    add(env, "DM_VK_PSO_ASYNC", pso_threads(pso_async(c.s)));
 }
 
 // ---- controls, picture, language (stored by earlier versions; the button layout has a row of its own)
@@ -845,7 +894,10 @@ pub const SETTINGS: &[Setting] = &[
     option_toggle!(game::WAIT_LIGHTING),
     option_toggle!(game::FREE_BUFFERS),
     group!(&game::UE_SHADOW),
+    group!(&game::UE_SHADOW_FEW),
+    group!(&game::UE_GLOW),
     group!(&game::UE_TEXTURE),
+    live_toggle!(game::TEX_BUDGET),
     group!(&game::UE_EFFECTS),
     group!(&game::UE_DISTANCE),
     group!(&game::UE_RES),
@@ -895,7 +947,7 @@ pub const SETTINGS: &[Setting] = &[
         id: "bf_fp16",
         label: "Half precision (FP16)",
         kind: Kind::Toggle,
-        mark: Mark::Start("DM_BF_FP16"),
+        mark: Mark::Live,
         values: |_| BOTH.to_vec(),
         get: |c| bool_row(bf_fp16(c.s)),
         text: |_, v| on_off(v),
@@ -909,11 +961,14 @@ pub const SETTINGS: &[Setting] = &[
     Setting {
         id: "fg_engine",
         label: "Engine",
-        mark: Mark::Start("DM_FG_ENGINE"),
+        mark: Mark::Live,
         values: |_| indexes(LSFG_ENGINES.len()),
         get: |c| LSFG_ENGINES.iter().position(|e| *e == lsfg_engine(c)).map_or(-1, |i| i as i64),
         text: engine_text,
-        set: |_, v, fx| put_global(fx, "fg_engine", Value::Str(LSFG_ENGINES[v as usize].into())),
+        set: |_, v, fx| {
+            put_global(fx, "fg_engine", Value::Str(LSFG_ENGINES[v as usize].into()));
+            fx.env("DM_FG_ENGINE", LSFG_ENGINES[v as usize]);
+        },
         dim: lsfg_off,
         ..NONE
     },
@@ -974,12 +1029,15 @@ pub const SETTINGS: &[Setting] = &[
         label: "Async shaders",
         help: "New shaders are built in the background: a short pop-in instead of a freeze.",
         kind: Kind::Toggle,
-        mark: Mark::Start("DM_VK_PSO_ASYNC"),
+        mark: Mark::Live,
         env: pso_env,
         values: |_| BOTH.to_vec(),
         get: |c| bool_row(pso_async(c.s)),
         text: |_, v| on_off(v),
-        set: |_, v, fx| put_own(fx, "vk_pso_async", Value::Bool(v != 0)),
+        set: |_, v, fx| {
+            put_own(fx, "vk_pso_async", Value::Bool(v != 0));
+            fx.env("DM_VK_PSO_ASYNC", pso_threads(v != 0));
+        },
         ..NONE
     },
     Setting {
@@ -1202,6 +1260,8 @@ pub const SETTINGS: &[Setting] = &[
         set: |_, v, fx| put_own(fx, "pause_return", Value::Bool(v != 0)),
         ..NONE
     },
+    start_toggle!(game::SKIP_WARNINGS, true),
+    start_toggle!(game::SKIP_MOVIE, false),
     Setting {
         id: "occlusion",
         label: "Occlusion culling",

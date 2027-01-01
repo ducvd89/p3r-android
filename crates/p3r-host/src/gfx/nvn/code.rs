@@ -242,6 +242,10 @@ pub fn bind(k: Kind, a: u64, n: u64) {
     if a == 0 || N.load(Relaxed) == 0 {
         return;
     }
+    // what follows only places the memory: nearly every bind is of memory placed long ago
+    if n != 0 && sys::pool_settled(a, n) {
+        return;
+    }
     if let Some((pa, pn, true)) = use_of(k, a, n) {
         sys::pool_need(pa as *const _, pn, c"a command naming an address in a shader-code pool");
     }

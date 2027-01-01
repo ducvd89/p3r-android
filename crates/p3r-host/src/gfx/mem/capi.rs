@@ -272,7 +272,7 @@ pub unsafe extern "C" fn mtl_pool_del(mem: *const c_void) {
 pub unsafe extern "C" fn mtl_pool_need(addr: *const c_void, len: u64, why: *const c_char) {
     // SAFETY: the caller gives a C string that lives for the call.
     let why = if why.is_null() { "" } else { &unsafe { CStr::from_ptr(why) }.to_string_lossy() };
-    pools::need(addr as u64, len, &why);
+    pools::need(addr as u64, len, || why);
 }
 
 /// As [`mtl_pool_need`]: a range the GPU never needs in one piece.

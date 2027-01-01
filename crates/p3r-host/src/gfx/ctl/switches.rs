@@ -126,20 +126,24 @@ impl Kind {
 }
 
 /// Switches read once, at start or when a device object is made.
-const RESTART: [&[u8]; 9] = [
+const RESTART: [&[u8]; 7] = [
     b"DM_RES_SCALE",
     b"DM_VK_DRIVER",
     b"DM_VK_HOOKDIR",
     b"DM_VK_PCACHE",
     b"DM_VK_SHLIB",
-    b"DM_LSFG_DLL",
     b"DM_CTL",
     b"DM_VK_PREWARM",
-    b"DM_VK_PSO_ASYNC",
 ];
 
 /// Switches the replay reads again after a change.
-const LIVE: [&[u8]; 13] = [
+const LIVE: [&[u8]; 19] = [
+    b"DM_VK_OWN_MIPS",
+    b"DM_LSFG_DLL",
+    b"DM_FG_ENGINE",
+    b"DM_BF_PERF",
+    b"DM_BF_FP16",
+    b"DM_VK_PSO_ASYNC",
     b"DM_VK_STATS",
     b"DM_VK_FSR",
     b"DM_VK_FSR_SHARP",
@@ -201,8 +205,8 @@ mod tests {
 
     #[test]
     fn the_tables_hold_the_c_names() {
-        assert_eq!(RESTART.len(), 9);
-        assert_eq!(LIVE.len(), 13);
+        assert_eq!(RESTART.len(), 7);
+        assert_eq!(LIVE.len(), 19);
         for k in RESTART.iter().chain(LIVE.iter()) {
             assert!(k.len() <= KEY_MAX, "{:?}", std::str::from_utf8(k));
         }

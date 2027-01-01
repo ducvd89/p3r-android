@@ -90,6 +90,8 @@ pub trait B2T {
         row: usize,
         span: usize,
     ) -> bool;
+    /// The smaller levels of our own, from the bytes that just filled level 0 (`tex/own_mips.rs`).
+    fn own_mips(&mut self, _cb: VkCommandBuffer, _im: *mut Img, _src: u64, _p: &Plan) {}
     /// `g_stat_ops++`.
     fn count_op(&mut self);
     /// `vkCmdCopyBuffer`.
@@ -322,6 +324,11 @@ pub fn copy(s: &mut dyn B2T, cb: VkCommandBuffer, c: &crate::gfx::nvn::rec::Copy
         let buf = if bounce { sb.buf } else { b };
         s.cmd_copy_buffer_to_image(cb, buf, unsafe { (*im).img }, &rg);
         s.img_written(im);
+        // SAFETY: the caller holds the image.
+        let (xl, w, h) = unsafe { ((*im).xl, (*im).w as i32, (*im).h as i32) };
+        if xl != 0 && lv == 0 && (c.r.xoffset, c.r.yoffset, c.r.width, c.r.height) == (0, 0, w, h) {
+            s.own_mips(cb, im, c.src, &p);
+        }
         if is3d {
             // Its pool slots name it now: a pool read later in this submission sees it.
             s.tex_slots_now(im);
@@ -535,6 +542,9 @@ mod tests {
             self.calls.push(format!("mirror {} {} +{:#x} {} {}", level, layer, soff, row, span));
             self.mirror_ok
         }
+        fn own_mips(&mut self, _cb: VkCommandBuffer, _im: *mut Img, src: u64, p: &Plan) {
+            self.calls.push(format!("own_mips {:#x} {}", src, p.row));
+        }
         fn count_op(&mut self) {
             self.calls.push("count_op".into());
         }
@@ -589,6 +599,20 @@ mod tests {
                 "barrier",
             ]
         );
+    }
+
+    #[test]
+    fn our_smaller_levels_follow_a_copy_of_the_whole_first_one_only() {
+        let mut r = Rec::new();
+        let mut c = b2t(&r, 1);
+        copy(&mut r, CB, &c, true, 0, 0);
+        assert_eq!(r.n("own_mips"), 0, "an image without any");
+        unsafe { (*r.im).xl = 6 };
+        copy(&mut r, CB, &c, true, 0, 0);
+        assert_eq!(r.n("own_mips 0x1000 256"), 1);
+        c.r.height = 16;
+        copy(&mut r, CB, &c, true, 0, 0);
+        assert_eq!(r.n("own_mips"), 1, "a part of it");
     }
 
     #[test]

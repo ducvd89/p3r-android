@@ -28,6 +28,7 @@ pub mod memo;
 pub mod mirror;
 pub mod mode;
 pub mod own;
+pub mod own_mips;
 pub mod paged;
 pub mod plan;
 pub mod pool_reads;

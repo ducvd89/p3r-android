@@ -122,6 +122,7 @@ pub fn written(im: *mut Img, mut color_level: i32, bc: Bc, file: &str, line: i32
     }
     // SAFETY: im is a live image.
     unsafe { (*im).gpu_owned = 1 };
+    super::own_mips::stale(&mut c, im);
     first::gpu_wrote(&mut c, im);
     // SAFETY: im is a live image.
     unsafe { (*im).last_fence = sys::fence_last() };

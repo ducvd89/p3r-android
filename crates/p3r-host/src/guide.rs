@@ -4,7 +4,7 @@
 //! Nothing here writes to the game. The date and the battle units have no fixed address, so they are
 //! found by their shape on a worker thread and then read again where they were found.
 
-use crate::guide_data::{parse_enemies, parse_maps, unit, Enemies, REC};
+use crate::guide_data::{beside, parse_enemies, parse_maps, unit, Enemies, REC};
 use crate::sys::{self, mem_read};
 use crate::{days, env, profile};
 use std::fmt::Write as _;
@@ -64,11 +64,25 @@ const HUD_MARK: [u32; 2] = [0x4470_0000, 0x4407_0000];
 /// The address of the HUD's date object found last, 0 none.
 static DATE_AT: AtomicU64 = AtomicU64::new(0);
 static DATE_BUSY: AtomicBool = AtomicBool::new(false);
+/// The mappings the HUD's date objects were in: a new HUD's comes from the same pool.
+static DATE_HOT: Mutex<Vec<Range<u64>>> = Mutex::new(Vec::new());
+/// A new day can come with a new HUD, and the old one's object keeps the old day: searched again everywhere
+/// these seconds after each scene step, until the day has changed. The new day's HUD can come long after the
+/// step: a day change plays a scene of its own first. Without the game's step counter (no enemy table) it is
+/// searched where it was this often instead: some 300 ms of a core each time.
+const DATE_HOT_EVERY: Duration = Duration::from_secs(10);
+const DATE_AFTER_STEP: [u64; 14] = [1, 4, 8, 12, 16, 20, 24, 28, 32, 36, 41, 46, 52, 58];
 
 struct Calendar {
     epoch: Option<i64>,
     polls: u32,
     next: Option<Instant>,
+    next_hot: Option<Instant>,
+    /// The full searches still due since the last scene step, soonest last.
+    due: Vec<Instant>,
+    /// The scene steps are known, and a fight is on.
+    steps: bool,
+    fight: bool,
     wait: Duration,
     /// "MM-DD", the date last read; empty before the first.
     date: String,
@@ -77,7 +91,7 @@ struct Calendar {
 
 impl Calendar {
     const fn new() -> Self {
-        Calendar { epoch: None, polls: 0, next: None, wait: Duration::ZERO, date: String::new(), live: false }
+        Calendar { epoch: None, polls: 0, next: None, next_hot: None, due: Vec::new(), steps: false, fight: false, wait: Duration::ZERO, date: String::new(), live: false }
     }
 
     fn poll(&mut self) {
@@ -97,14 +111,29 @@ impl Calendar {
         let read = (at != 0 && mem_read(at, &mut raw)).then(|| days::agrees(epoch, &raw)).flatten();
         self.live = read.is_some();
         if let Some((m, d)) = read {
-            self.date = format!("{m:02}-{d:02}");
+            let date = format!("{m:02}-{d:02}");
+            if date != self.date {
+                log!("[guide] calendar: {} → {date} at {}", self.date, wall());
+                self.date = date;
+                self.due.clear();
+            }
             self.wait = Duration::ZERO;
         } else if at != 0 {
             DATE_AT.store(0, SeqCst);
         }
-        if DATE_BUSY.load(SeqCst) || self.next.is_some_and(|t| now < t) {
+        // no day changes in a fight
+        if DATE_BUSY.load(SeqCst) || self.fight && self.live {
             return;
         }
+        let stepped = self.due.last().is_some_and(|&t| now >= t);
+        if !stepped && self.next.is_some_and(|t| now < t) {
+            if self.live && !self.steps && self.next_hot.is_none_or(|t| now >= t) {
+                self.next_hot = Some(now + DATE_HOT_EVERY);
+                spawn(&DATE_BUSY, "p3r-date", move || find_date(epoch, false));
+            }
+            return;
+        }
+        self.due.retain(|&t| now < t);
         // Found: searched again every minute, since a loaded save or a new scene makes a new HUD.
         // Not found: 10 s later, then twice as long each time up to a minute.
         let wait = if self.live {
@@ -114,7 +143,13 @@ impl Calendar {
             self.wait
         };
         self.next = Some(now + wait);
-        spawn(&DATE_BUSY, "p3r-date", move || find_date(epoch));
+        spawn(&DATE_BUSY, "p3r-date", move || find_date(epoch, true));
+    }
+
+    /// The game started a scene step: a day changes only across one.
+    fn stepped(&mut self) {
+        let now = Instant::now();
+        self.due = DATE_AFTER_STEP.iter().rev().map(|&s| now + Duration::from_secs(s)).collect();
     }
 }
 
@@ -132,24 +167,21 @@ fn spawn(busy: &'static AtomicBool, name: &str, f: impl FnOnce() + Send + 'stati
     }
 }
 
-fn find_date(epoch: i64) {
+fn find_date(epoch: i64, full: bool) {
     let t0 = Instant::now();
-    let mut ranges = ranges_named(&[GUEST, HEAP]);
-    ranges.extend(sys::modules().iter().filter(|m| m.loaded.load(SeqCst) != 0).map(|m| m.base_addr()..m.base_addr() + m.size as u64));
-    let (mut agree, mut marked) = (0u32, 0u32);
+    let mut ranges = if full { ranges_named(&[GUEST, HEAP]) } else { lock(&DATE_HOT).clone() };
+    ranges.extend(sys::modules().iter().filter(|m| full && m.loaded.load(SeqCst) != 0).map(|m| m.base_addr()..m.base_addr() + m.size as u64));
+    let mut marked = 0u32;
     let mut best: Option<(u32, u64)> = None;
-    scan(&ranges, 16, |at, b| {
-        for o in (HUD_MARK_BEFORE..CHUNK.min(b.len().saturating_sub(15))).step_by(4) {
-            // the month first: most words fail it
-            if !(1..=12).contains(&days::read_u32(b, o + 4)) || days::agrees(epoch, &b[o..o + 16]).is_none() {
-                continue;
-            }
-            agree += 1;
-            let mark = o - HUD_MARK_BEFORE;
-            if [days::read_u32(b, mark), days::read_u32(b, mark + 4)] != HUD_MARK {
+    let mut hot = Vec::<Range<u64>>::new();
+    scan(&ranges, 64, |at, b| {
+        for mark in days::marks(b, CHUNK, HUD_MARK) {
+            let o = mark + HUD_MARK_BEFORE;
+            if b.len() < o + 16 || days::agrees(epoch, &b[o..o + 16]).is_none() {
                 continue;
             }
             marked += 1;
+            hot.extend(ranges.iter().find(|r| r.contains(&at)).filter(|r| hot.len() < 4 && !hot.contains(r)).cloned());
             // Earlier HUDs keep their days: the latest day is today, since the calendar only goes forward
             let n = days::read_u32(b, o);
             if best.is_none_or(|(most, _)| n > most) {
@@ -160,9 +192,17 @@ fn find_date(epoch: i64) {
     });
     let (m, d) = best.map_or((0, 0), |(n, _)| days::to_month_day(epoch + i64::from(n)));
     if let Some((_, at)) = best {
-        DATE_AT.store(at, SeqCst);
+        if DATE_AT.swap(at, SeqCst) != at && !full {
+            log!("[guide] calendar: today {m}/{d}, in a new object found where the last one was");
+        }
     }
-    log!("[guide] calendar: {agree} object(s) agree with it, {marked} with the HUD's mark; today {m}/{d} ({} ms)", t0.elapsed().as_millis());
+    if !full {
+        return;
+    }
+    if !hot.is_empty() {
+        *lock(&DATE_HOT) = hot;
+    }
+    log!("[guide] calendar: {marked} object(s) with the HUD's mark agree with it; today {m}/{d} ({} ms)", t0.elapsed().as_millis());
 }
 
 static ENEMIES: OnceLock<Enemies> = OnceLock::new();
@@ -185,11 +225,20 @@ static NEAR: AtomicU32 = AtomicU32::new(0);
 static NEAR_LOGGED: AtomicU32 = AtomicU32::new(0);
 
 fn find_units(t: &'static Enemies, full: bool) {
-    let ranges = if full { ranges_named(&[HEAP]) } else { lock(&FOUND).hot.clone() };
+    let (known, ranges) = if full {
+        (Vec::new(), ranges_named(&[HEAP]))
+    } else {
+        let f = lock(&FOUND);
+        (f.units.clone(), if f.units.is_empty() { f.hot.clone() } else { beside(&f.hot, &f.units) })
+    };
     let (mut units, mut hot, mut near) = (Vec::new(), Vec::<Range<u64>>::new(), 0);
     let mut others = String::new();
     scan(&ranges, 0x200, |at, b| {
         for o in (0..CHUNK.min((b.len() + 1).saturating_sub(REC))).step_by(4) {
+            // the second word of every unit; the shape with another header is only for the log
+            if !full && days::read_u32(b, o + 4) != 2 {
+                continue;
+            }
             match unit(t, &b[o..o + REC]) {
                 Some(u) if u.live && u.exact => {
                     units.push(at + o as u64);
@@ -221,8 +270,19 @@ fn find_units(t: &'static Enemies, full: bool) {
     if full || !units.is_empty() {
         f.units = units;
     }
-    if !hot.is_empty() {
+    // around known units only parts of the mappings were searched: the whole ones stay
+    if !hot.is_empty() && known.is_empty() {
         f.hot = hot;
+    }
+}
+
+/// How long after a search the next one comes, in the mappings with units and in the whole heap. With the
+/// units found their HP is read where they are: a search is only for an enemy that joins later.
+fn pauses(fast: bool, found: bool) -> (Duration, Duration) {
+    match (fast, found) {
+        (_, true) => (Duration::from_secs(1), Duration::from_secs(20)),
+        (true, _) => (Duration::from_millis(50), Duration::from_secs(1)),
+        _ => (Duration::from_millis(250), Duration::from_secs(4)),
     }
 }
 
@@ -243,6 +303,8 @@ struct Battle {
     seq: Option<u64>,
     core: Option<u64>,
     last_seq: Option<u32>,
+    /// A scene step since [`frame`] last asked.
+    stepped: bool,
     fight: bool,
     entered: u32,
     ids: String,
@@ -259,6 +321,7 @@ impl Battle {
             seq: None,
             core: None,
             last_seq: None,
+            stepped: false,
             fight: false,
             entered: 0,
             ids: String::new(),
@@ -336,6 +399,7 @@ impl Battle {
         {
             let q = u32::from_le_bytes(b);
             let was = self.last_seq.replace(q);
+            self.stepped |= was.is_some_and(|w| w != q);
             if was.is_some_and(|w| w != q) && !self.fight && self.ids.is_empty() {
                 self.entered += 1;
                 // The units come 2 to 3 s later: searched every 50 ms until then
@@ -380,10 +444,11 @@ impl Battle {
         }
         let fast = self.ids.is_empty() && self.fast_until.is_some_and(|u| now < u);
         let full = self.next_full.is_none_or(|n| now >= n) || lock(&FOUND).hot.is_empty();
+        let (next, next_full) = pauses(fast, !self.ids.is_empty());
         if full {
-            self.next_full = Some(now + Duration::from_secs(if fast { 1 } else { 4 }));
+            self.next_full = Some(now + next_full);
         }
-        self.next = Some(now + Duration::from_millis(if fast { 50 } else { 250 }));
+        self.next = Some(now + next);
         spawn(&UNITS_BUSY, "p3r-battle", move || find_units(t, full));
     }
 }
@@ -402,8 +467,12 @@ pub fn frame() {
     let mut g = lock(&GUIDE);
     g.frames += 1;
     if g.frames.is_multiple_of(REFRESH_EVERY) {
+        (g.calendar.steps, g.calendar.fight) = (g.battle.seq.is_some(), g.battle.fight);
         g.calendar.poll();
         g.battle.poll();
+        if std::mem::take(&mut g.battle.stepped) {
+            g.calendar.stepped();
+        }
     }
 }
 

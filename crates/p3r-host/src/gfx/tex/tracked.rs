@@ -70,6 +70,11 @@ pub fn edges_take(im: *mut Img) {
         let e = plan::edges((*im).mem as usize, (*im).L.size as usize, pg);
         (*im).edge_h[0] = if e.head.1 > e.head.0 { plan::edge_hash(slice(e.head)) } else { 0 };
         (*im).edge_h[1] = if e.tail.1 > e.tail.0 { plan::edge_hash(slice(e.tail)) } else { 0 };
+        if (*im).open != 0 {
+            // the pages between them answer for themselves (`open_clean`)
+            (*im).edged = 1;
+            return;
+        }
         (*im).edged = !sys::dirty_since_span((*im).span, (*im).mem.cast(), (*im).L.size as usize, (*im).stamp) as i32;
     }
 }
@@ -118,6 +123,12 @@ pub fn edges_clean(c: &mut Cache, im: *mut Img) -> bool {
         (*im).stamp = st;
         edges_take(im);
         c.up.edge_skips += 1;
+        (*im).beside = (*im).beside.saturating_add(1);
+        let ends = (e.head.1 - e.head.0) + (e.tail.1 - e.tail.0);
+        if (*im).beside >= BESIDE && (*im).beside != SHUT && ends <= OPEN_MAX && (*im).edged != 0 && open_on() {
+            (*im).open = 1;
+            c.up.opened += 1;
+        }
         if c.up.edge_skips <= 8 {
             sys::log(&format!(
                 "texture serial {} {}x{} format {:#x}: only shared pages written beside it, re-upload skipped ({} so far)",
@@ -128,12 +139,161 @@ pub fn edges_clean(c: &mut Cache, im: *mut Img) -> bool {
     }
 }
 
+// ---- open images ----
+//
+// The game packs the small buffers it fills anew every frame next to each other and next to textures.
+// Protected, every one of them costs an `mprotect`, a fault at the game's next write beside it and the
+// `mprotect` that releases it: 330 times a frame in the mall, with nothing to upload again. An open image
+// leaves its shared ends writable and answers by their hashes instead.
+
+/// An image up to this size is open from its first upload; larger ones once their neighbours were written
+/// [`BESIDE`] times and their shared ends are no more than this.
+const OPEN_MAX: usize = 16 << 10;
+const BESIDE: u8 = 3;
+/// `beside` of an image that must not be open again.
+const SHUT: u8 = u8::MAX;
+
+/// `DM_VK_OPEN_ENDS`, live: 0 = every image is protected whole.
+pub fn open_on() -> bool {
+    crate::vka_env!("DM_VK_OPEN_ENDS", 1) != 0
+}
+
+/// The stamp of an upload and the protection its storage gets, before a byte of it is read.
+///
+/// # Safety
+/// `im` is a live image over `t`.
+unsafe fn begin(c: &mut Cache, im: *mut Img, t: &TexObj) {
+    let (mem, size) = (t.mem as usize, t.l.size as usize);
+    unsafe {
+        (*im).stamp = sys::dirty_now();
+        let dense = (*im).vpool.is_null() && !(*im).span.is_null() && mem == (*im).mem as usize && size == (*im).L.size as usize;
+        if (*im).open == 0 && dense && size <= OPEN_MAX && (*im).beside == 0 && open_on() && sys::guest_unmapped(mem, size) == 0 {
+            (*im).open = 1;
+            c.up.opened += 1;
+        }
+        if (*im).open == 0 {
+            sys::dirty_protect(t.mem.cast(), size);
+        } else if let Some((a, e)) = plan::edges(mem, size, block()).inner {
+            sys::dirty_protect((a as *const u8).cast(), e - a);
+        }
+    }
+}
+
+/// Whether an open image's storage is as it was uploaded. Else its next upload takes all of it, and an
+/// image above [`OPEN_MAX`] is protected whole again.
+///
+/// # Safety
+/// `im` is a live image with `open` set.
+pub unsafe fn open_clean(c: &mut Cache, im: *mut Img) -> bool {
+    unsafe {
+        let (mem, size) = ((*im).mem as usize, (*im).L.size as usize);
+        let t0 = ticks();
+        let e = plan::edges(mem, size, block());
+        let ends = (e.head.1 - e.head.0) + (e.tail.1 - e.tail.0);
+        // tracking in larger blocks since makes the shared ends longer
+        let valid = (*im).edged != 0 && ends <= OPEN_MAX && sys::guest_unmapped(mem, size) == 0;
+        let clean = valid
+            && !e.inner.is_some_and(|(a, z)| sys::dirty_since_span((*im).span, (a as *const u8).cast(), z - a, (*im).stamp))
+            && (e.head.1 == e.head.0 || plan::edge_hash(slice(e.head)) == (*im).edge_h[0])
+            && (e.tail.1 == e.tail.0 || plan::edge_hash(slice(e.tail)) == (*im).edge_h[1]);
+        c.up.open_checks += 1;
+        c.up.open_bytes += ends as u64;
+        c.up.open_ticks += ticks().wrapping_sub(t0);
+        if clean {
+            // memory nobody writes near costs nothing when protected, and its hash costs at every check
+            if c.up.open_scans & 15 == 0 {
+                (*im).quiet += 1;
+                if (*im).quiet >= 4 << (*im).closed.min(5) {
+                    (*im).quiet = 0;
+                    (*im).closed = (*im).closed.saturating_add(1);
+                    close(im);
+                    (*im).beside = 1;
+                }
+            }
+            return true;
+        }
+        (*im).quiet = 0;
+        c.up.open_changed += 1;
+        if !valid || size > OPEN_MAX {
+            (*im).open = 0;
+            (*im).beside = if valid { 0 } else { SHUT };
+        }
+        // every page counts as written: the ends' writes left no mark
+        (*im).stamp = 0;
+        false
+    }
+}
+
+/// An open image is protected whole from now on. One whose ends changed meanwhile counts as written.
+pub fn shut(im: *mut Img) {
+    if im.is_null() {
+        return;
+    }
+    // SAFETY: im is a live image.
+    unsafe {
+        if (*im).open == 0 {
+            return;
+        }
+        (*im).beside = SHUT;
+        close(im);
+    }
+}
+
+/// As [`shut`], for an open image that may be open again.
+///
+/// # Safety
+/// `im` is a live image with `open` set.
+unsafe fn close(im: *mut Img) {
+    unsafe {
+        (*im).open = 0;
+        let (mem, size) = ((*im).mem as usize, (*im).L.size as usize);
+        let now = sys::dirty_now();
+        sys::dirty_protect((*im).mem.cast(), size);
+        let e = plan::edges(mem, size, block());
+        let same = (*im).edged != 0
+            && sys::guest_unmapped(mem, size) == 0
+            && !e.inner.is_some_and(|(a, z)| sys::dirty_since_span((*im).span, (a as *const u8).cast(), z - a, (*im).stamp))
+            && (e.head.1 == e.head.0 || plan::edge_hash(slice(e.head)) == (*im).edge_h[0])
+            && (e.tail.1 == e.tail.0 || plan::edge_hash(slice(e.tail)) == (*im).edge_h[1]);
+        (*im).stamp = if same { now } else { 0 };
+    }
+}
+
+/// The processor's counter, for the statistics.
+fn ticks() -> u64 {
+    #[cfg(target_arch = "aarch64")]
+    {
+        let v: u64;
+        // SAFETY: the virtual counter.
+        unsafe { std::arch::asm!("mrs {v}, cntvct_el0", v = out(reg) v, options(nomem, nostack, preserves_flags)) };
+        v
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    0
+}
+
+/// A tick of it in ms.
+pub fn tick_ms() -> f64 {
+    #[cfg(target_arch = "aarch64")]
+    {
+        let f: u64;
+        // SAFETY: the counter's frequency.
+        unsafe { std::arch::asm!("mrs {f}, cntfrq_el0", f = out(reg) f, options(nomem, nostack, preserves_flags)) };
+        1e3 / f.max(1) as f64
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    0.0
+}
+
 /// `upload_tracked`: stamp, protect, then read. A write during the copy is seen at the next check.
 pub fn upload_tracked(c: &mut Cache, im: *mut Img, t: &TexObj, cb: VkCommandBuffer) {
     // SAFETY: im is a live image.
     unsafe {
-        (*im).stamp = sys::dirty_now();
-        sys::dirty_protect(t.mem.cast(), t.l.size as usize);
+        begin(c, im, t);
+        if crate::vka_env!("DM_VK_UP_TRACE", 0) != 0 {
+            let e = c.up.sorts.entry((t.d.target as u32, t.d.format as u32, t.l.size as u64, (*im).gw_seen == 0 && (*im).edge_h == [0; 2])).or_default();
+            *e = (e.0 + 1, e.1 + t.l.size as u64);
+        }
         (*im).tf_up = c.tf_epoch;
     }
     edges_take(im);
@@ -306,8 +466,7 @@ pub fn rows(c: &mut Cache, im: *mut Img, t: &TexObj, cb: VkCommandBuffer, lo: u6
     // SAFETY: im is a live image.
     let old = unsafe {
         let old = (*im).stamp;
-        (*im).stamp = sys::dirty_now();
-        sys::dirty_protect(t.mem.cast(), t.l.size as usize);
+        begin(c, im, t);
         old
     };
     edges_take(im);
@@ -366,6 +525,10 @@ pub fn bands(c: &mut Cache, im: *mut Img, t: &TexObj, cb: VkCommandBuffer, lo: u
     if !plan::bands_ok(&i, !unsafe { (*im).vpool }.is_null(), unsafe { (*im).m.z() }, unsafe { (*im).L.size } as u64) {
         return false;
     }
+    // SAFETY: im is a live image.
+    if unsafe { (*im).xl } != 0 {
+        return false; // whole, so that our smaller levels follow
+    }
     let (v, seen) = gw_content(c, t.mem as u64, t.l.size as u64);
     if v.is_some() || unmapped_content(t).is_some() {
         return false;
@@ -373,8 +536,7 @@ pub fn bands(c: &mut Cache, im: *mut Img, t: &TexObj, cb: VkCommandBuffer, lo: u
     // SAFETY: im is a live image.
     unsafe {
         (*im).gw_seen = seen;
-        (*im).stamp = sys::dirty_now();
-        sys::dirty_protect(t.mem.cast(), t.l.size as usize);
+        begin(c, im, t);
     }
     edges_take(im);
     let mut up = 0u64;

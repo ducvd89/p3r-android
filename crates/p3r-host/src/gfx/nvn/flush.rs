@@ -16,6 +16,7 @@
 use super::obj::{pool_flags, tex_flags, Tex};
 use super::sys;
 use crate::gfx::tex_layout::TARGET_BUFFER;
+use std::collections::BTreeMap;
 use std::ffi::{c_int, c_void};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering::*};
@@ -168,7 +169,37 @@ struct FlushTex {
 }
 
 /// `g_ft`: the textures the CPU fills in place, under [`FT`].
-static FT: Shared<Vec<FlushTex>> = Shared::new(Vec::new());
+static FT: Shared<Filled> = Shared::new(Filled { v: Vec::new(), at: BTreeMap::new() });
+
+/// The registered textures and where each serial is: thousands are registered, and the game makes and
+/// drops more than a hundred a frame.
+struct Filled {
+    v: Vec<FlushTex>,
+    at: BTreeMap<u64, usize>,
+}
+
+impl Filled {
+    fn push(&mut self, e: FlushTex) {
+        self.remove(e.t.serial);
+        self.at.insert(e.t.serial, self.v.len());
+        self.v.push(e);
+    }
+
+    #[cfg(test)]
+    fn clear(&mut self) {
+        self.v.clear();
+        self.at.clear();
+    }
+
+    fn remove(&mut self, serial: u64) {
+        let Some(i) = self.at.remove(&serial) else { return };
+        // the last entry moves into its place
+        self.v.swap_remove(i);
+        if let Some(e) = self.v.get(i) {
+            self.at.insert(e.t.serial, i);
+        }
+    }
+}
 
 /// `g_ft_marks`: flushes that marked a registered texture.
 static FT_MARKS: AtomicU64 = AtomicU64::new(0);
@@ -210,10 +241,7 @@ pub fn del(serial: u64) {
     if serial == 0 {
         return;
     }
-    let mut g = FT.lock();
-    if let Some(i) = g.iter().position(|e| e.t.serial == serial) {
-        g.swap_remove(i);
-    }
+    FT.lock().remove(serial);
 }
 
 /// `nvn_ft_tracked`: registered and not resolved yet, so its storage holds whatever the CPU has written.
@@ -221,7 +249,7 @@ fn tracked(serial: u64) -> bool {
     if !ft_on() || serial == 0 {
         return false;
     }
-    FT.lock().iter().any(|e| e.t.serial == serial)
+    FT.lock().at.contains_key(&serial)
 }
 
 #[unsafe(no_mangle)]
@@ -238,14 +266,15 @@ pub fn flush(a: u64, n: u64) {
     let b = a.wrapping_add(n);
     let mut g = FT.lock();
     let mut i = 0;
-    while i < g.len() {
-        if g[i].mem < b && a < g[i].mem.wrapping_add(g[i].size) {
+    while i < g.v.len() {
+        if g.v[i].mem < b && a < g.v[i].mem.wrapping_add(g.v[i].size) {
             #[cfg(all(target_os = "android", not(test)))]
             // SAFETY: the entry owns its texture object.
-            unsafe { mtl_tex_flushed(&g[i].t) };
+            unsafe { mtl_tex_flushed(&g.v[i].t) };
             FT_MARKS.fetch_add(1, Relaxed);
             // The last entry moves into its place and that place is looked at again.
-            g.swap_remove(i);
+            let serial = g.v[i].t.serial;
+            g.remove(serial);
         } else {
             i += 1;
         }
@@ -254,7 +283,7 @@ pub fn flush(a: u64, n: u64) {
 
 /// `nvn_ft_stats`: textures registered now, and flushes that marked one so far.
 pub fn stats() -> (u64, u64) {
-    (FT.lock().len() as u64, FT_MARKS.load(Relaxed))
+    (FT.lock().v.len() as u64, FT_MARKS.load(Relaxed))
 }
 
 #[unsafe(no_mangle)]
@@ -270,7 +299,7 @@ pub unsafe extern "C" fn nvn_ft_stats(registered: *mut u64, marks: *mut u64) {
 /// Whether a texture is registered at all, whatever the rule says: [`add_tex`] decided that once.
 #[cfg(test)]
 pub fn registered(mem: u64, size: u64, serial: u64) -> bool {
-    FT.lock().iter().any(|e| e.mem == mem && e.size == size && e.t.serial == serial)
+    FT.lock().v.iter().any(|e| e.mem == mem && e.size == size && e.t.serial == serial)
 }
 
 #[cfg(test)]
@@ -358,21 +387,21 @@ mod tests {
         let before = FT_MARKS.load(Relaxed);
         flush(0xA000 + 0x150, 0x10); // touches the third only
         assert_eq!(FT_MARKS.load(Relaxed), before + 1);
-        assert_eq!(FT.lock().len(), 2);
+        assert_eq!(FT.lock().v.len(), 2);
         // A flush over the other two: the last entry moves into the first's place and is looked at again.
         flush(0xA100, 0x300);
         assert_eq!(FT_MARKS.load(Relaxed), before + 3);
-        assert!(FT.lock().is_empty());
+        assert!(FT.lock().v.is_empty());
         // A flush outside every entry marks nothing.
         FT.lock().push(FlushTex { mem: 0xB000, size: 0x100, t: tex(0, 0, 9, &raw const p as *mut Pool) });
         flush(0xC000, 0x10);
         assert_eq!(FT_MARKS.load(Relaxed), before + 3);
-        assert_eq!(FT.lock().len(), 1);
+        assert_eq!(FT.lock().v.len(), 1);
         // The rule off: nothing is marked and nothing is removed.
         sys::set_tex_follow(0);
         flush(0xB000, 0x100);
         assert_eq!(FT_MARKS.load(Relaxed), before + 3);
-        assert_eq!(FT.lock().len(), 1);
+        assert_eq!(FT.lock().v.len(), 1);
         sys::set_tex_follow(1);
         FT.lock().clear();
     }

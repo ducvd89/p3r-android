@@ -42,9 +42,43 @@ pub fn agrees(epoch: i64, p: &[u8]) -> Option<(u32, u32)> {
     (to_month_day(z) == (m, d) && weekday(z) == w).then_some((m, d))
 }
 
+/// Where the two words `mark` stand in the first `end` bytes of `b`, at multiples of 4. Memory without the
+/// first word is passed 64 bytes at a time: a search goes through gigabytes.
+pub fn marks(b: &[u8], end: usize, mark: [u32; 2]) -> Vec<usize> {
+    let word = |w: &[u8]| u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
+    let mut out = Vec::new();
+    for (i, block) in b[..end.min(b.len())].chunks(64).enumerate() {
+        if !block.chunks_exact(4).fold(false, |any, w| any | (word(w) == mark[0])) {
+            continue;
+        }
+        for o in (i * 64..i * 64 + block.len()).step_by(4) {
+            if b.len() >= o + 8 && read_u32(b, o) == mark[0] && read_u32(b, o + 4) == mark[1] {
+                out.push(o);
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marks_are_found_across_blocks_and_up_to_the_end() {
+        let mut b = vec![0u8; 256];
+        let mut put = |o: usize, v: [u32; 2]| {
+            b[o..o + 4].copy_from_slice(&v[0].to_le_bytes());
+            b[o + 4..o + 8].copy_from_slice(&v[1].to_le_bytes());
+        };
+        for o in [0, 60, 132, 200] {
+            put(o, [7, 9]);
+        }
+        put(100, [7, 8]);
+        assert_eq!(marks(&b, 200, [7, 9]), [0, 60, 132]);
+        assert_eq!(marks(&b, 256, [7, 9]), [0, 60, 132, 200]);
+        assert_eq!(marks(&b[..204], 256, [7, 9]), [0, 60, 132]);
+    }
 
     #[test]
     fn dates_go_both_ways() {

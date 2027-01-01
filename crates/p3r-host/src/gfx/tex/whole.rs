@@ -28,6 +28,16 @@ pub struct Counts {
     /// Uploads that applied pending GPU writes.
     pub gw_over: u64,
     pub edge_skips: u64,
+    /// `DM_VK_UP_TRACE`: uploads since the last line by target, format, size and whether it was the first.
+    pub sorts: std::collections::HashMap<(u32, u32, u64, bool), (u32, u64)>,
+    /// Images opened so far (`tracked::open_clean`), their checks, the bytes hashed for them, the counter
+    /// ticks that took, and the checks that found a change.
+    pub opened: u64,
+    pub open_checks: u64,
+    pub open_scans: u64,
+    pub open_bytes: u64,
+    pub open_ticks: u64,
+    pub open_changed: u64,
 }
 
 /// `g_up_ns` and `g_up_bytes`: read without the lock.
@@ -59,6 +69,7 @@ pub fn upload(c: &mut Cache, im: *mut Img, t: &TexObj, cb: VkCommandBuffer) {
     }
     let t0 = sys::now_ns();
     let nb = upload_whole(c, im, t, cb);
+    super::own_mips::from_storage(c, im, t, cb);
     UP_NS.fetch_add(sys::now_ns().wrapping_sub(t0), Ordering::Relaxed);
     UP_BYTES.fetch_add(nb, Ordering::Relaxed);
 }

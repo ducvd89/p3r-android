@@ -438,6 +438,8 @@ pub struct Make {
     pub push_desc: bool,
     /// `vka_up_here`, the replay's command buffer and whether a pass is open in it.
     pub up_here: bool,
+    /// `DM_VK_BAR_SCOPE=0`.
+    pub bar_full: bool,
     pub rp_cb: usize,
     pub rp_open: bool,
     /// `vka_up_begin` answers null: no batch can be begun.
@@ -525,6 +527,7 @@ impl Default for Make {
             wg_x: 1 << 16,
             push_desc: true,
             up_here: false,
+            bar_full: false,
             rp_cb: 0,
             rp_open: false,
             up_begin_null: false,
@@ -2613,12 +2616,58 @@ pub fn gpu_addr_run(addr: u64, n: u64) -> (u64, VkBuffer, u64) {
     (n, VkBuffer(0x5e6), addr & 0xffff)
 }
 
-/// `vka_barrier`: a full barrier over everything.
-pub fn full_barrier(cb: VkCommandBuffer) {
+/// The layout of a new image nothing used yet, before the copies that fill it.
+pub fn img_new_barrier(cb: VkCommandBuffer, img: VkImage, aspect: u32, to: VkImageLayout) {
     #[cfg(all(target_os = "android", not(test)))]
     {
-        super::barrier::full(cb);
+        super::barrier::image_new(cb, img, aspect, to);
     }
+    #[cfg(not(all(target_os = "android", not(test))))]
+    {
+        let _ = (cb, aspect);
+        push("imgnew", img.0, to as u64);
+    }
+}
+
+/// `DM_VK_BAR_SCOPE`.
+pub fn bar_scope() -> bool {
+    #[cfg(not(test))]
+    {
+        super::barrier::scope()
+    }
+    #[cfg(test)]
+    {
+        !make().bar_full
+    }
+}
+
+/// A barrier scoped to what is known, where a full one was.
+pub fn scoped_barrier(cb: VkCommandBuffer, s: super::barrier::Scope) {
+    super::barrier::CAUSES.scoped();
+    #[cfg(all(target_os = "android", not(test)))]
+    {
+        super::barrier::stages(cb, s.0, s.1, s.2, s.3);
+    }
+    #[cfg(not(all(target_os = "android", not(test))))]
+    {
+        let _ = cb;
+        push("scopebar", u64::from(s.0), u64::from(s.1));
+    }
+}
+
+/// `vka_barrier`: a full barrier over everything.
+pub fn full_barrier(cb: VkCommandBuffer) {
+    full_barrier_for(cb, super::barrier::Why::Texture);
+}
+
+/// The same, counted for `why`.
+pub fn full_barrier_for(cb: VkCommandBuffer, why: super::barrier::Why) {
+    #[cfg(all(target_os = "android", not(test)))]
+    {
+        super::barrier::full(cb, why);
+    }
+    #[cfg(not(all(target_os = "android", not(test))))]
+    let _ = why;
     #[cfg(not(all(target_os = "android", not(test))))]
     push("fullbar", cb.0 as u64, 0);
 }

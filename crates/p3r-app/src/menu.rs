@@ -169,9 +169,23 @@ impl<'a> Menu<'a> {
     }
 
     fn graphics(&self) -> Vec<Row> {
-        let groups = [&game::UE_RES, &game::UE_UPSCALE, &game::UE_SHADOW, &game::UE_TEXTURE, &game::UE_EFFECTS, &game::UE_DISTANCE];
+        let groups = [
+            &game::UE_RES,
+            &game::UE_UPSCALE,
+            &game::UE_SHADOW,
+            &game::UE_SHADOW_FEW,
+            &game::UE_GLOW,
+            &game::UE_TEXTURE,
+            &game::UE_EFFECTS,
+            &game::UE_DISTANCE,
+        ];
         let mut out = vec![self.setting("fps_cap"), self.setting("output")];
-        out.extend(groups.iter().map(|g| self.setting(g.id)));
+        for g in groups {
+            out.push(self.setting(g.id));
+            if g.id == game::UE_TEXTURE.id {
+                out.push(self.setting(game::TEX_BUDGET.env));
+            }
+        }
         out.push(self.setting("crt"));
         out.push(action(
             "driver",
@@ -190,14 +204,10 @@ impl<'a> Menu<'a> {
                 ..row("multiplier", RowKind::Choice, "Multiplier", "Not in this build")
             }];
         }
-        let mut out: Vec<Row> = ["multiplier", "lsfg_target", "lsfg_flow", "bf_perf", "bf_fp16", "fg_engine"]
+        let mut out: Vec<Row> = ["fg_engine", "multiplier", "lsfg_target", "lsfg_flow", "bf_perf", "bf_fp16"]
             .iter()
             .map(|id| self.setting(id))
             .collect();
-        // the model is read at each frame, the precision when the library starts
-        if !self.f.live {
-            out[3].value.push_str(NEXT_START);
-        }
         let label = if self.f.lsfg_dll.is_some() {
             "Choose another Lossless.dll"
         } else {
@@ -288,6 +298,8 @@ impl<'a> Menu<'a> {
                 dim: !self.f.live,
                 ..action("dump_frame", "Dump next frame", shot)
             },
+            self.setting(game::SKIP_WARNINGS.env),
+            self.setting(game::SKIP_MOVIE.env),
             self.setting("occlusion"),
         ]
     }
@@ -509,6 +521,13 @@ pub fn activate(id: &str, armed: bool, s: &Stored, f: &Facts) -> Effect {
         "driver_zip" if f.driver_work.is_none() => fx.call("driver_pick_zip"),
         "driver_remove" => remove_driver(&c, armed, &mut fx),
         "lsfg_dll" => leave(&mut fx, "lsfg_pick"),
+        // Java, after it took a picked file in: the running game uses it from here
+        "lsfg_dll_new" => {
+            if let Some(dll) = &f.lsfg_dll {
+                fx.env("DM_LSFG_DLL", dll);
+                fx.env("DM_FG_ENGINE", table::lsfg_engine(&c));
+            }
+        }
         "edit_layout" => leave(&mut fx, "touch_edit"),
         "prepare_guide" if f.guide_work.is_none() => {
             fx.call("guide_prepare");

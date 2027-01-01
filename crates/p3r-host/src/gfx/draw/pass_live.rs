@@ -82,7 +82,7 @@ impl Api for PassLive<'_> {
     }
 
     fn barrier(&mut self, cb: VkCommandBuffer) {
-        crate::gfx::tex::barrier::full(cb);
+        crate::gfx::tex::barrier::full(cb, crate::gfx::tex::barrier::Why::Pass);
     }
 
     fn barrier_stages(&mut self, cb: VkCommandBuffer, src: u32, src_access: u32, dst: u32, dst_access: u32) {

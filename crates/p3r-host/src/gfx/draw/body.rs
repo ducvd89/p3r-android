@@ -498,6 +498,8 @@ mod live {
         let Some(p) = found else { return };
         // 2874
         d.take_invalidate();
+        #[cfg(all(target_os = "android", not(test)))]
+        crate::gfx::perf::passes::name(p.0, fs_key.unwrap_or(0));
         d.bound.bind_pipeline(&mut Cmd(cb), d.dyn_filter, p);
         mark(d, 5);
         // 2878: feedback loops: from this draw's views only

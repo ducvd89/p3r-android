@@ -21,7 +21,7 @@ pub const RING: usize = 16;
 /// Requests kept, one per frame number modulo it.
 pub const REQ: usize = 16;
 /// A reading every this many ms.
-pub const PERIOD_MS: u64 = 250;
+pub const PERIOD_MS: u64 = 1000;
 /// A frame of at least this long posts a request.
 pub const LONG_NS: u64 = 100_000_000;
 
@@ -298,7 +298,7 @@ mod tests {
         // a reading first, so the request has a base to measure from
         pass(&mut s, &mut snaps, 0).unwrap();
         s.ask(100, 1000 * ms);
-        let job = pass(&mut s, &mut snaps, 300_000_000).unwrap();
+        let job = pass(&mut s, &mut snaps, PERIOD_MS * 1_200_000).unwrap();
         assert_eq!(job.base.map(|b| b.t), Some(500 * ms));
         assert_eq!(s.answer(100), Some("busiest threads over 1500 ms: '1' 500"));
         assert!(!s.pending(100));
@@ -346,11 +346,11 @@ mod tests {
         let mut snaps: std::collections::VecDeque<_> = [snap(10, &[]), snap(20, &[])].into();
         // nothing asked: the first reading is due at once
         pass(&mut s, &mut snaps, 0).unwrap();
-        assert_eq!(s.next, 250_000_000);
+        assert_eq!(s.next, PERIOD_MS * 1_000_000);
         // not yet due: wait
-        assert_eq!(s.poll(1000).unwrap_err(), 250_000_000);
+        assert_eq!(s.poll(1000).unwrap_err(), PERIOD_MS * 1_000_000);
         assert_eq!(s.n, 1);
-        pass(&mut s, &mut snaps, 300_000_000).unwrap();
+        pass(&mut s, &mut snaps, PERIOD_MS * 1_200_000).unwrap();
         assert_eq!(s.n, 2);
     }
 
@@ -369,7 +369,7 @@ mod tests {
         let mut now = 0;
         for i in 0..20u64 {
             let mut snaps: std::collections::VecDeque<_> = [snap(i, &[])].into();
-            now += 300_000_000; // past the 250 ms the reading sets
+            now += PERIOD_MS * 1_200_000; // past the time the reading sets
             pass(&mut s, &mut snaps, now).unwrap();
         }
         assert_eq!(s.n, 20);

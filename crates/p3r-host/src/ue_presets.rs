@@ -25,7 +25,7 @@ impl Type {
 
 use Type::{Float, Int};
 
-pub const CVARS: [(&str, Type); 21] = [
+pub const CVARS: [(&str, Type); 24] = [
     ("r.Shadow.MaxResolution", Int),
     ("r.Shadow.MaxCSMResolution", Int),
     ("r.Shadow.CSM.MaxCascades", Int),
@@ -47,7 +47,14 @@ pub const CVARS: [(&str, Type); 21] = [
     ("r.DynamicRes.MaxScreenPercentage", Float),
     ("r.TemporalAA.Upsampling", Int),
     ("r.Upscale.Quality", Int),
+    ("r.Shadow.MinResolution", Int),
+    ("r.Shadow.FadeResolution", Int),
+    ("r.TemporalAACurrentFrameWeight", Float),
 ];
+
+/// Where main has the variables that a pack from before they were used does not list (`profile::MAIN_BUILD`).
+pub const PLACES: [(&str, u64); 3] =
+    [("r.Shadow.MinResolution", 0x857_26e0), ("r.Shadow.FadeResolution", 0x857_26c8), ("r.TemporalAACurrentFrameWeight", 0x855_84b0)];
 
 const SHADOW_RES: usize = 0;
 const CSM_RES: usize = 1;
@@ -66,9 +73,15 @@ const LOD_DISTANCE: usize = 15;
 const DYNRES_MIN: usize = 17;
 const DYNRES_MAX: usize = 18;
 const TAA_UPSAMPLING: usize = 19;
+const SHADOW_MIN: usize = 21;
+const SHADOW_FADE: usize = 22;
+const FRAME_WEIGHT: usize = 23;
+
+/// On without a row in the app; `=0` is for tests.
+pub const ALWAYS: [&str; 1] = ["DM_UE_TAA_CALM"];
 
 /// The option and the variables it holds. A later option wins over an earlier one.
-pub const PRESETS: [(&str, &[(usize, f32)]); 15] = [
+pub const PRESETS: [(&str, &[(usize, f32)]); 17] = [
     ("DM_UE_SHADOW_MED", &[(SHADOW_RES, 1024.0), (CSM_RES, 1024.0)]),
     ("DM_UE_SHADOW_LOW", &[(SHADOW_RES, 512.0), (CSM_RES, 512.0), (CASCADES, 2.0)]),
     ("DM_UE_TEX_LOW", &[(MIP_BIAS, 1.0), (ANISOTROPY, 4.0)]),
@@ -90,7 +103,41 @@ pub const PRESETS: [(&str, &[(usize, f32)]); 15] = [
     ("DM_UE_RES_LOWEST", &[(DYNRES_MIN, 50.0), (DYNRES_MAX, 50.0)]),
     // the engine's temporal upsampling, so its TAA pass upscales
     ("DM_UE_TAA_UP", &[(TAA_UPSAMPLING, 1.0)]),
+    // a light far enough away that its shadow map would be smaller than this fades its shadows out, then draws none
+    ("DM_UE_SHADOW_LEAST", &[(SHADOW_MIN, 450.0), (SHADOW_FADE, 900.0)]),
+    // The game takes 0.2 of each new frame, and its camera has only 2 or 3 places inside a pixel: thin lines on floors
+    // ripple, about 15 times a second, with the camera still. 0.04 is the engine's own value.
+    ("DM_UE_TAA_CALM", &[(FRAME_WEIGHT, 0.04)]),
 ];
+
+/// A variable the engine reads as a plain word of main's data.
+pub struct Word {
+    /// Any of them holds the new value.
+    pub options: &'static [&'static str],
+    pub name: &'static str,
+    /// main's offset.
+    pub at: u64,
+    pub ty: Type,
+    /// The game's value and the option's.
+    pub own: f32,
+    pub new: f32,
+}
+
+pub const WORDS: [Word; 2] = [
+    // objects whose shadow covers less of the screen than this get none
+    Word { options: &["DM_UE_SHADOW_FEW", "DM_UE_SHADOW_LEAST"], name: "r.Shadow.RadiusThreshold", at: 0x78d_aab0, ty: Float, own: 0.01, new: 0.06 },
+    // the edge of the 3D grid that lights smoke, glass and particles
+    Word { options: &["DM_UE_GLOW_LOW"], name: "r.TranslucencyLightingVolumeDim", at: 0x78d_aadc, ty: Int, own: 64.0, new: 32.0 },
+];
+
+impl Word {
+    /// What to write over `current`: nothing when it is right already, or is neither value.
+    pub fn next(&self, current: u32, on: bool) -> Option<u32> {
+        let (own, new) = (self.ty.word(self.own), self.ty.word(self.new));
+        let (from, to) = if on { (own, new) } else { (new, own) };
+        (current == from).then_some(to)
+    }
+}
 
 /// The value wanted per variable, and a bit per option that is on.
 pub fn wanted(on: impl Fn(&str) -> bool) -> ([Option<f32>; CVARS.len()], u32) {
@@ -141,13 +188,15 @@ mod tests {
         let options = [
             "SHADOW_MED", "SHADOW_LOW", "TEX_LOW", "TEX_LOWEST", "FX_REDUCED", "FX_MINIMAL", "DIST_SHORT", "DIST_SHORTEST",
             "RES_HIGH", "RES_MED", "RES_LOW", "RES_LOWEST", "TAA_UP", "GSR2",
+            "SHADOW_LEAST", "TAA_CALM",
         ];
         for o in options {
             let (want, bits) = wanted(|n| n == format!("DM_UE_{o}"));
             assert_eq!(bits.count_ones(), 1, "{o}");
             assert!(want.iter().any(Option::is_some));
         }
-        assert_eq!(wanted(|_| false), ([None; 21], 0));
+        assert_eq!(wanted(|_| false), ([None; CVARS.len()], 0));
+        assert!(ALWAYS.iter().all(|a| PRESETS.iter().any(|p| p.0 == *a)));
     }
 
     /// Issue 16: at 100 % the game went down to 65 % by itself, which GSR 2 and FSR 3.1 do not follow.
@@ -165,11 +214,24 @@ mod tests {
     }
 
     #[test]
+    fn a_word_goes_to_the_option_s_value_and_back() {
+        for w in &WORDS {
+            let (own, new) = (w.ty.word(w.own), w.ty.word(w.new));
+            assert_eq!((w.next(own, true), w.next(new, true)), (Some(new), None), "{}", w.name);
+            assert_eq!((w.next(new, false), w.next(own, false)), (Some(own), None), "{}", w.name);
+            // another build's data, or a value the game chose itself
+            assert_eq!((w.next(7, true), w.next(7, false)), (None, None));
+        }
+        assert_eq!((WORDS[0].ty.word(0.01), WORDS[1].ty.word(64.0)), (0x3c23_d70a, 64));
+    }
+
+    #[test]
     fn indices_name_what_they_say() {
         assert_eq!(CVARS[CASCADES].0, "r.Shadow.CSM.MaxCascades");
         assert_eq!(CVARS[EYE].0, "r.EyeAdaptationQuality");
         assert_eq!(CVARS[DYNRES_MAX].0, "r.DynamicRes.MaxScreenPercentage");
         assert_eq!(CVARS[TAA_UPSAMPLING].0, "r.TemporalAA.Upsampling");
+        assert_eq!([SHADOW_MIN, SHADOW_FADE, FRAME_WEIGHT].map(|i| CVARS[i].0), PLACES.map(|p| p.0));
     }
 
     #[test]

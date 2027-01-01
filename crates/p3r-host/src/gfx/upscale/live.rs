@@ -21,7 +21,7 @@ use std::ptr::{null, null_mut};
 /// `vka_barrier(cb)`: the site names the step that ends there in the GPU profile's report.
 macro_rules! barrier {
     ($cb:expr, $line:expr) => {
-        vka::vka_barrier_at($cb, c"live.rs".as_ptr(), $line as c_int)
+        vka::vka_barrier_at($cb, c"upscale/live.rs".as_ptr(), $line as c_int)
     };
 }
 

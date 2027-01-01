@@ -4,6 +4,7 @@
 //! particle sort writes its order and draws by it in the same frame: the images take the bytes from the
 //! memory on the GPU before the next shader that may read them.
 
+use super::barrier;
 use super::cache::{self, Cache};
 use super::first;
 use super::gwlog;
@@ -166,7 +167,8 @@ pub fn flush(cb: VkCommandBuffer) {
             }
         }
         if copied {
-            sys::full_barrier(cb);
+            // for every reader after them
+            ordered(cb, barrier::COPIES_TO_ALL);
             c.refresh.flushes += 1;
         }
         say(&mut c.refresh);
@@ -175,6 +177,15 @@ pub fn flush(cb: VkCommandBuffer) {
     for im in own {
         own::slots_now(im);
         cache::lock().unhold(im);
+    }
+}
+
+/// One of the two barriers around the copies.
+fn ordered(cb: VkCommandBuffer, s: barrier::Scope) {
+    if sys::bar_scope() {
+        sys::scoped_barrier(cb, s);
+    } else {
+        sys::full_barrier_for(cb, barrier::Why::Refresh);
     }
 }
 
@@ -297,8 +308,8 @@ fn copy(c: &mut Cache, im: *mut Img, span: Range, cb: VkCommandBuffer, copied: &
         return;
     }
     if !std::mem::replace(copied, true) {
-        // after the stores
-        sys::full_barrier(cb);
+        // after the stores, and what read the images before
+        ordered(cb, barrier::STORES_TO_ALL);
     }
     // SAFETY: im is a live image.
     let (img, aspect) = unsafe { ((*im).img, (*im).aspect) };
@@ -319,6 +330,8 @@ fn copy(c: &mut Cache, im: *mut Img, span: Range, cb: VkCommandBuffer, copied: &
     if rest != 0 {
         sys::cmd_copy_to_image(cb, buf, img, &[region(whole, rest as u32, 1)]);
     }
+    // an open image answers by what it was uploaded from: this one by its pages' protection from now on
+    super::tracked::shut(im);
     // what it was uploaded from is no longer what it holds: a CPU write that brings the old bytes back counts
     // SAFETY: im is a live image.
     unsafe { (*im).edged = 0 };
@@ -371,7 +384,7 @@ mod tests {
         ANY.store(false, Relaxed);
         LATE.store(false, Relaxed);
         BARRIER.store(false, Relaxed);
-        sys::set_make(|m| m.rp_open = false);
+        sys::set_make(|m| (m.rp_open, m.bar_full) = (false, false));
         sys::take();
     }
 
@@ -392,9 +405,31 @@ mod tests {
         wrote(0x10000, 6000, true);
         flush(CB);
         // a whole row and the 476 elements of the second, between two barriers
-        assert_eq!(events(), [("fullbar", 0), ("copyimg", 0), ("copyimg", 4096), ("fullbar", 0)]);
+        assert_eq!(events(), [("scopebar", 0), ("copyimg", 0), ("copyimg", 4096), ("scopebar", 0)]);
         flush(CB);
         assert!(events().is_empty());
+        start();
+    }
+
+    #[test]
+    fn several_images_share_one_pair_of_barriers_after_the_stores_and_before_the_reader() {
+        let _g = sys::test_lock();
+        start();
+        for k in 1..=3usize {
+            buffer(k << 16, 16);
+            wrote((k as u64) << 16, 64, true);
+        }
+        flush(CB);
+        let ev = sys::take().0;
+        assert_eq!(ev.iter().map(|e| e.what).collect::<Vec<_>>(), ["scopebar", "copyimg", "copyimg", "copyimg", "scopebar"]);
+        let of = |s: barrier::Scope| (u64::from(s.0), u64::from(s.1));
+        assert_eq!((ev[0].a, ev[0].b), of(barrier::STORES_TO_ALL));
+        assert_eq!((ev[4].a, ev[4].b), of(barrier::COPIES_TO_ALL));
+        // DM_VK_BAR_SCOPE=0: as before
+        sys::set_make(|m| m.bar_full = true);
+        wrote(0x10000, 64, true);
+        flush(CB);
+        assert_eq!(events(), [("fullbar", 0), ("copyimg", 0), ("fullbar", 0)]);
         start();
     }
 
@@ -437,7 +472,7 @@ mod tests {
         buffer(0x11000, 16);
         wrote(0x10800, 0x100, true);
         flush(CB);
-        assert_eq!(events(), [("fullbar", 0), ("copyimg", 0), ("fullbar", 0)]);
+        assert_eq!(events(), [("scopebar", 0), ("copyimg", 0), ("scopebar", 0)]);
         // SAFETY: im is live.
         unsafe { (*im).gpu_owned = 1 };
         wrote(0x10000, 4096, true);
@@ -456,7 +491,7 @@ mod tests {
         // in the second and third row of five
         wrote(0x11ff0, 0x20, true);
         flush(CB);
-        assert_eq!(events(), [("fullbar", 0), ("copyimg", 4096), ("fullbar", 0)]);
+        assert_eq!(events(), [("scopebar", 0), ("copyimg", 4096), ("scopebar", 0)]);
         assert_eq!(cache::lock().refresh.bytes, 8192);
         // SAFETY: im is live: its other rows may still miss a write.
         assert_eq!(unsafe { (*im).gw_seen }, 0);
@@ -491,7 +526,7 @@ mod tests {
         // from its second row on
         wrote(0x11000, 64, false);
         flush(CB);
-        assert_eq!(events(), [("fullbar", 0), ("copyimg", 4096), ("fullbar", 0)]);
+        assert_eq!(events(), [("scopebar", 0), ("copyimg", 4096), ("scopebar", 0)]);
         // SAFETY: im is live: the ends' hashes are of what it was uploaded from.
         assert_eq!(unsafe { (*im).edged }, 0);
         start();

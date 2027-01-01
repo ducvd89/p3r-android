@@ -442,7 +442,7 @@ fn up_flush(b: &mut Batches) {
     b.ui = -1;
     let cb = b.ub[k].cb;
     // SAFETY: recording into the batch's command buffer.
-    unsafe { vka::vka_barrier_at(cb, c"live.rs".as_ptr(), line!() as c_int) };
+    unsafe { vka::vka_barrier_at(cb, c"upload/live.rs".as_ptr(), line!() as c_int) };
     // SAFETY: as above, and the buffer ends here.
     let mut r = unsafe { vka::vkEndCommandBuffer(cb) };
     b.uval = b.uval.wrapping_add(1);

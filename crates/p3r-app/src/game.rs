@@ -126,6 +126,20 @@ pub const UE_SHADOW: Group = Group {
     default_label: "Default",
     members: &[m("DM_UE_SHADOW_MED", "Medium", false), m("DM_UE_SHADOW_LOW", "Low", true)],
 };
+pub const UE_SHADOW_FEW: Group = Group {
+    id: "ue_shadow_few",
+    label: "Shadow detail",
+    help: "Reduced leaves out the shadows of small objects, Low also those of lamps far away. Faster.",
+    default_label: "Default",
+    members: &[m("DM_UE_SHADOW_FEW", "Reduced", false), m("DM_UE_SHADOW_LEAST", "Low", false)],
+};
+pub const UE_GLOW: Group = Group {
+    id: "ue_glow",
+    label: "Light on smoke and glass",
+    help: "Low lights smoke, glass and particles more coarsely. Faster.",
+    default_label: "Default",
+    members: &[m("DM_UE_GLOW_LOW", "Low", false)],
+};
 pub const UE_TEXTURE: Group = Group {
     id: "ue_texture",
     label: "Textures",
@@ -169,7 +183,7 @@ pub const UE_UPSCALE: Group = Group {
 };
 
 /// The groups in the order their options go to the game.
-pub const GROUPS: [&Group; 6] = [&UE_SHADOW, &UE_TEXTURE, &UE_EFFECTS, &UE_DISTANCE, &UE_RES, &UE_UPSCALE];
+pub const GROUPS: [&Group; 8] = [&UE_SHADOW, &UE_SHADOW_FEW, &UE_GLOW, &UE_TEXTURE, &UE_EFFECTS, &UE_DISTANCE, &UE_RES, &UE_UPSCALE];
 
 /// An on / off option without a row, recommended on.
 pub struct Toggle {
@@ -189,6 +203,28 @@ pub const FREE_BUFFERS: Toggle = Toggle {
     env: "DM_VK_TBUF_SWEEP",
     label: "Free unused buffer images",
     help: "Frees buffer images the game no longer uses.",
+    live: true,
+};
+
+/// On by default (the owner's choice); the help says that one of the warnings is about flashing lights.
+pub const SKIP_WARNINGS: Toggle = Toggle {
+    env: "DM_UE_SKIP_WARNINGS",
+    label: "Skip warnings and logos",
+    help: "Starts without the two warnings (one is about flashing lights), the network question and the logos.",
+    live: false,
+};
+
+pub const SKIP_MOVIE: Toggle = Toggle {
+    env: "DM_UE_SKIP_MOVIE",
+    label: "Skip opening movie",
+    help: "Goes to the title without the opening movie. The title still plays it when nobody presses a button for a while.",
+    live: false,
+};
+
+pub const TEX_BUDGET: Toggle = Toggle {
+    env: "DM_UE_TEX_BUDGET",
+    label: "Save memory on textures",
+    help: "When the phone runs low on memory, textures get softer instead of the game closing. No change while memory is free.",
     live: true,
 };
 

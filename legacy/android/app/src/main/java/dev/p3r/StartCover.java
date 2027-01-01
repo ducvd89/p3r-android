@@ -2,6 +2,7 @@ package dev.p3r;
 
 import android.app.Activity;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.view.ViewGroup;
 
 import java.io.File;
@@ -12,7 +13,8 @@ import java.util.Locale;
 
 /**
  * The page over the game until its first frame, with the progress of the shader preparing of a new GPU driver, and what to do when the
- * game stops before it. It is removed once the game shows: views over the game's surface cost frames.
+ * game stops before it. With the warnings left out it stays until the title shows, in place of the game's black loading. It is removed
+ * then: views over the game's surface cost frames.
  */
 final class StartCover {
     interface Done {
@@ -20,7 +22,7 @@ final class StartCover {
         void firstFrame();
     }
 
-    private static final long TICK_MS = 150, FADE_MS = 400;
+    private static final long TICK_MS = 150, FADE_MS = 400, TITLE_MOST_MS = 60_000;
     private static final String[] FRAME_LINES = {"[nvn] frame ", "[longframe]", "window frame rate", "[vk] fps: "};
 
     private final Activity activity;
@@ -33,6 +35,8 @@ final class StartCover {
     private long read;
     private String carried = "";
     private boolean preparing, failed;
+    /** When the game drew its first picture, 0 before. */
+    private long drawn;
     private final float[] fps = new float[6];
 
     StartCover(Activity a, Handler main, Runnable close) {
@@ -43,7 +47,7 @@ final class StartCover {
 
     void add(ViewGroup root) {
         view = new StatusView(activity);
-        view.message("Starting the game", "", false);
+        starting();
         root.addView(view, new ViewGroup.LayoutParams(-1, -1));
     }
 
@@ -81,13 +85,20 @@ final class StartCover {
                     (float) count / total, false, "This happens once for each GPU driver. The game starts by itself when it is done.");
         } else if (preparing) {
             preparing = false;
-            view.message("Starting the game", "", false);
+            starting();
         }
-        if (!preparing && (presented(news) || Host.fps(fps))) {
+        long now = SystemClock.uptimeMillis();
+        if (!preparing && drawn == 0 && (presented(news) || Host.fps(fps))) drawn = now;
+        // a title that never shows must not hide the game for good
+        if (drawn != 0 && (Host.title() != 0 || now - drawn > TITLE_MOST_MS)) {
             reveal();
             return;
         }
         main.postDelayed(tick, TICK_MS);
+    }
+
+    private void starting() {
+        view.show("Starting the game", "", StatusView.BUSY, false, "");
     }
 
     private static boolean presented(String news) {

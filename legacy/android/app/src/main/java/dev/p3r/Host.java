@@ -156,6 +156,9 @@ public final class Host {
     /** Startup shader progress: the total in the high half, what is done in the low one. */
     public static native long prewarmProgress();
 
+    /** With the start's warnings and logos left out: 0 until the title or its movie shows, then 1. -1: they are shown. */
+    public static native int title();
+
     public static native void prewarmSkip();
 
     /** Pipelines still being made while draws are skipped for them; 0 = none. */

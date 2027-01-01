@@ -128,9 +128,14 @@ pub fn add(mem: u64, size: u64) {
     }
 }
 
+/// Nothing waits to be placed, or `[addr, addr + len)` is placed already: [`need`] would return at once.
+pub fn settled(addr: u64, len: u64) -> bool {
+    NLAZY.load(Relaxed) == 0 || placed::addr(addr, len).is_some()
+}
+
 /// The GPU is given `[addr, addr + len)` (`why`: by what): every pool not placed yet that overlaps it is
 /// placed now, whole. Returns once they are placed, also when another thread is placing one of them.
-pub fn need(addr: u64, len: u64, why: &str) {
+pub fn need<'a>(addr: u64, len: u64, why: impl Fn() -> &'a str) {
     if NLAZY.load(Relaxed) == 0 {
         return;
     }
@@ -208,11 +213,12 @@ pub fn need(addr: u64, len: u64, why: &str) {
             }
         } else if first {
             vlog!(
-                "memory pool {:#x}+{:#x} placed when the GPU was given {:#x}+{:#x} ({why}; {:.1} ms)",
+                "memory pool {:#x}+{:#x} placed when the GPU was given {:#x}+{:#x} ({}; {:.1} ms)",
                 pe.mem,
                 pe.size,
                 a,
                 e - a,
+                why(),
                 (sys::now_ns().wrapping_sub(t0)) as f64 / 1e6
             );
         }

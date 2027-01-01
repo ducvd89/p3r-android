@@ -57,6 +57,11 @@ fn first_flags() -> Use {
     })
 }
 
+/// Whether the image being made is for a shader to read, and not for a copy to fill.
+pub fn first_sampled() -> bool {
+    first_flags().sampled
+}
+
 /// `g_new_ns` and `g_new_n`: the time and count of the images made since the host came up.
 static NEW_NS: AtomicU64 = AtomicU64::new(0);
 static NEW_N: AtomicU64 = AtomicU64::new(0);

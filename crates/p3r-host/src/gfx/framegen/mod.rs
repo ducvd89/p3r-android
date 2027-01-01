@@ -4,8 +4,10 @@
 //! timing). The engine is Bloodframe ([`bloodframe`]); the arithmetic is [`pace`].
 //!
 //! Settings: `DM_LSFG=1`, `DM_LSFG_MULT=2..4`, `DM_LSFG_TARGET=0|fps`, `DM_LSFG_FLOW=0` (auto) or
-//! 25..100 (%), changed while running by `framegen::set`.
+//! 25..100 (%), changed while running by `framegen::set`. `DM_FG_ENGINE`, `DM_BF_PERF`, `DM_BF_FP16` and
+//! `DM_LSFG_DLL` are followed while running as well: the library starts again ([`asked`]).
 
+pub mod asked;
 pub mod pace;
 
 #[cfg(all(target_os = "android", not(test)))]

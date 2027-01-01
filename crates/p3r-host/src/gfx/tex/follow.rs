@@ -22,10 +22,11 @@ struct Prev {
     mn: u64,
     ub: u64,
     fm: u64,
+    open: [u64; 4],
     frame: u64,
 }
 
-static PREV: Mutex<Prev> = Mutex::new(Prev { c: [0; Step::N], fa: 0, mc: 0, mp: 0, mn: 0, ub: 0, fm: 0, frame: 0 });
+static PREV: Mutex<Prev> = Mutex::new(Prev { c: [0; Step::N], fa: 0, mc: 0, mp: 0, mn: 0, ub: 0, fm: 0, open: [0; 4], frame: 0 });
 
 /// `nvn_tex_follow_counts`: the rule's counters, cumulative.
 pub fn counts() -> [u64; Step::N] {
@@ -53,9 +54,12 @@ pub fn line(frame: u64) {
     unsafe { dirty::nvn_dirty_mp_stats(&mut mc, &mut mp, &mut mn) };
     let (fl, fm) = sys::ft_stats();
     let ub = whole::bytes();
-    let c = cache::lock();
+    let mut c = cache::lock();
+    let mut sorts: Vec<_> = c.up.sorts.drain().collect();
     let cnt = c.tf_n;
     let ngw = c.tfgw.len();
+    let open = [c.up.open_checks, c.up.open_bytes, c.up.open_ticks, c.up.open_changed];
+    let mut nopen = 0i32;
     let mut ntrk = 0i32;
     let mut ntf = 0i32;
     for i in 0..c.live.len() {
@@ -64,15 +68,21 @@ pub fn line(frame: u64) {
         if im.track != 0 && im.gpu_owned == 0 {
             ntrk += 1;
             ntf += im.tf as i32;
+            nopen += im.open as i32;
         }
     }
     drop(c);
+    if !sorts.is_empty() {
+        sorts.sort_by_key(|s| std::cmp::Reverse(s.1.1));
+        let s: Vec<String> = sorts.iter().take(12).map(|((t, f, n, first), (k, b))| format!("target {t} format {f:#x} {n} bytes{}: {k} times, {:.1} MB", if *first { " first" } else { " again" }, *b as f64 / 1048576.0)).collect();
+        sys::log(&format!("uploads since the last line, most first: {}", s.join("; ")));
+    }
     let mut p = PREV.lock().unwrap_or_else(|e| e.into_inner());
     if p.frame != 0 && frame > p.frame {
         let nf = (frame - p.frame) as f64;
         let d = |i: usize| (cnt[i].wrapping_sub(p.c[i])) as f64 / nf;
         sys::log(&format!(
-            "texture follow up to frame {frame}: mode {m} (profile keys flush {} dirty {}, in force {} / {}); per frame: first uses tracked {:.2} by a key, {:.2} by the rule ({:.2} empty), declined over GPU content {:.2}; flushes marked {:.2} (registered {fl}; rule: before first use {:.2}, after {:.2}, declined {:.2}); rule re-uploads {:.2}, declined after a GPU write {:.2}; write faults {:.1}, mprotect calls {:.1} pages {:.1} ms {:.3}; uploads {:.2} MB; tracked images {ntrk} ({ntf} by the rule), GPU-written ranges {ngw}",
+            "texture follow up to frame {frame}: mode {m} (profile keys flush {} dirty {}, in force {} / {}); per frame: first uses tracked {:.2} by a key, {:.2} by the rule ({:.2} empty), declined over GPU content {:.2}; flushes marked {:.2} (registered {fl}; rule: before first use {:.2}, after {:.2}, declined {:.2}); rule re-uploads {:.2}, declined after a GPU write {:.2}; write faults {:.1}, mprotect calls {:.1} pages {:.1} ms {:.3}; uploads {:.2} MB; tracked images {ntrk} ({ntf} by the rule), GPU-written ranges {ngw}; open images {nopen}: {:.1} checks, {:.2} MB hashed in {:.3} ms, {:.2} changed",
             kf as i32,
             kd as i32,
             rules::follow_key(m, kf) as i32,
@@ -92,6 +102,10 @@ pub fn line(frame: u64) {
             (mp.wrapping_sub(p.mp)) as f64 / nf,
             (mn.wrapping_sub(p.mn)) as f64 / 1e6 / nf,
             (ub.wrapping_sub(p.ub)) as f64 / 1048576.0 / nf,
+            (open[0].wrapping_sub(p.open[0])) as f64 / nf,
+            (open[1].wrapping_sub(p.open[1])) as f64 / 1048576.0 / nf,
+            (open[2].wrapping_sub(p.open[2])) as f64 * super::tracked::tick_ms() / nf,
+            (open[3].wrapping_sub(p.open[3])) as f64 / nf,
         ));
     }
     p.c = cnt;
@@ -101,6 +115,7 @@ pub fn line(frame: u64) {
     p.mn = mn;
     p.ub = ub;
     p.fm = fm;
+    p.open = open;
     p.frame = frame;
 }
 
@@ -118,7 +133,7 @@ mod tests {
     #[test]
     fn the_line_comes_only_from_the_second_call_when_the_frame_grew() {
         let _g = guard();
-        *PREV.lock().unwrap_or_else(|e| e.into_inner()) = Prev { c: [0; Step::N], fa: 0, mc: 0, mp: 0, mn: 0, ub: 0, fm: 0, frame: 0 };
+        *PREV.lock().unwrap_or_else(|e| e.into_inner()) = Prev { c: [0; Step::N], fa: 0, mc: 0, mp: 0, mn: 0, ub: 0, fm: 0, open: [0; 4], frame: 0 };
         sys::take_logs();
         line(5);
         assert!(sys::logs().is_empty(), "the first call writes no line");

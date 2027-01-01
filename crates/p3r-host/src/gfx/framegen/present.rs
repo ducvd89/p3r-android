@@ -81,7 +81,7 @@ pub fn status() -> (c_int, String) {
 #[derive(Default)]
 struct Present {
     bf: Bloodframe,
-    /// Bloodframe could not start: not tried again in this run.
+    /// Bloodframe could not start: not tried again until the player changes its settings.
     failed: bool,
     bf_live: bool,
     pace: Pace,
@@ -163,6 +163,10 @@ pub unsafe extern "C" fn vka_fg_frame(
     let (mult, target, flow) = (MULT.load(SeqCst), TARGET.load(SeqCst), FLOW.load(SeqCst));
     let mut guard = lock(&PRESENT);
     let p = guard.get_or_insert_with(Default::default);
+    if p.bf.follow() && p.failed {
+        p.failed = false;
+        set_reason("on, starting");
+    }
     if !on {
         if p.bf_live {
             // SAFETY: on the present thread, which is the only user of the engine's images.
@@ -253,7 +257,8 @@ pub unsafe extern "C" fn vka_fg_frame(
         // SAFETY: our reference.
         unsafe { vka::vka_tex_drop(im) };
         p.failed = true;
-        set_reason(&why);
+        // empty: the library itself is not there, as said the first time
+        set_reason(if why.is_empty() { "Bloodframe cannot be opened" } else { &why });
         STATE.store(UNAVAILABLE, SeqCst);
         vred!("frame generation unavailable: {why}");
         fps::fg(UNAVAILABLE, 1);

@@ -55,6 +55,7 @@ pub fn prepare(cb: VkCommandBuffer, fence: u64) {
         region_writes(&mut c, cb, n_up);
         gpu_writes(&mut c, cb);
         follow(&mut c, cb);
+        super::own_mips::follow(&mut c);
         sys::pool_use(false);
         set = tables_vk::set();
         if set.0 == 0 {
@@ -341,7 +342,7 @@ fn follow(c: &mut Cache, cb: VkCommandBuffer) {
     let ve = sys::video_epoch();
     let vid_new = vw != c.vw_seen || ve != c.ve_seen;
     let done = sys::done();
-    let full_scan = now != c.scan_seen || vnow != c.vscan_seen || vid_new;
+    let full_scan = now != c.scan_seen || vnow != c.vscan_seen || vid_new || c.up.opened != 0;
     // Else the scan runs only for the images that waited for a copy-back.
     if !full_scan && c.wbf_wait == 0 {
         return;
@@ -351,6 +352,8 @@ fn follow(c: &mut Cache, cb: VkCommandBuffer) {
     c.vw_seen = vw;
     c.ve_seen = ve;
     c.wbf_wait = 0;
+    let opens = tracked::open_on();
+    c.up.open_scans += 1;
     let mut i = 0usize;
     while i < c.live.len() {
         let im = c.live.at(i);
@@ -466,6 +469,19 @@ fn follow(c: &mut Cache, cb: VkCommandBuffer) {
         // SAFETY: im is a live image.
         let span = unsafe { (*im).span };
         let memv = mem.cast::<std::ffi::c_void>();
+        // SAFETY: im is a live image.
+        if unsafe { (*im).open } != 0 {
+            if opens {
+                // SAFETY: im is live and open.
+                if unsafe { tracked::open_clean(c, im) } {
+                    continue;
+                }
+            } else {
+                tracked::shut(im);
+                // SAFETY: im is a live image: it may be open again once the switch is back on.
+                unsafe { (*im).beside = 0 };
+            }
+        }
         // SAFETY: im is a live image.
         if !sys::dirty_since_span(span, memv, size as usize, unsafe { (*im).stamp }) {
             continue;
@@ -856,6 +872,50 @@ mod tests {
         assert_eq!(c.gml.pages, 1);
         assert_eq!(c.gw.len(), 0);
         assert!(!c.gml.busy());
+    }
+
+    /// A small image is not protected: its bytes say whether the CPU wrote it, and a change is uploaded once.
+    #[test]
+    fn a_small_image_is_open_and_uploaded_again_when_its_bytes_change() {
+        let _g = guard();
+        fresh();
+        sys::set_make(|m| m.span = true);
+        let mem = storage(64 * 64 + 4096);
+        let im = img(mem);
+        let mut c = cache::lock();
+        // SAFETY: im is the image under test.
+        unsafe {
+            (*im).track = 1;
+            (*im).span = mem as *const _;
+        }
+        c.live_add(im);
+        let t = tex_of(im);
+        tracked::upload_tracked(&mut c, im, &t, VkCommandBuffer::NULL);
+        // SAFETY: im is the image under test.
+        assert_eq!(unsafe { ((*im).open, (*im).edged) }, (1, 1));
+        let copies = |ev: Vec<(&'static str, u64)>| ev.iter().filter(|e| e.0 == "copyimg").count();
+        assert_eq!(copies(kinds(&sys::take().0)), 1);
+        follow(&mut c, VkCommandBuffer::NULL);
+        assert_eq!(copies(kinds(&sys::take().0)), 0);
+        for at in [0usize, 64 * 64 - 1] {
+            // SAFETY: inside the storage.
+            unsafe { *((mem + at) as *mut u8) ^= 1 };
+            sys::set_bounds((mem, (0, 64 * 64)));
+            sys::set_dirty(&[mem]); // a stamp of 0: every page counts as written
+            follow(&mut c, VkCommandBuffer::NULL);
+            assert_eq!(copies(kinds(&sys::take().0)), 1, "byte {at}");
+            sys::set_dirty(&[]);
+            follow(&mut c, VkCommandBuffer::NULL);
+            assert_eq!(copies(kinds(&sys::take().0)), 0, "after byte {at}");
+        }
+        // SAFETY: im is the image under test.
+        assert_eq!(unsafe { (*im).open }, 1);
+        // a GPU store's rows end it: protected whole, for good
+        tracked::shut(im);
+        assert_eq!(kinds(&sys::take().0), [("protect", mem as u64)]);
+        tracked::upload_tracked(&mut c, im, &t, VkCommandBuffer::NULL);
+        // SAFETY: im is the image under test.
+        assert_eq!(unsafe { (*im).open }, 0);
     }
 
     /// A copy-back that waits is visited again at the next scan, then is done and its writes upload.

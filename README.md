@@ -22,14 +22,15 @@ A native port of the Nintendo Switch 2 version of Persona 3 Reload, not an emula
   <img src=".github/screenshots/pocket-dmg.jpg" alt="Persona 3 Reload on the AYANEO Pocket DMG with Vietnamese dialogue and the day-by-day guide" width="400">
 </p>
 
-## New in 1.4.0
+## New in 1.4.1
 
-- **Giant and flashing particles are fixed**, seen mostly in Tartarus. The shaders are built again once after this update.
-- **Memory no longer keeps growing** while you play.
+- **Starts at the title**: the warnings and logos are skipped. The switch is under **Debug**, with one for the opening movie.
+- **Steadier floors and walls**, and less work for the processor.
+- **New graphics options**: Shadow detail, and Light on smoke and glass.
 
-**1.3.5**
+**1.4.0**
 
-- **The 3D scene fills the screen again** with GSR 2 or FSR 3.1 at 100% Scene resolution. On slower devices it could end up small in the top left corner.
+- **Giant and flashing particles are fixed**, and memory no longer keeps growing while you play.
 
 Everything else is in the [release notes](https://github.com/ducvd89/p3r-android/releases). The code before the rewrite (up to 1.1.5) is on the [`legacy`](https://github.com/ducvd89/p3r-android/tree/legacy) branch.
 
@@ -52,7 +53,7 @@ Everything else is in the [release notes](https://github.com/ducvd89/p3r-android
 
 - **Game language**: English, Japanese, German, Spanish, French, Italian, Polish, Portuguese, Russian, Turkish, Korean, Simplified and Traditional Chinese, and Vietnamese by [Tổ Mèo Cam](https://tomeocam.vn/). The game restarts for a new one.
 - **Output resolution**: Native fills your screen, whatever its shape; or 1080p, 720p and 480p.
-- **Graphics options** that apply while you play: scene resolution, upscaler (TAA upscaling, GSR 2 or FSR 3.1), shadows, textures, post effects and view distance.
+- **Graphics options** that apply while you play: scene resolution, upscaler (TAA upscaling, GSR 2 or FSR 3.1), shadows, light on smoke and glass, textures, post effects and view distance.
 - **Frame generation**: Lossless Scaling (LSFG 3.1 or 4.0) with your own `Lossless.dll`, or the MAKO-FG model. Experimental.
 - **PC saves**: bring a save over from the PC version, or upload one to your Steam Cloud. Saves are converted both ways, and what is replaced is kept as a backup.
 - **Save folder**: a copy of your saves in a folder you choose, updated after each save. Saves changed there, for example by a sync app, are used at the next start.

@@ -15,3 +15,5 @@ pub mod threads;
 pub mod hint;
 #[cfg(all(target_os = "android", not(test)))]
 pub mod live;
+#[cfg(all(target_os = "android", not(test)))]
+pub mod passes;
