@@ -28,7 +28,6 @@ final class GuidePage extends LinearLayout {
     private final TextView date, weekday, sub, body;
     private final ScrollView scroll;
     private final TextView prepare;
-    private final Style.Ground ground = new Style.Ground();
     private DayText shown;
     private String live = "", browsing = "", shownFile = "", asked = "";
     private boolean following = true;
@@ -37,9 +36,8 @@ final class GuidePage extends LinearLayout {
         super(c);
         this.files = files;
         setOrientation(VERTICAL);
-        setBackground(ground);
         int pad = Style.dp(c, 12);
-        setPadding(pad, pad, pad, pad);
+        setPadding(pad, Style.dp(c, 6), pad, pad);
 
         LinearLayout bar = new LinearLayout(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -73,7 +71,7 @@ final class GuidePage extends LinearLayout {
         scroll.setVerticalScrollBarEnabled(false);
         body = Style.text(c, 15, Style.BODY, Style.ICE);
         body.setLineSpacing(0, 1.15f);
-        body.setPadding(Style.dp(c, 4), Style.dp(c, 10), Style.dp(c, 4), Style.dp(c, 28));
+        body.setPadding(Style.dp(c, 4), Style.dp(c, 10), Style.dp(c, 4), Style.dp(c, MapPage.TABS_DP));
         LinearLayout page = new LinearLayout(c);
         page.setOrientation(VERTICAL);
         page.addView(body);
@@ -103,15 +101,6 @@ final class GuidePage extends LinearLayout {
         });
         key.setFocusable(false);   // a gamepad's D-pad stays the game's
         return key;
-    }
-
-    /** The frame rate line under the banner. */
-    void addStats() {
-        addView(new FpsLine(getContext()), 1, new LayoutParams(LayoutParams.MATCH_PARENT, Style.dp(getContext(), 34)));
-    }
-
-    void backdrop(int alpha) {
-        ground.setAlpha(alpha);
     }
 
     /** Once a second: the game's date ("MM-DD", null not known yet), and a look for another guide. */

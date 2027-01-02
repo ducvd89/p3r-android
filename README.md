@@ -22,15 +22,14 @@ A native port of the Nintendo Switch 2 version of Persona 3 Reload, not an emula
   <img src=".github/screenshots/pocket-dmg.jpg" alt="Persona 3 Reload on the AYANEO Pocket DMG with Vietnamese dialogue and the day-by-day guide" width="400">
 </p>
 
-## New in 1.4.1
+## New in 1.5.0
 
-- **Starts at the title**: the warnings and logos are skipped. The switch is under **Debug**, with one for the opening movie.
-- **Steadier floors and walls**, and less work for the processor.
-- **New graphics options**: Shadow detail, and Light on smoke and glass.
+- **A map on the second screen**, live, in town and in Tartarus. Drag it, or zoom with two fingers.
+- **The side menu has the game's look** and is in the language you choose for the game.
 
-**1.4.0**
+**1.4.1**
 
-- **Giant and flashing particles are fixed**, and memory no longer keeps growing while you play.
+- **Starts at the title**, with steadier floors and walls and new graphics options.
 
 Everything else is in the [release notes](https://github.com/ducvd89/p3r-android/releases). The code before the rewrite (up to 1.1.5) is on the [`legacy`](https://github.com/ducvd89/p3r-android/tree/legacy) branch.
 
@@ -51,13 +50,14 @@ Everything else is in the [release notes](https://github.com/ducvd89/p3r-android
 
 ## Features
 
-- **Game language**: English, Japanese, German, Spanish, French, Italian, Polish, Portuguese, Russian, Turkish, Korean, Simplified and Traditional Chinese, and Vietnamese by [Tổ Mèo Cam](https://tomeocam.vn/). The game restarts for a new one.
+- **Game language**: English, Japanese, German, Spanish, French, Italian, Polish, Portuguese, Russian, Turkish, Korean, Simplified and Traditional Chinese, and Vietnamese by [Tổ Mèo Cam](https://tomeocam.vn/). The game restarts for a new one; the side menu follows at once.
 - **Output resolution**: Native fills your screen, whatever its shape; or 1080p, 720p and 480p.
 - **Graphics options** that apply while you play: scene resolution, upscaler (TAA upscaling, GSR 2 or FSR 3.1), shadows, light on smoke and glass, textures, post effects and view distance.
 - **Frame generation**: Lossless Scaling (LSFG 3.1 or 4.0) with your own `Lossless.dll`, or the MAKO-FG model. Experimental.
 - **PC saves**: bring a save over from the PC version, or upload one to your Steam Cloud. Saves are converted both ways, and what is replaced is kept as a backup.
 - **Save folder**: a copy of your saves in a folder you choose, updated after each save. Saves changed there, for example by a sync app, are used at the next start.
 - **Day-by-day guide** on the second screen or over the game. It follows the game's date. Second screen › **Prepare the guide** downloads [PowerPyx's walkthrough](https://www.powerpyx.com/persona-3-reload-100-walkthrough/) by Monomaru and keeps it on your device only; or import your own JSON guide file. None is included.
+- **Map** on the second screen: where you are, which way you face and where you walked, with the game's own map pictures, made once from your game file.
 - **Battle guide** on the second screen or over the game: each enemy's HP and weaknesses, read from your own game file. It needs no day-by-day guide.
 - **Shaders built on the phone**: the ones the game meets for the first time are built while you play.
 - **Turnip GPU driver** included; you can install others from the menu.
@@ -97,7 +97,6 @@ Game menu › App & save data › **Save folder**. The app can reach only the fo
 - Rarely, the floor near the camera shows a checkerboard of brighter squares after an area loads. Leave the area and come back.
 - In Vietnamese, movies and a few settings texts stay in English.
 - A new area can stutter on the first visit while its shaders are built.
-- The intro cannot be skipped.
 - With Native output, the load and save screens have a small dark step at the top right, and on wide phones a menu panel may stop short of the screen's edge.
 - Android can still close the game during a long sleep. Save first.
 - Other devices, and the phone's own Qualcomm driver, are untested.
@@ -110,7 +109,7 @@ You need Rust with the `aarch64-linux-android` target, JDK 21, and the Android S
 
 ```bash
 cargo test --workspace
-tools/app/build.sh 1.4.0 p3r-android.apk
+tools/app/build.sh 1.5.0 p3r-android.apk
 ```
 
 Two parts are not in this repository: the [Bloodframe](https://github.com/ducvd89/bloodframe) pack for Android, and `libSPIRV-Tools-shared.so` from the NDK's SPIRV-Tools sources. [tools/app/README.md](tools/app/README.md) and `tools/app/stage.sh` say where they go.

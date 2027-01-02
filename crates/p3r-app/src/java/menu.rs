@@ -52,7 +52,7 @@ fn activate(id: &str, armed: bool, stored: &str, facts: &str) -> String {
 fn status(stored: &str, facts: &str) -> String {
     let (stored, facts) = inputs(stored, facts);
     let [res, bottom] = menu::status(&stored, &facts);
-    wire::record(&[&res, &bottom])
+    wire::record(&[&res, &bottom, menu::shown_in(&stored, &facts)])
 }
 
 fn confirm_back(stored: &str, facts: &str) -> String {
@@ -84,6 +84,8 @@ core!(Java_dev_p3r_Core_menuActivate(env, id: Object, armed: u8, stored: Object,
     env.new_string(&activate(&text(env, id), armed != 0, &text(env, stored), &text(env, facts)))
 });
 core!(Java_dev_p3r_Core_menuStatus(env, stored: Object, facts: Object) -> Object { env.new_string(&status(&text(env, stored), &text(env, facts))) });
+core!(Java_dev_p3r_Core_menuSay(env, language: Object, said: Object) -> Object { env.new_string(&crate::words::say(&text(env, language), &text(env, said))) });
+core!(Java_dev_p3r_Core_mapMade(env, pack: Object) -> u8 { crate::map::made(&std::path::Path::new(&text(env, pack)).join("map")).into() });
 core!(Java_dev_p3r_Core_confirmBack(env, stored: Object, facts: Object) -> Object { env.new_string(&confirm_back(&text(env, stored), &text(env, facts))) });
 core!(Java_dev_p3r_Core_languages(env, stored: Object, facts: Object) -> Object { env.new_string(&languages(&text(env, stored), &text(env, facts))) });
 core!(Java_dev_p3r_Core_translate(env, stored: Object, facts: Object) -> Object { optional(env, translate(&text(env, stored), &text(env, facts))) });

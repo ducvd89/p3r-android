@@ -767,7 +767,7 @@ pub fn bottom_guide(c: &Ctx) -> bool {
 /// What there is to see without a guide.
 fn no_guide_note(c: &Ctx, on: i64, fx: &mut Effect) {
     if on != 0 && !c.f.guide_installed {
-        fx.note("Enemy details show in fights. For the day-by-day part, prepare the guide (below).");
+        fx.note("The map shows here, and enemy details in fights. For the day-by-day part, prepare the guide (below).");
     }
 }
 
@@ -1186,7 +1186,7 @@ pub const SETTINGS: &[Setting] = &[
         label: "Bottom screen",
         values: |_| BOTH.to_vec(),
         get: |c| bool_row(bottom_guide(c)),
-        text: |_, v| if v != 0 { "Guide".into() } else { "Off".into() },
+        text: |_, v| if v != 0 { "Guide and map".into() } else { "Off".into() },
         set: |c, v, fx| {
             no_guide_note(c, v, fx);
             fx.call(if v != 0 { "bottom_screen guide" } else { "bottom_screen off" });

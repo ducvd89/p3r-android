@@ -69,6 +69,16 @@ pub fn running_names() -> &'static str {
     names(std::env::var("DM_LANG").ok().as_deref())
 }
 
+/// The running game's language: a translation by its own code.
+pub fn running() -> String {
+    translated(std::env::var("DM_ROMFS_ADD").ok().as_deref()).unwrap_or(running_names()).to_string()
+}
+
+fn translated(added: Option<&str>) -> Option<&'static str> {
+    let code = added?.rsplit_once("/translations/")?.1;
+    LANGUAGES.iter().find(|l| l.translation.is_some() && l.code == code).map(|l| l.code)
+}
+
 fn names(started: Option<&str>) -> &'static str {
     LANGUAGES[pick(started, "")].names
 }
@@ -76,6 +86,14 @@ fn names(started: Option<&str>) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_running_translation_goes_by_its_own_code() {
+        let vi = LANGUAGES.iter().find(|l| l.code == "vi").unwrap();
+        let env = env(vi, "/data/files");
+        assert_eq!(translated(env.iter().find(|(n, _)| *n == "DM_ROMFS_ADD").map(|(_, v)| &**v)), Some("vi"));
+        assert_eq!((translated(None), translated(Some("a=/mods"))), (None, None));
+    }
 
     #[test]
     fn a_phone_tag_becomes_a_language_of_the_game() {

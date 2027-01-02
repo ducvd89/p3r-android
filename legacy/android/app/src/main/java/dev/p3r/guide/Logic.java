@@ -30,6 +30,9 @@ final class Logic {
 
     static native String titleId();
 
+    /** What the map draws at a place (the host's map_ lines), from the map's folder in the pack: records, a line each. */
+    static native String map(String folder, String place);
+
     /** The panels over the game in a view of this size: right, top, width, greatest height for the day, then right, bottom, width, greatest height. */
     static native String panels(int width, int height, float density);
 

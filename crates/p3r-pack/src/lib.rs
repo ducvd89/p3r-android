@@ -17,13 +17,17 @@ pub mod host {
     pub mod sha256;
 }
 
+pub mod bc7;
 pub mod build;
 pub mod cli;
+pub mod cooked;
 pub mod enemy;
 pub mod input;
 pub mod live;
+pub mod map;
 pub mod overlay;
 pub mod pack;
+pub mod png;
 pub mod profile;
 pub mod report;
 pub mod rewrite;

@@ -1,0 +1,255 @@
+Yes	はい
+No	いいえ
+Off	オフ
+On	オン
+Auto	自動
+Default	標準
+System	システム
+Custom	カスタム
+Medium	中
+Low	低
+Lowest	最低
+Reduced	軽減
+Minimal	最小
+Short	近い
+Shortest	最短
+Weak	弱
+Normal	普通
+Strong	強
+Chosen	選択中
+Working	処理中
+Saved	保存済み
+Requested	要求済み
+Back	戻る
+Close menu	メニューを閉じる
+Try again	再試行
+Graphics	グラフィック
+Frame generation	フレーム生成
+Controls	操作
+On-screen controls	画面上のボタン
+Audio	サウンド
+Second screen	サブ画面
+App & save data	アプリとセーブデータ
+Steam and PC saves	SteamとPCのセーブ
+Debug	デバッグ
+Game language	ゲームの言語
+App update	アプリの更新
+Frame rate cap	フレームレート上限
+Game owned	ゲーム任せ
+Output resolution	出力解像度
+Native ({})	ネイティブ（{}）
+Scene resolution	描画解像度
+Upscaler	アップスケーラー
+TAA upscaling	TAAアップスケール
+Shadows	影
+Shadow detail	影の精細度
+Light on smoke and glass	煙とガラスの光
+Textures	テクスチャ
+Save memory on textures	テクスチャのメモリ節約
+Post effects	ポストエフェクト
+View distance	描画距離
+CRT filter	CRTフィルター
+Scanlines	走査線
+Curved CRT	湾曲CRT
+Dot matrix	ドットマトリクス
+GPU driver	GPUドライバー
+Show FPS overlay	FPS表示
+Async shaders	非同期シェーダー
+Engine	方式
+Multiplier	倍率
+Target frame rate	目標フレームレート
+Fixed multiplier	固定倍率
+Flow scale	フロースケール
+Performance model	軽量モデル
+Half precision (FP16)	半精度（FP16）
+Choose Lossless.dll	Lossless.dllを選択
+Choose another Lossless.dll	別のLossless.dllを選択
+No Lossless.dll	Lossless.dllなし
+Not in this build	このビルドにはありません
+LSFG 4.0 failed, 3.1 runs	LSFG 4.0失敗、3.1で動作
+{}x: failed	{}x：失敗
+On, to {} fps	オン、最大{} fps
+Button layout	ボタン配置
+Xbox (A bottom)	Xbox（Aが下）
+Nintendo (A right)	Nintendo（Aが右）
+Vibration	振動
+Vibration strength	振動の強さ
+No controller	コントローラーなし
+Show on-screen controls	画面上のボタンを表示
+Auto (no controller)	自動（コントローラーなし）
+Opacity	不透明度
+Size	サイズ
+Edit layout	配置を編集
+Reset layout	配置をリセット
+Volume	音量
+Other apps' sound	他のアプリの音
+Play beside the game	ゲームと同時に再生
+Pause while playing	プレイ中は停止
+Bottom screen	下画面
+Guide and map	攻略ガイドと地図
+On-screen guide	画面上のガイド
+Guide opacity	ガイドの不透明度
+Guide	攻略ガイド
+Prepare the guide ({})	ガイドを準備（{}）
+Import a guide	ガイドを読み込む
+Import another guide	別のガイドを読み込む
+Connecting…	接続中…
+Preparing…	準備中…
+Downloading {} KB	ダウンロード中 {} KB
+Pause in background	裏に回ったら一時停止
+Save folder	セーブフォルダー
+App only	アプリ内のみ
+Export save	セーブを書き出す
+Import save	セーブを読み込む
+Next start	次回起動時
+Quit game	ゲームを終了
+Import a PC save	PCのセーブを読み込む
+Slot {} at next start	次回起動時にスロット{}
+Upload a save to Steam	Steamへセーブを送る
+No save yet	セーブはまだありません
+Stay signed in to Steam	Steamのサインインを保持
+Sign out of Steam	Steamからサインアウト
+Dump next frame	次のフレームを出力
+Skip warnings and logos	警告とロゴをスキップ
+Skip opening movie	OPムービーをスキップ
+Occlusion culling	オクルージョンカリング
+GPU queries	GPUクエリ
+Always visible	常に表示扱い
+Driver	ドライバー
+Default ({})	標準（{}）
+{} (removed)	{}（削除済み）
+Remove {}	{}を削除
+Install from a .zip file	.zipファイルから導入
+Download from GitHub	GitHubからダウンロード
+Reading the releases…	リリース一覧を読込中…
+No driver .zip in the releases	ドライバーの.zipがありません
+Installing…	インストール中…
+{} - next start	{} - 次回起動時
+{} ›	{} ›
+Checking…	確認中…
+Check ›	確認 ›
+{}: check ›	{}：確認 ›
+{}: latest ›	{}：最新 ›
+{} available: download ›	{}あり：ダウンロード ›
+Downloading …	ダウンロード中 …
+Downloading {} %	ダウンロード中 {} %
+ready: install ›	準備完了：導入 ›
+{} ready: install ›	{}準備完了：導入 ›
+{}: download again ›	{}：再ダウンロード ›
+Failed ›	失敗 ›
+Failed: {} ›	失敗：{} ›
+FPS {}    frame {} ms	FPS {}    フレーム {} ms
+FPS -    frame -	FPS -    フレーム -
+GPU {} ms a frame	GPU {} ms／フレーム
+Scene resolution {}	描画解像度 {}
+Bottom screen: guide	下画面：ガイド
+Bottom screen: off	下画面：オフ
+D-pad: move/change   A: confirm   B: back   Back: close	D-pad：移動/変更   A：決定   B：戻る   Back：閉じる
+Press again to reset	もう一度押すとリセット
+Press again to quit	もう一度押すと終了
+Press again to cancel	もう一度押すとキャンセル
+Press again to import	もう一度押すと読み込み
+Press again to remove it from this phone	もう一度押すとこの端末から削除します
+Restart the game in {}?	言語を{}にしてゲームを再起動しますか？
+Save first: anything you have not saved is lost. With No, the new language comes at the next start.	先にセーブしてください。セーブしていない内容は失われます。「いいえ」を選ぶと、新しい言語は次回起動時に反映されます。
+The game stays in {}.	ゲームの言語は{}のままです。
+Update and restart the game?	更新してゲームを再起動しますか？
+Save first: the game closes, Android installs the update, then the game starts again.	先にセーブしてください。ゲームが終了し、Androidが更新をインストールしたあと、ゲームが再び起動します。
+Download the update again?	更新をもう一度ダウンロードしますか？
+The downloaded file does not match the release's checksum, so it was deleted and not installed.	ダウンロードしたファイルがリリースのチェックサムと一致しないため、削除しました。インストールはしていません。
+the update	更新データ
+Downloading {}.	{}をダウンロードしています。
+Downloading {} again.	{}をもう一度ダウンロードしています。
+Allow installs from this app in Android's settings, then press again.	Androidの設定でこのアプリからのインストールを許可してから、もう一度押してください。
+This build has no update source.	このビルドには更新の配信元がありません。
+You have the latest version, {}.	最新バージョン（{}）を使用しています。
+{} is available. Press again to download it.	{}が公開されています。もう一度押すとダウンロードします。
+The check failed.	確認できませんでした。
+The check failed: {}	確認できませんでした：{}
+Connect a controller first. The phone's own vibration has no strength setting.	先にコントローラーを接続してください。本体の振動は強さを調整できません。
+Music and videos of other apps keep playing with the game.	他のアプリの音楽や動画は、ゲーム中も再生を続けます。
+The game pauses other apps' music and videos.	ゲーム中は他のアプリの音楽や動画を一時停止します。
+The map shows here, and enemy details in fights. For the day-by-day part, prepare the guide (below).	ここには地図が、戦闘中は敵の情報が表示されます。日ごとの攻略を表示するには、ガイドを準備してください（下）。
+Getting the day-by-day guide from {}.	{}から日ごとの攻略ガイドを取得しています。
+The guide is ready: {} days.	ガイドの準備ができました：{}日分。
+The guide was not prepared: {}.	ガイドを準備できませんでした：{}。
+the site answered with error {}	サイトがエラー{}を返しました
+the network answered with another page	ネットワークが別のページを返しました
+the page is too large	ページが大きすぎます
+the site is too slow to answer, try again later	サイトの応答が遅すぎます。しばらくしてからもう一度お試しください
+the site cannot be reached, check the internet connection	サイトに接続できません。インターネット接続を確認してください
+there is no secure connection to the site	サイトに安全な接続ができません
+something went wrong	問題が発生しました
+The on-screen controls are back where they start.	画面上のボタンを初期の位置に戻しました。
+This game has no save yet.	このゲームにはまだセーブがありません。
+Exporting the save.	セーブを書き出しています。
+Save exported to {}	セーブの書き出し先：{}
+Not exported: {}	書き出せませんでした：{}
+The save is loaded at the game's next start.	セーブはゲームの次回起動時に読み込まれます。
+Not imported: {}	読み込めませんでした：{}
+That zip is gone.	そのzipファイルはもうありません。
+The import is cancelled. The save stays as it is.	読み込みをキャンセルしました。セーブは変わりません。
+No {} found in Download or in the app's exports folder.	Downloadフォルダーにもアプリのexportsフォルダーにも{}が見つかりません。
+{} replaces your save at the next start. Your save is backed up first.	次回起動時に{}で現在のセーブを置き換えます。その前に現在のセーブはバックアップされます。
+The save you imported was not used: {}. Your own save is as it was. Import it again from App & save data.	読み込んだセーブは使われませんでした：{}。もとのセーブは変わっていません。「アプリとセーブデータ」からもう一度読み込んでください。
+This run takes no live commands.	今回の起動ではライブコマンドを受け付けません。
+The next frame goes to {}.	次のフレームの出力先：{}。
+Lossless.dll chosen.	Lossless.dllを選択しました。
+Not used: {}	使用できませんでした：{}
+The file cannot be opened.	ファイルを開けません。
+The file cannot be read.	ファイルを読み込めません。
+That file is not Lossless.dll.	そのファイルはLossless.dllではありません。
+{} is installed. Pick it in the driver list; the game uses it from its next start.	{}をインストールしました。ドライバー一覧で選んでください。次回起動時からゲームで使われます。
+{} is installed. The game uses it from its next start, once picked.	{}をインストールしました。選択すると、次回起動時からゲームで使われます。
+{} is removed. The game uses the default driver from its next start.	{}を削除しました。次回起動時から標準ドライバーが使われます。
+It did not install: {}	インストールできませんでした：{}
+It is not a driver package.	これはドライバーのパッケージではありません。
+This build cannot install drivers.	このビルドではドライバーをインストールできません。
+This build cannot list drivers.	このビルドではドライバーの一覧を表示できません。
+That file is too large to be a driver.	そのファイルはドライバーにしては大きすぎます。
+Not a secure address.	安全なアドレスではありません。
+GitHub is busy, try again later.	GitHubが混み合っています。しばらくしてからもう一度お試しください。
+GitHub answered HTTP {}.	GitHubがHTTP {}を返しました。
+GitHub allows no more requests from this network for now. Try again later.	GitHubは現在、このネットワークからのリクエストをこれ以上受け付けていません。しばらくしてからもう一度お試しください。
+The drivers are not there any more.	ドライバーはもうそこにありません。
+GitHub has a problem. Try again later.	GitHubで問題が発生しています。しばらくしてからもう一度お試しください。
+This zip is not a graphics driver: it has no meta.json.	このzipはグラフィックドライバーではありません。meta.jsonがありません。
+The meta.json of this zip names no library.	このzipのmeta.jsonにライブラリ名の指定がありません。
+The meta.json names {}, which is not a file name.	meta.jsonに指定された{}はファイル名ではありません。
+The library {} is not in the zip.	ライブラリ{}がzip内にありません。
+The zip has more than 256 files: it is not a driver.	zip内のファイルが256個を超えています。ドライバーではありません。
+Two files named {}.	{}という名前のファイルが2つあります。
+The zip holds more than 512 MB: it is not a driver.	zipの中身が512 MBを超えています。ドライバーではありません。
+Not enough space to unpack the driver.	ドライバーを展開する空き容量が足りません。
+The zip is damaged or cut off.	zipが壊れているか、途中で切れています。
+The download is damaged	ダウンロードしたファイルが壊れています
+Android could not read the file	Androidがファイルを読み込めませんでした
+Check the internet connection and try again.	インターネット接続を確認して、もう一度お試しください。
+Android could not take the download. Try again.	Androidがダウンロードしたファイルを受け取れませんでした。もう一度お試しください。
+The download goes on where it stopped when you are online again.	オンラインに戻ると、中断した箇所からダウンロードを再開します。
+The app could not ask GitHub for a newer version. Connect, then check again.	GitHubに新しいバージョンを問い合わせできませんでした。接続してから、もう一度確認してください。
+The connection is too slow or GitHub is busy. The download goes on where it stopped.	接続が遅すぎるか、GitHubが混み合っています。ダウンロードは中断した箇所から再開します。
+Open a page in the browser first: the Wi-Fi may want a sign-in. Check the date and time of this device too.	まずブラウザーで何かページを開いてください。Wi-Fiのサインインが必要な場合があります。この端末の日付と時刻も確認してください。
+Nothing was taken from there. The Wi-Fi may want a sign-in: open a page in the browser, then try again.	そこからは何も取得していません。Wi-Fiのサインインが必要な場合があります。ブラウザーでページを開いてから、もう一度お試しください。
+Try again later, or use another network.	しばらくしてから試すか、別のネットワークを使ってください。
+What is downloaded so far is kept. Try again in a few minutes.	ここまでダウンロードした分は保持されます。数分後にもう一度お試しください。
+Check for updates again, or open the release page.	もう一度更新を確認するか、リリースページを開いてください。
+This network may have answered in GitHub's place, for example a Wi-Fi sign-in. Open a page in the browser, then check again.	Wi-Fiのサインイン画面など、このネットワークがGitHubの代わりに応答した可能性があります。ブラウザーでページを開いてから、もう一度確認してください。
+Nothing of the download is lost. Connect to Wi-Fi and go on, or download now.	ダウンロード済みの分は失われません。Wi-Fiに接続して続けるか、今すぐダウンロードしてください。
+Free up space, then go on.	空き容量を増やしてから続けてください。
+Restart the device if this comes again.	これが繰り返し起こる場合は、端末を再起動してください。
+It is not the file the release lists, so it was deleted and not installed.	リリースに記載されたファイルではないため、削除しました。インストールはしていません。
+It lists no checksum, so the app does not install it. Get it from the release page.	チェックサムの記載がないため、アプリではインストールしません。リリースページから入手してください。
+The app downloads up to 1 GB. Get it from the release page.	アプリがダウンロードできるのは1 GBまでです。リリースページから入手してください。
+What is downloaded so far is kept.	ここまでダウンロードした分は保持されます。
+The file is another app, so it was not installed.	ファイルは別のアプリのため、インストールしませんでした。
+This file does not have the key this app was signed with, so it was not installed. Your app and your saves are as they were.	このファイルはこのアプリと同じ鍵で署名されていないため、インストールしませんでした。アプリとセーブは変わっていません。
+Android does not install an older version over a newer one. Your app stays as it is.	Androidは新しいバージョンに古いバージョンを上書きインストールしません。アプリはそのままです。
+It needs a newer Android version or another device. Your app stays as it is.	より新しいAndroidバージョンか、別の端末が必要です。アプリはそのままです。
+Android asks once: allow P3R-Android to install apps. The download is kept.	Androidから一度だけ確認があります。P3R-Androidによるアプリのインストールを許可してください。ダウンロードした分は保持されます。
+You or Android closed the question. The download is kept, so you can install it any time.	確認画面がユーザーまたはAndroidによって閉じられました。ダウンロードしたファイルは保持されるので、いつでもインストールできます。
+Play Protect, another security app or the owner of this device stopped it. The download is kept.	Play Protect、他のセキュリティアプリ、または端末の管理者によって中止されました。ダウンロードしたファイルは保持されます。
+Your app and your saves are as they were. Do not uninstall the app to get around this: that can delete them. Report it on the release page.	アプリとセーブは変わっていません。回避するためにアプリをアンインストールしないでください。セーブが削除されることがあります。リリースページで報告してください。
+It was not installed. Download it again.	インストールされませんでした。もう一度ダウンロードしてください。
+The download is kept. Try again.	ダウンロードしたファイルは保持されます。もう一度お試しください。
+Android gave no reason. The download is kept. Try again, or restart the device first.	Androidは理由を示しませんでした。ダウンロードしたファイルは保持されます。もう一度試すか、先に端末を再起動してください。

@@ -1,0 +1,255 @@
+Yes	是
+No	否
+Off	关
+On	开
+Auto	自动
+Default	默认
+System	系统
+Custom	自定义
+Medium	中
+Low	低
+Lowest	最低
+Reduced	降低
+Minimal	最少
+Short	近
+Shortest	极近
+Weak	弱
+Normal	普通
+Strong	强
+Chosen	已选择
+Working	处理中
+Saved	已保存
+Requested	已请求
+Back	返回
+Close menu	关闭菜单
+Try again	重试
+Graphics	画面
+Frame generation	帧生成
+Controls	控制
+On-screen controls	屏幕按键
+Audio	声音
+Second screen	第二屏幕
+App & save data	应用与存档数据
+Steam and PC saves	Steam 与 PC 存档
+Debug	调试
+Game language	游戏语言
+App update	应用更新
+Frame rate cap	帧率上限
+Game owned	由游戏决定
+Output resolution	输出分辨率
+Native ({})	原生（{}）
+Scene resolution	场景分辨率
+Upscaler	超分辨率
+TAA upscaling	TAA 超分
+Shadows	阴影
+Shadow detail	阴影细节
+Light on smoke and glass	烟雾与玻璃光照
+Textures	纹理
+Save memory on textures	节省纹理内存
+Post effects	后期处理
+View distance	视距
+CRT filter	CRT 滤镜
+Scanlines	扫描线
+Curved CRT	曲面 CRT
+Dot matrix	点阵
+GPU driver	GPU 驱动
+Show FPS overlay	显示 FPS
+Async shaders	异步着色器
+Engine	生成技术
+Multiplier	倍数
+Target frame rate	目标帧率
+Fixed multiplier	固定倍数
+Flow scale	光流比例
+Performance model	性能模型
+Half precision (FP16)	半精度（FP16）
+Choose Lossless.dll	选择 Lossless.dll
+Choose another Lossless.dll	更换 Lossless.dll
+No Lossless.dll	没有 Lossless.dll
+Not in this build	此版本不含
+LSFG 4.0 failed, 3.1 runs	LSFG 4.0 失败，改用 3.1
+{}x: failed	{}x：失败
+On, to {} fps	开，至 {} fps
+Button layout	按键布局
+Xbox (A bottom)	Xbox（A 在下）
+Nintendo (A right)	Nintendo（A 在右）
+Vibration	振动
+Vibration strength	振动强度
+No controller	未连接手柄
+Show on-screen controls	显示屏幕按键
+Auto (no controller)	自动（无手柄时）
+Opacity	不透明度
+Size	大小
+Edit layout	编辑布局
+Reset layout	重置布局
+Volume	音量
+Other apps' sound	其他应用的声音
+Play beside the game	与游戏同时播放
+Pause while playing	游戏时暂停
+Bottom screen	下屏
+Guide and map	攻略与地图
+On-screen guide	屏幕攻略
+Guide opacity	攻略不透明度
+Guide	攻略
+Prepare the guide ({})	准备攻略（{}）
+Import a guide	导入攻略
+Import another guide	导入另一份攻略
+Connecting…	正在连接…
+Preparing…	正在准备…
+Downloading {} KB	正在下载 {} KB
+Pause in background	后台时暂停
+Save folder	存档文件夹
+App only	仅应用内
+Export save	导出存档
+Import save	导入存档
+Next start	下次启动
+Quit game	退出游戏
+Import a PC save	导入 PC 存档
+Slot {} at next start	下次启动时用存档位 {}
+Upload a save to Steam	上传存档到 Steam
+No save yet	还没有存档
+Stay signed in to Steam	保持 Steam 登录
+Sign out of Steam	退出 Steam 登录
+Dump next frame	转储下一帧
+Skip warnings and logos	跳过警告和标志
+Skip opening movie	跳过开场动画
+Occlusion culling	遮挡剔除
+GPU queries	GPU 查询
+Always visible	始终可见
+Driver	驱动
+Default ({})	默认（{}）
+{} (removed)	{}（已删除）
+Remove {}	删除 {}
+Install from a .zip file	从 .zip 文件安装
+Download from GitHub	从 GitHub 下载
+Reading the releases…	正在读取发布列表…
+No driver .zip in the releases	发布中没有驱动 .zip
+Installing…	正在安装…
+{} - next start	{} - 下次启动
+{} ›	{} ›
+Checking…	正在检查…
+Check ›	检查 ›
+{}: check ›	{}：检查 ›
+{}: latest ›	{}：已是最新 ›
+{} available: download ›	有 {}：下载 ›
+Downloading …	正在下载 …
+Downloading {} %	正在下载 {} %
+ready: install ›	已就绪：安装 ›
+{} ready: install ›	{} 已就绪：安装 ›
+{}: download again ›	{}：重新下载 ›
+Failed ›	失败 ›
+Failed: {} ›	失败：{} ›
+FPS {}    frame {} ms	FPS {}    帧时间 {} ms
+FPS -    frame -	FPS -    帧时间 -
+GPU {} ms a frame	GPU 每帧 {} ms
+Scene resolution {}	场景分辨率 {}
+Bottom screen: guide	下屏：攻略
+Bottom screen: off	下屏：关
+D-pad: move/change   A: confirm   B: back   Back: close	D-pad：移动/更改   A：确认   B：返回   Back：关闭
+Press again to reset	再按一次即可重置
+Press again to quit	再按一次即可退出
+Press again to cancel	再按一次即可取消
+Press again to import	再按一次即可导入
+Press again to remove it from this phone	再按一次即可从本机删除
+Restart the game in {}?	要切换为{}并重新启动游戏吗？
+Save first: anything you have not saved is lost. With No, the new language comes at the next start.	请先存档：未保存的进度会丢失。选“否”的话，新语言将在下次启动时生效。
+The game stays in {}.	游戏语言仍为{}。
+Update and restart the game?	要更新并重新启动游戏吗？
+Save first: the game closes, Android installs the update, then the game starts again.	请先存档：游戏会关闭，Android 安装更新，然后游戏重新启动。
+Download the update again?	要重新下载更新吗？
+The downloaded file does not match the release's checksum, so it was deleted and not installed.	下载的文件与该版本的校验值不符，因此已删除，未安装。
+the update	更新
+Downloading {}.	正在下载{}。
+Downloading {} again.	正在重新下载{}。
+Allow installs from this app in Android's settings, then press again.	请在 Android 设置中允许本应用安装应用，然后再按一次。
+This build has no update source.	此版本没有更新来源。
+You have the latest version, {}.	你使用的已是最新版本 {}。
+{} is available. Press again to download it.	{} 已发布。再按一次即可下载。
+The check failed.	检查失败。
+The check failed: {}	检查失败：{}
+Connect a controller first. The phone's own vibration has no strength setting.	请先连接手柄。手机自带的振动无法调节强度。
+Music and videos of other apps keep playing with the game.	其他应用的音乐和视频会与游戏同时播放。
+The game pauses other apps' music and videos.	游戏会暂停其他应用的音乐和视频。
+The map shows here, and enemy details in fights. For the day-by-day part, prepare the guide (below).	这里显示地图，战斗时显示敌人详情。如需逐日攻略，请准备攻略（见下方）。
+Getting the day-by-day guide from {}.	正在从 {} 获取逐日攻略。
+The guide is ready: {} days.	攻略已就绪：共 {} 天。
+The guide was not prepared: {}.	攻略未能准备好：{}。
+the site answered with error {}	网站返回了错误 {}
+the network answered with another page	网络返回了其他页面
+the page is too large	页面过大
+the site is too slow to answer, try again later	网站响应太慢，请稍后再试
+the site cannot be reached, check the internet connection	无法访问网站，请检查网络连接
+there is no secure connection to the site	无法与网站建立安全连接
+something went wrong	出了点问题
+The on-screen controls are back where they start.	屏幕按键已恢复到初始位置。
+This game has no save yet.	本游戏还没有存档。
+Exporting the save.	正在导出存档。
+Save exported to {}	存档已导出到 {}
+Not exported: {}	未导出：{}
+The save is loaded at the game's next start.	存档将在下次启动游戏时载入。
+Not imported: {}	未导入：{}
+That zip is gone.	那个 zip 文件已经不在了。
+The import is cancelled. The save stays as it is.	已取消导入。存档保持原样。
+No {} found in Download or in the app's exports folder.	在 Download 文件夹和应用的 exports 文件夹中都没有找到 {}。
+{} replaces your save at the next start. Your save is backed up first.	{} 将在下次启动时替换你的存档。替换前会先备份你的存档。
+The save you imported was not used: {}. Your own save is as it was. Import it again from App & save data.	你导入的存档未被使用：{}。你原来的存档保持不变。请在“应用与存档数据”中重新导入。
+This run takes no live commands.	本次运行不接受实时命令。
+The next frame goes to {}.	下一帧将写入 {}。
+Lossless.dll chosen.	已选择 Lossless.dll。
+Not used: {}	未使用：{}
+The file cannot be opened.	无法打开文件。
+The file cannot be read.	无法读取文件。
+That file is not Lossless.dll.	该文件不是 Lossless.dll。
+{} is installed. Pick it in the driver list; the game uses it from its next start.	{} 已安装。请在驱动列表中选择它；游戏从下次启动起使用。
+{} is installed. The game uses it from its next start, once picked.	{} 已安装。选择后，游戏从下次启动起使用。
+{} is removed. The game uses the default driver from its next start.	{} 已删除。游戏从下次启动起使用默认驱动。
+It did not install: {}	安装失败：{}
+It is not a driver package.	这不是驱动包。
+This build cannot install drivers.	此版本无法安装驱动。
+This build cannot list drivers.	此版本无法列出驱动。
+That file is too large to be a driver.	该文件太大，不可能是驱动。
+Not a secure address.	地址不安全。
+GitHub is busy, try again later.	GitHub 正忙，请稍后再试。
+GitHub answered HTTP {}.	GitHub 返回了 HTTP {}。
+GitHub allows no more requests from this network for now. Try again later.	GitHub 暂时不再接受来自此网络的请求。请稍后再试。
+The drivers are not there any more.	这些驱动已经不在那里了。
+GitHub has a problem. Try again later.	GitHub 出现问题。请稍后再试。
+This zip is not a graphics driver: it has no meta.json.	这个 zip 不是图形驱动：其中没有 meta.json。
+The meta.json of this zip names no library.	这个 zip 的 meta.json 未指明任何库。
+The meta.json names {}, which is not a file name.	meta.json 指定的是 {}，这不是文件名。
+The library {} is not in the zip.	zip 中没有库 {}。
+The zip has more than 256 files: it is not a driver.	zip 中的文件超过 256 个：这不是驱动。
+Two files named {}.	有两个名为 {} 的文件。
+The zip holds more than 512 MB: it is not a driver.	zip 内容超过 512 MB：这不是驱动。
+Not enough space to unpack the driver.	空间不足，无法解压驱动。
+The zip is damaged or cut off.	zip 文件已损坏或不完整。
+The download is damaged	下载的文件已损坏
+Android could not read the file	Android 无法读取该文件
+Check the internet connection and try again.	请检查网络连接后重试。
+Android could not take the download. Try again.	Android 无法接收下载的文件。请重试。
+The download goes on where it stopped when you are online again.	重新联网后，下载会从中断处继续。
+The app could not ask GitHub for a newer version. Connect, then check again.	应用无法向 GitHub 查询新版本。请联网后再检查一次。
+The connection is too slow or GitHub is busy. The download goes on where it stopped.	连接太慢或 GitHub 正忙。下载会从中断处继续。
+Open a page in the browser first: the Wi-Fi may want a sign-in. Check the date and time of this device too.	请先在浏览器中打开一个网页：Wi-Fi 可能需要登录。另请检查本设备的日期和时间。
+Nothing was taken from there. The Wi-Fi may want a sign-in: open a page in the browser, then try again.	没有从那里获取任何内容。Wi-Fi 可能需要登录：请在浏览器中打开一个网页，然后重试。
+Try again later, or use another network.	请稍后再试，或换用其他网络。
+What is downloaded so far is kept. Try again in a few minutes.	已下载的部分会保留。请几分钟后重试。
+Check for updates again, or open the release page.	请重新检查更新，或打开发布页面。
+This network may have answered in GitHub's place, for example a Wi-Fi sign-in. Open a page in the browser, then check again.	可能是当前网络代替 GitHub 作出了响应，例如 Wi-Fi 登录页。请在浏览器中打开一个网页，然后再检查一次。
+Nothing of the download is lost. Connect to Wi-Fi and go on, or download now.	已下载的内容不会丢失。请连接 Wi-Fi 后继续，或现在就下载。
+Free up space, then go on.	请释放空间后继续。
+Restart the device if this comes again.	如果再次出现，请重启设备。
+It is not the file the release lists, so it was deleted and not installed.	这不是该版本列出的文件，因此已删除，未安装。
+It lists no checksum, so the app does not install it. Get it from the release page.	该版本未提供校验值，因此应用不会安装。请从发布页面获取。
+The app downloads up to 1 GB. Get it from the release page.	应用最多下载 1 GB。请从发布页面获取。
+What is downloaded so far is kept.	已下载的部分会保留。
+The file is another app, so it was not installed.	该文件是另一个应用，因此未安装。
+This file does not have the key this app was signed with, so it was not installed. Your app and your saves are as they were.	此文件的签名密钥与本应用不一致，因此未安装。你的应用和存档保持原样。
+Android does not install an older version over a newer one. Your app stays as it is.	Android 不允许用旧版本覆盖新版本。你的应用保持原样。
+It needs a newer Android version or another device. Your app stays as it is.	需要更新的 Android 版本或其他设备。你的应用保持原样。
+Android asks once: allow P3R-Android to install apps. The download is kept.	Android 会询问一次：请允许 P3R-Android 安装应用。下载的文件会保留。
+You or Android closed the question. The download is kept, so you can install it any time.	你或 Android 关闭了询问窗口。下载的文件会保留，你可以随时安装。
+Play Protect, another security app or the owner of this device stopped it. The download is kept.	Play Protect、其他安全应用或本设备的所有者阻止了安装。下载的文件会保留。
+Your app and your saves are as they were. Do not uninstall the app to get around this: that can delete them. Report it on the release page.	你的应用和存档保持原样。不要为了绕过此问题而卸载应用：那样可能会删除存档。请在发布页面反馈。
+It was not installed. Download it again.	未能安装。请重新下载。
+The download is kept. Try again.	下载的文件会保留。请重试。
+Android gave no reason. The download is kept. Try again, or restart the device first.	Android 未给出原因。下载的文件会保留。请重试，或先重启设备。

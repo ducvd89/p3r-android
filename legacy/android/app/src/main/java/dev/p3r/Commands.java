@@ -27,6 +27,11 @@ final class Commands {
         return fd < 0 ? a : withFd(a, fd);
     }
 
+    static List<String> map(File pack, File game, File translations, int fd) {
+        List<String> a = new ArrayList<>(Arrays.asList("map", pack.getPath(), game.getPath(), translations.getPath()));
+        return fd < 0 ? a : withFd(a, fd);
+    }
+
     private static List<String> withFd(List<String> a, int fd) {
         a.add("--fd");
         a.add(Integer.toString(fd));

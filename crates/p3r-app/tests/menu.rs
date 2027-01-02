@@ -233,9 +233,9 @@ fn the_second_screen_and_guides() {
     assert_eq!(find(rows(Page::Screen, &s, &f), "bottom_screen").value, "Off");
     let on = change("bottom_screen", 1, &s, &f);
     assert_eq!(on.calls, ["bottom_screen guide"]);
-    assert!(on.note.unwrap().starts_with("Enemy details show in fights."));
+    assert!(on.note.unwrap().starts_with("The map shows here, and enemy details in fights."));
     s.put(PANEL, &format!("page_{ID}"), Value::Str("guide".into()));
-    assert_eq!(find(rows(Page::Screen, &s, &f), "bottom_screen").value, "Guide");
+    assert_eq!(find(rows(Page::Screen, &s, &f), "bottom_screen").value, "Guide and map");
     assert_eq!(change("bottom_screen", 1, &s, &f).note, None);
     assert_eq!(walk(Page::Screen, "guide_float", 1, 2, &mut s, &f), ["On", "Off"]);
     let mut s = fresh();
@@ -520,4 +520,94 @@ fn the_language_list() {
     assert_eq!(start.lines().count(), 14);
     assert!(start.ends_with("vi\tTiếng Việt - tomeocam.vn\t0"));
     assert_eq!(start.lines().filter(|l| l.ends_with("\t1")).collect::<Vec<_>>(), ["en-US\tEnglish\t1"]);
+}
+
+/// Every text a page, a step or a press can show is in the menu's translations, but for names and numbers.
+#[test]
+fn every_text_has_its_translations() {
+    let base = facts();
+    let update = |phase: &str, tag: Option<&str>, again: bool| Facts {
+        update: Update {
+            phase: phase.into(),
+            tag: tag.map(Into::into),
+            again,
+            title: if again { "The download is damaged".into() } else { String::new() },
+            done: 1,
+            total: u64::from(tag.is_some()) as _,
+            ..Update::default()
+        },
+        can_install: again,
+        ..facts()
+    };
+    let all = [
+        facts(),
+        Facts { lsfg_build: false, lsfg_dll: None, live: false, has_save: true, up_to_date: true, updater_available: false, ..facts() },
+        Facts {
+            lsfg_dll: None,
+            frame_gen_status: "-1 no Lossless.dll".into(),
+            save_busy: true,
+            pc_waiting: Some("3".into()),
+            shot: Some(true),
+            guides: vec![("a".into(), "A".into()), ("b".into(), "B".into())],
+            guide_installed: true,
+            steam_login: true,
+            releases: Releases::Listed(vec![]),
+            pads: vec![Pad { map: "x".into(), ..Pad::default() }],
+            ..facts()
+        },
+        Facts { import_pending: true, shot: Some(false), releases: Releases::Listed(vec![("d.zip".into(), 1 << 20)]), export_zip: Some("save.zip".into()), has_save: true, ..facts() },
+        Facts { export_zip: Some("save.zip".into()), frame_gen_status: "-1 x".into(), releases: Releases::Listing, ..base },
+        update("checking", None, false),
+        update("found", Some("v9"), false),
+        update("running", Some("v9"), false),
+        update("running", None, false),
+        update("ready", Some("v9"), false),
+        update("ready", Some("v9"), true),
+        update("installing", None, false),
+        update("failed", Some("v9"), true),
+        update("failed", None, false),
+        update("none", None, false),
+    ];
+    let pages = [
+        Page::Main, Page::Graphics, Page::FrameGen, Page::Controls, Page::Touch, Page::Audio, Page::Screen, Page::App, Page::Steam, Page::Debug, Page::Driver, Page::DriverGet,
+        Page::Language,
+    ];
+    let mut missing = std::collections::BTreeSet::new();
+    let mut look = |text: &str| {
+        // what is the same in every language
+        let names = ["Turnip", "T", "A", "B", "d", "TAA", "GSR 2", "FSR 3.1", "CRT", "LCD3x", "MAKO-FG", "LSFG 3.1", "LSFG 4.0", "›", "-", ""];
+        let number = text.trim_end_matches(" fps").trim_end_matches(['%', 'p', 'x', ' ']).parse::<f32>().is_ok();
+        let language = p3rapp::game::LANGUAGES.iter().any(|l| text == l.label() || text == format!("{} ›", l.label()));
+        if !names.contains(&text) && !number && !language && !p3rapp::words::known(text) {
+            missing.insert(text.to_string());
+        }
+    };
+    for f in &all {
+        for page in pages {
+            look(page.title());
+            let mut s = fresh();
+            for row in rows(page, &s, f) {
+                look(&row.label);
+                look(&row.value);
+                for _ in 0..8 {
+                    let fx = change(&row.id, 1, &s, f);
+                    s.apply(&fx.writes);
+                    fx.note.iter().for_each(|n| look(n));
+                    look(&find(rows(page, &s, f), &row.id).value);
+                }
+                for armed in [false, true] {
+                    let fx = activate(&row.id, armed, &s, f);
+                    fx.note.iter().chain(&fx.arm).for_each(|t| look(t));
+                    if let Some((question, line, yes)) = fx.ask {
+                        look(&question);
+                        look(&line);
+                        activate(yes, false, &s, f).note.iter().for_each(|n| look(n));
+                    }
+                }
+            }
+            status(&s, f).iter().for_each(|l| look(l));
+        }
+        check_note(f).iter().for_each(|(n, _)| look(n));
+    }
+    assert!(missing.is_empty(), "{missing:#?}");
 }

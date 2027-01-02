@@ -19,6 +19,7 @@ use std::time::Instant;
 const USAGE: &str = "usage: p3r-pack info <game.nup>
        p3r-pack compare <game.nup> <folder>    (hashes and member lists: game content, keep the folder private)
        p3r-pack enemies <pack> <game.nup> [<language>]
+       p3r-pack map <pack> <game.nup> [<translations>]
        p3r-pack jobs <game.nup> <profile> <folder> [all|seen]    (game content: keep the folder private)
        p3r-pack capture-jobs <captures> <folder>
        p3r-pack rewrite <game.nup> <plan folder> <out folder>
@@ -305,7 +306,7 @@ fn run(args: &[String]) -> Result<()> {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if matches!(args.first().map(String::as_str), Some("prepare" | "live" | "enemies")) {
+    if matches!(args.first().map(String::as_str), Some("prepare" | "live" | "enemies" | "map")) {
         std::process::exit(p3r_pack::cli::run(&args, &p3r_pack::cli::full()));
     }
     if let Err(e) = run(&args) {

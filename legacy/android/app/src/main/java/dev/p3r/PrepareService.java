@@ -30,10 +30,10 @@ import java.util.concurrent.Executors;
 
 /**
  * Runs the native tools in the :pack process, one command at a time, so that a crash in one never takes the game or the launcher.
- * A Prepare runs in the foreground (started with {@link Prepare#start}); the live shader and enemy table builds answer a bound client.
+ * A Prepare runs in the foreground (started with {@link Prepare#start}); the live shader, enemy table and map builds answer a bound client.
  */
 public final class PrepareService extends Service {
-    static final int MSG_WATCH = 1, MSG_UNWATCH = 2, MSG_LIVE = 3, MSG_ENEMIES = 4, MSG_STATE = 5, MSG_ANSWER = 6;
+    static final int MSG_WATCH = 1, MSG_UNWATCH = 2, MSG_LIVE = 3, MSG_ENEMIES = 4, MSG_STATE = 5, MSG_ANSWER = 6, MSG_MAP = 7;
     static final String ACTION_PREPARE = "dev.p3r.PREPARE", ACTION_CANCEL = "dev.p3r.CANCEL";
     static final String KEY_GAME = "game", KEY_PACK = "pack", KEY_ID = "id", KEY_CAPS = "caps", KEY_LANG = "lang", KEY_CODE = "code", KEY_LINE = "line",
             KEY_STATE = "state", KEY_STEP = "step", KEY_FRACTION = "fraction", KEY_OK = "ok", KEY_REASON = "reason", KEY_FILE_MISSING = "file_missing";
@@ -267,6 +267,9 @@ public final class PrepareService extends Service {
             case MSG_ENEMIES:
                 shortTool(m.replyTo, this::enemies, m.getData());
                 return true;
+            case MSG_MAP:
+                shortTool(m.replyTo, this::map, m.getData());
+                return true;
             default:
                 return false;
         }
@@ -356,6 +359,13 @@ public final class PrepareService extends Service {
         try (GameCard.Opened file = new GameCard(game, pack).open(this)) {
             List<String> args = Commands.enemies(pack, game, request.getString(KEY_LANG, "en"), file.fd);
             return logged(args, "enemy_table", "enemy table:");
+        }
+    }
+
+    private Bundle map(Bundle request) throws IOException {
+        File pack = new File(request.getString(KEY_PACK, "")), game = new File(request.getString(KEY_GAME, ""));
+        try (GameCard.Opened file = new GameCard(game, pack).open(this)) {
+            return logged(Commands.map(pack, game, Shipped.of(this).translations, file.fd), "map", "map:");
         }
     }
 

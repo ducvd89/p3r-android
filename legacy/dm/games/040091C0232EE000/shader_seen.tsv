@@ -1,4 +1,4 @@
-# kind: evidence  the shaders play reached on the AYN Thor (the run-time captures, DM_NVN_SHDUMP, of 2230 keys up to 2027-01-01), all in shader_map.tsv: Prepare builds these and their paired pixel shaders, not all 32286 of the map
+# kind: evidence  the shaders play reached on the AYN Thor (the run-time captures, DM_NVN_SHDUMP, of 2258 keys up to 2027-01-02), all in shader_map.tsv: Prepare builds these and their paired pixel shaders, not all 32286 of the map
 000a52403808d4ae	pixel
 001c80bbb424da65	pixel
 00249ff50dbb20c4	vertex
@@ -117,12 +117,14 @@
 0edfb74917e32c6c	vertex
 0eeb56bcff330fc5	vertex
 0f2b57cfb4490606	pixel
+0fa51b24758adbf8	pixel
 0fa7454407058120	vertex
 103e31eccefe3ceb	vertex
 1049e2fefc1bf3fb	vertex
 104a271e38a8475c	vertex
 1063e1e5dd311580	pixel
 106e069ab6da1b85	pixel
+1070f5865f6e7d2c	pixel
 107c9c02276d30a3	pixel
 108b58d898551bbd	vertex
 108cc6136e6a593c	pixel
@@ -229,6 +231,7 @@
 1d8b889d574fb5f4	pixel
 1d9df0c0153adffc	pixel
 1da5ea356e6d35f2	vertex
+1dab27f8d8c47e4d	pixel
 1db0888f1e977f26	pixel
 1dde92879f0297e3	vertex
 1e124e942e8c1c04	pixel
@@ -245,6 +248,7 @@
 1eee5433e8764fc4	vertex
 1f061c35b27d147a	pixel
 1f08bf7626328e2d	pixel
+1f472505414e6a54	pixel
 1fa7c190e5023523	pixel
 1fb943a5dfdb8a6f	pixel
 1fdd97f47ab5a83d	pixel
@@ -326,6 +330,7 @@
 2821674d1d5fe44b	pixel
 282e86078af71ed8	pixel
 283c0eb65f6ef3d0	vertex
+2862c2e73bac4e5c	pixel
 2863b24499fd5cb0	vertex
 286494d4ccd8093e	pixel
 2885a3d116704889	pixel
@@ -451,6 +456,7 @@
 368404119189370a	vertex
 3686ead659ce56b5	pixel
 36a3b5e74e342360	pixel
+36ac5460673228af	pixel
 36b73c444a987061	pixel
 37079ee3db350c80	pixel
 37303672abe41322	pixel
@@ -566,6 +572,7 @@
 43af6bb95ca7fbb0	pixel
 43b6b20d1e440d8f	pixel
 43b974adda80fa96	pixel
+43fa817a25269ee5	pixel
 43fe9955d5b4aea5	pixel
 4437bdcc2b393e1c	compute
 446cffeaaff3dbfe	pixel
@@ -749,6 +756,7 @@
 5705b792eca19ae9	pixel
 57188de50a3b99c0	vertex
 571e50cdba36f531	pixel
+573cf6e1e89b7ab7	pixel
 574eb18908d791c0	vertex
 578039bbc6715aef	pixel
 57fbc5f665af3962	vertex
@@ -976,6 +984,7 @@
 6ecc909c11196c2f	vertex
 6edf727835124dd7	pixel
 6edff71110f02f35	pixel
+6f11f236c8777e58	vertex
 6f7306bfc7457e75	pixel
 6f7ebd93fcdfe9e7	pixel
 6fa1cf9f2c9c0c7d	pixel
@@ -1029,6 +1038,7 @@
 7533215598f9453a	geometry
 7557d21bf82dd5fd	pixel
 75621702fe299ba8	pixel
+758a600913837c08	compute
 75aaf9905dcd85a0	pixel
 75bab33fa9f38174	vertex
 75f4aeeae8afb8ec	compute
@@ -1048,6 +1058,7 @@
 77c9e7cd7469235a	vertex
 77f09da2e61815f8	pixel
 782c0dcc3f28ac22	pixel
+783379ab325e431a	vertex
 78515eb6f9cce0df	pixel
 78768e1371c304e2	pixel
 78cedf2cfa00c697	pixel
@@ -1162,10 +1173,12 @@
 85d767d070fcd229	pixel
 85f02268b058ca6a	vertex
 860036eb24206c2d	pixel
+862fa9e6c3519863	pixel
 864dba03eddf0c9a	pixel
 86752b9bb99eb8c3	pixel
 8676dcf6977a9c87	pixel
 86b43647f4ae97d8	vertex
+86b6e9491a6a7019	pixel
 86d60aca7373f233	vertex
 86e6893d64ed6014	pixel
 8701fadea8bb7954	pixel
@@ -1178,6 +1191,7 @@
 878aa83d690f342b	pixel
 879f39da601b98d0	pixel
 87ab171bbed7e7c0	vertex
+87b2691003933d3c	pixel
 87c948a38993a4b8	pixel
 87e1d3871121dfe5	vertex
 87e85961774f42b2	geometry
@@ -1257,6 +1271,7 @@
 903d3261dffb6701	vertex
 9041cfe34e280ece	vertex
 905610926364f6d3	pixel
+9063093e1cbcd83e	pixel
 90999488519277e9	pixel
 90ba0b1cc5bcf051	vertex
 9125c0e66a52dafe	pixel
@@ -1271,6 +1286,7 @@
 9276fe98ac3fa817	pixel
 92866b11f278bc0b	pixel
 928ad5c102e2d123	pixel
+92a50aa1ff7fee92	pixel
 92c28ed8ec629b28	pixel
 930366794fe3e298	vertex
 931d5cee7d78b6d5	pixel
@@ -1305,6 +1321,7 @@
 95e6aa20dc6b5fae	pixel
 96162b4ba2adcd7b	vertex
 963c87b93bd5bf29	pixel
+963f4108b7ca9f9d	pixel
 964626b14f86ba93	pixel
 96479d9e87b9bf80	vertex
 9672ca55e5637fd2	pixel
@@ -1453,6 +1470,7 @@ a71c7d91f97bd5be	vertex
 a7234c0ca7eba41a	pixel
 a72f248881013498	pixel
 a73052611b44f185	vertex
+a736ebe06e5a7b2b	pixel
 a74afb8346a6cf49	pixel
 a7b5f3c70539445a	pixel
 a7cb756d48191e3c	vertex
@@ -1470,6 +1488,7 @@ a9795fc1eeb65d0a	pixel
 a9913edb5453c6a1	pixel
 a9b990eb5c8670f5	pixel
 aa1728e87f893f59	pixel
+aa27305bfad35c09	pixel
 aa51ca02df6fbca3	pixel
 aa80579f57588980	pixel
 aab754d471a5d8f4	pixel
@@ -1585,6 +1604,7 @@ b7d6ac7850de9160	pixel
 b7d757fb260752ca	pixel
 b80a7608fcb1bc9d	pixel
 b80f11a396d4d8b4	vertex
+b8464d950c870640	pixel
 b87f7780d5299982	pixel
 b8808af05cecfb6c	pixel
 b8e79518b771cd8d	vertex
@@ -1670,6 +1690,7 @@ c0c730671b0062fc	pixel
 c0e8cc0ea4cfa042	pixel
 c111eb0c64e480ec	pixel
 c12c6229c746a790	pixel
+c13bbb1d35735844	pixel
 c1543d9de2a04a5f	pixel
 c15fe04c7fce2aad	pixel
 c1616b1cc9b1acb4	vertex
@@ -1752,7 +1773,9 @@ c9c8bfc7d10aef52	vertex
 c9d61abe1c11b8e9	vertex
 c9ebf8d1ada888f7	pixel
 c9f746e6c6823fcb	vertex
+c9fbe0b45c0053b3	pixel
 c9fd9cf61e178f23	vertex
+ca07bf746abb50ef	pixel
 ca7b65f5e1915dda	pixel
 ca8fb10f3b2806e7	pixel
 ca91f3f2a7b45599	pixel
@@ -1765,6 +1788,7 @@ caba87c25fac59d3	pixel
 cace779b08aed8d1	pixel
 cb1ce2bd1c0d2ea7	pixel
 cb6cbcf1336978db	vertex
+cbb85ab53e8ff2e1	pixel
 cbe18b299cb42df4	pixel
 cc2af7255e267bfb	pixel
 cc458dc4b73c9e44	pixel
@@ -1790,6 +1814,7 @@ cedd91cce4b798df	pixel
 ceecc1ac6e40c795	pixel
 cf002d137a6aa78f	vertex
 cf150280c0a895a0	vertex
+cf17288cd7df6007	pixel
 cf214dca1be1be8a	vertex
 cf4522cffc9fc50d	pixel
 cf69c5b4b61eb537	pixel
@@ -1956,6 +1981,7 @@ e1f682e706de4a56	pixel
 e1ffc4c25bf82dc0	pixel
 e2248ec217d598e8	vertex
 e2275d98faf8ec89	pixel
+e26683c9688bde1d	compute
 e26b1c1b3d5371f4	vertex
 e27951bf95f05da7	compute
 e27b5cb174624857	pixel
@@ -1998,6 +2024,7 @@ e5560fea44d887bd	vertex
 e55be26225628b44	pixel
 e56c7b7a7e5e3a0a	pixel
 e571c855cecbce4a	pixel
+e5a9d34f340195e4	pixel
 e65359ad6b9dac6c	pixel
 e6650ed760b1420c	pixel
 e697078fbf93c6c2	pixel
@@ -2005,6 +2032,7 @@ e6a4f36a9d71f8a3	pixel
 e6b01bd59e54f908	pixel
 e6c19d809ec7109b	pixel
 e6d85b1197ea3ec2	pixel
+e701edeeb0175b71	pixel
 e76be3e7d7129604	pixel
 e78f8a7074960a96	vertex
 e7b2353feda24023	vertex

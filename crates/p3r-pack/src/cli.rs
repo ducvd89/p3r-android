@@ -76,6 +76,12 @@ fn enemies(a: &Args) -> Result<()> {
     crate::enemy::make(Path::new(pack), &game_spec(a, game)?, lang).map(drop)
 }
 
+/// `map <pack> <game.nup> [<translations>]`: the second screen's map.
+fn map(a: &Args) -> Result<()> {
+    let [pack, game, others @ ..] = &a.plain[..] else { return Err("usage: map <pack> <game.nup> [<translations>]".into()) };
+    crate::map::make(Path::new(pack), &game_spec(a, game)?, others.first().map(Path::new)).map(drop)
+}
+
 /// One module by its plan, for the pack's code step.
 fn rewrite_one(name: &str, module: &Module, plan: &Path, out: &Path) -> Result<()> {
     let data = std::fs::read(plan).map_err(|e| Error(format!("cannot read {}: {e}", plan.display())))?;
@@ -165,12 +171,13 @@ fn live_step(a: &Args, parts: &Parts) -> Result<()> {
 /// Runs the command in `args` (the program's arguments without its name) and returns the exit code.
 pub fn run(args: &[String], parts: &Parts) -> i32 {
     let done = catch_unwind(AssertUnwindSafe(|| {
-        let Some((command, rest)) = args.split_first() else { return Err("usage: prepare | live | enemies".into()) };
+        let Some((command, rest)) = args.split_first() else { return Err("usage: prepare | live | enemies | map".into()) };
         let a = Args::parse(rest)?;
         match command.as_str() {
             "prepare" => prepare(&a, parts),
             "live" => live_step(&a, parts),
             "enemies" => enemies(&a),
+            "map" => map(&a),
             other => Err(Error(format!("unknown command {other}"))),
         }
     }))

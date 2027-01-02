@@ -15,11 +15,11 @@ import android.text.style.ReplacementSpan;
 import android.util.TypedValue;
 import android.widget.TextView;
 
-/** The second screen's look: navy to royal blue, white bold italic condensed type, cyan accents, slanted blue tags. */
-final class Style {
-    static final int NAVY = 0xFF040C33, ROYAL = 0xFF0B2A8F, BLUE = 0xFF1F4DFF, CYAN = 0xFF4FD8FF, ICE = 0xFFE6F0FF, DIM = 0xFF9FB3E0,
+/** The look of the second screen and the side menu: navy to royal blue, white bold italic condensed type, cyan accents, slanted blue tags. */
+public final class Style {
+    public static final int NAVY = 0xFF040C33, ROYAL = 0xFF0B2A8F, BLUE = 0xFF1F4DFF, CYAN = 0xFF4FD8FF, ICE = 0xFFE6F0FF, DIM = 0xFF9FB3E0,
             GOLD = 0xFFFFD86B, RED = 0xFFFF4F6D;
-    static final Typeface HEAD = Typeface.create("sans-serif-condensed", Typeface.BOLD_ITALIC), BODY = Typeface.create("sans-serif", Typeface.NORMAL);
+    public static final Typeface HEAD = Typeface.create("sans-serif-condensed", Typeface.BOLD_ITALIC), BODY = Typeface.create("sans-serif", Typeface.NORMAL);
 
     private Style() {}
 
@@ -43,7 +43,7 @@ final class Style {
     }
 
     /** A band from left to right at the top, leaning k to the left at height h. */
-    static void slant(Path path, float left, float right, float k, float h) {
+    public static void slant(Path path, float left, float right, float k, float h) {
         path.moveTo(left, 0);
         path.lineTo(right, 0);
         path.lineTo(right - k, h);
@@ -52,7 +52,7 @@ final class Style {
     }
 
     /** A box whose top is pushed k to the right. */
-    static void chip(Path path, float left, float top, float right, float bottom, float k) {
+    public static void chip(Path path, float left, float top, float right, float bottom, float k) {
         path.moveTo(left + k, top);
         path.lineTo(right, top);
         path.lineTo(right - k, bottom);
@@ -61,7 +61,7 @@ final class Style {
     }
 
     /** A page's ground, with a pale diagonal band; its alpha makes the panel over the game see-through. */
-    static final class Ground extends Drawable {
+    public static final class Ground extends Drawable {
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), band = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private int alpha = 255;

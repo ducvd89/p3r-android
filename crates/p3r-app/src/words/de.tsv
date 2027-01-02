@@ -1,0 +1,255 @@
+Yes	Ja
+No	Nein
+Off	Aus
+On	Ein
+Auto	Auto
+Default	Standard
+System	System
+Custom	Eigene
+Medium	Mittel
+Low	Niedrig
+Lowest	Sehr niedrig
+Reduced	Reduziert
+Minimal	Minimal
+Short	Kurz
+Shortest	Sehr kurz
+Weak	Schwach
+Normal	Normal
+Strong	Stark
+Chosen	Gewählt
+Working	Läuft
+Saved	Gespeichert
+Requested	Angefordert
+Back	Zurück
+Close menu	Menü schließen
+Try again	Erneut versuchen
+Graphics	Grafik
+Frame generation	Frame-Generierung
+Controls	Steuerung
+On-screen controls	Bildschirmtasten
+Audio	Audio
+Second screen	Zweiter Bildschirm
+App & save data	App & Speicherdaten
+Steam and PC saves	Steam- und PC-Spielstände
+Debug	Debug
+Game language	Spielsprache
+App update	App-Update
+Frame rate cap	FPS-Begrenzung
+Game owned	Vom Spiel
+Output resolution	Ausgabeauflösung
+Native ({})	Nativ ({})
+Scene resolution	Szenenauflösung
+Upscaler	Upscaler
+TAA upscaling	TAA-Upscaling
+Shadows	Schatten
+Shadow detail	Schattendetails
+Light on smoke and glass	Licht auf Rauch und Glas
+Textures	Texturen
+Save memory on textures	Textur-Speicher sparen
+Post effects	Nachbearbeitung
+View distance	Sichtweite
+CRT filter	CRT-Filter
+Scanlines	Scanlines
+Curved CRT	Gewölbter CRT
+Dot matrix	Punktmatrix
+GPU driver	GPU-Treiber
+Show FPS overlay	FPS-Anzeige einblenden
+Async shaders	Asynchrone Shader
+Engine	Technik
+Multiplier	Multiplikator
+Target frame rate	Ziel-Bildrate
+Fixed multiplier	Fester Multiplikator
+Flow scale	Flow-Skalierung
+Performance model	Leistungsmodell
+Half precision (FP16)	Halbe Präzision (FP16)
+Choose Lossless.dll	Lossless.dll wählen
+Choose another Lossless.dll	Andere Lossless.dll wählen
+No Lossless.dll	Keine Lossless.dll
+Not in this build	Nicht in dieser Version
+LSFG 4.0 failed, 3.1 runs	LSFG 4.0 Fehler, 3.1 läuft
+{}x: failed	{}x: fehlgeschlagen
+On, to {} fps	Ein, auf {} FPS
+Button layout	Tastenbelegung
+Xbox (A bottom)	Xbox (A unten)
+Nintendo (A right)	Nintendo (A rechts)
+Vibration	Vibration
+Vibration strength	Vibrationsstärke
+No controller	Kein Controller
+Show on-screen controls	Bildschirmtasten anzeigen
+Auto (no controller)	Auto (ohne Controller)
+Opacity	Deckkraft
+Size	Größe
+Edit layout	Layout bearbeiten
+Reset layout	Layout zurücksetzen
+Volume	Lautstärke
+Other apps' sound	Ton anderer Apps
+Play beside the game	Neben dem Spiel abspielen
+Pause while playing	Beim Spielen pausieren
+Bottom screen	Unterer Bildschirm
+Guide and map	Guide und Karte
+On-screen guide	Guide im Spielbild
+Guide opacity	Guide-Deckkraft
+Guide	Guide
+Prepare the guide ({})	Guide vorbereiten ({})
+Import a guide	Guide importieren
+Import another guide	Weiteren Guide importieren
+Connecting…	Verbinden…
+Preparing…	Vorbereiten…
+Downloading {} KB	Lade {} KB
+Pause in background	Im Hintergrund pausieren
+Save folder	Speicherordner
+App only	Nur in der App
+Export save	Spielstand exportieren
+Import save	Spielstand importieren
+Next start	Nächster Start
+Quit game	Spiel beenden
+Import a PC save	PC-Spielstand importieren
+Slot {} at next start	Slot {} beim nächsten Start
+Upload a save to Steam	Spielstand zu Steam laden
+No save yet	Noch kein Spielstand
+Stay signed in to Steam	Bei Steam angemeldet bleiben
+Sign out of Steam	Von Steam abmelden
+Dump next frame	Nächsten Frame sichern
+Skip warnings and logos	Warnungen/Logos überspringen
+Skip opening movie	Intro-Film überspringen
+Occlusion culling	Occlusion Culling
+GPU queries	GPU-Abfragen
+Always visible	Immer sichtbar
+Driver	Treiber
+Default ({})	Standard ({})
+{} (removed)	{} (entfernt)
+Remove {}	{} entfernen
+Install from a .zip file	Aus .zip-Datei installieren
+Download from GitHub	Von GitHub herunterladen
+Reading the releases…	Releases werden gelesen…
+No driver .zip in the releases	Kein Treiber-.zip in den Releases
+Installing…	Installieren…
+{} - next start	{} - nächster Start
+{} ›	{} ›
+Checking…	Prüfen…
+Check ›	Prüfen ›
+{}: check ›	{}: prüfen ›
+{}: latest ›	{}: aktuell ›
+{} available: download ›	{} verfügbar: laden ›
+Downloading …	Wird geladen …
+Downloading {} %	Lade {} %
+ready: install ›	bereit: installieren ›
+{} ready: install ›	{} bereit: installieren ›
+{}: download again ›	{}: erneut laden ›
+Failed ›	Fehler ›
+Failed: {} ›	Fehler: {} ›
+FPS {}    frame {} ms	FPS {}    Frame {} ms
+FPS -    frame -	FPS -    Frame -
+GPU {} ms a frame	GPU {} ms pro Frame
+Scene resolution {}	Szenenauflösung {}
+Bottom screen: guide	Unterer Bildschirm: Guide
+Bottom screen: off	Unterer Bildschirm: aus
+D-pad: move/change   A: confirm   B: back   Back: close	D-pad: bewegen/ändern   A: bestätigen   B: zurück   Zurück: schließen
+Press again to reset	Erneut drücken: Reset
+Press again to quit	Erneut drücken: Beenden
+Press again to cancel	Erneut drücken: Abbruch
+Press again to import	Erneut drücken: Import
+Press again to remove it from this phone	Erneut drücken, um es von diesem Handy zu entfernen
+Restart the game in {}?	Spiel neu starten mit Sprache {}?
+Save first: anything you have not saved is lost. With No, the new language comes at the next start.	Speichere zuerst: Nicht Gespeichertes geht verloren. Bei Nein gilt die neue Sprache erst ab dem nächsten Start.
+The game stays in {}.	Die Spielsprache bleibt {}.
+Update and restart the game?	Aktualisieren und Spiel neu starten?
+Save first: the game closes, Android installs the update, then the game starts again.	Speichere zuerst: Das Spiel wird beendet, Android installiert das Update, dann startet das Spiel wieder.
+Download the update again?	Update erneut laden?
+The downloaded file does not match the release's checksum, so it was deleted and not installed.	Die heruntergeladene Datei passt nicht zur Prüfsumme des Releases. Sie wurde gelöscht und nicht installiert.
+the update	das Update
+Downloading {}.	Lade {} herunter.
+Downloading {} again.	Lade {} erneut herunter.
+Allow installs from this app in Android's settings, then press again.	Erlaube in den Android-Einstellungen Installationen aus dieser App und drücke dann erneut.
+This build has no update source.	Diese Version hat keine Update-Quelle.
+You have the latest version, {}.	Du hast die neueste Version, {}.
+{} is available. Press again to download it.	{} ist verfügbar. Zum Herunterladen erneut drücken.
+The check failed.	Die Prüfung ist fehlgeschlagen.
+The check failed: {}	Die Prüfung ist fehlgeschlagen: {}
+Connect a controller first. The phone's own vibration has no strength setting.	Verbinde zuerst einen Controller. Die Vibration des Handys selbst hat keine Stärkeeinstellung.
+Music and videos of other apps keep playing with the game.	Musik und Videos anderer Apps laufen neben dem Spiel weiter.
+The game pauses other apps' music and videos.	Das Spiel pausiert Musik und Videos anderer Apps.
+The map shows here, and enemy details in fights. For the day-by-day part, prepare the guide (below).	Hier erscheinen die Karte und im Kampf Gegnerinfos. Für den Tag-für-Tag-Teil bereite den Guide vor (unten).
+Getting the day-by-day guide from {}.	Der Tag-für-Tag-Guide wird von {} geholt.
+The guide is ready: {} days.	Der Guide ist bereit: {} Tage.
+The guide was not prepared: {}.	Der Guide wurde nicht vorbereitet: {}.
+the site answered with error {}	die Seite hat mit Fehler {} geantwortet
+the network answered with another page	das Netzwerk hat mit einer anderen Seite geantwortet
+the page is too large	die Seite ist zu groß
+the site is too slow to answer, try again later	die Seite antwortet zu langsam, versuche es später erneut
+the site cannot be reached, check the internet connection	die Seite ist nicht erreichbar, prüfe die Internetverbindung
+there is no secure connection to the site	es gibt keine sichere Verbindung zur Seite
+something went wrong	etwas ist schiefgelaufen
+The on-screen controls are back where they start.	Die Bildschirmtasten sind wieder an ihrem ursprünglichen Platz.
+This game has no save yet.	Dieses Spiel hat noch keinen Spielstand.
+Exporting the save.	Spielstand wird exportiert.
+Save exported to {}	Spielstand exportiert nach {}
+Not exported: {}	Nicht exportiert: {}
+The save is loaded at the game's next start.	Der Spielstand wird beim nächsten Spielstart geladen.
+Not imported: {}	Nicht importiert: {}
+That zip is gone.	Diese Zip-Datei ist nicht mehr da.
+The import is cancelled. The save stays as it is.	Der Import wurde abgebrochen. Der Spielstand bleibt, wie er ist.
+No {} found in Download or in the app's exports folder.	Keine Datei {} in Download oder im Exportordner der App gefunden.
+{} replaces your save at the next start. Your save is backed up first.	{} ersetzt beim nächsten Start deinen Spielstand. Dein Spielstand wird vorher gesichert.
+The save you imported was not used: {}. Your own save is as it was. Import it again from App & save data.	Der importierte Spielstand wurde nicht verwendet: {}. Dein eigener Spielstand ist unverändert. Importiere ihn erneut unter App & Speicherdaten.
+This run takes no live commands.	Dieser Lauf nimmt keine Live-Befehle an.
+The next frame goes to {}.	Der nächste Frame wird unter {} gespeichert.
+Lossless.dll chosen.	Lossless.dll gewählt.
+Not used: {}	Nicht verwendet: {}
+The file cannot be opened.	Die Datei lässt sich nicht öffnen.
+The file cannot be read.	Die Datei lässt sich nicht lesen.
+That file is not Lossless.dll.	Diese Datei ist nicht Lossless.dll.
+{} is installed. Pick it in the driver list; the game uses it from its next start.	{} ist installiert. Wähle ihn in der Treiberliste; das Spiel nutzt ihn ab dem nächsten Start.
+{} is installed. The game uses it from its next start, once picked.	{} ist installiert. Sobald er gewählt ist, nutzt das Spiel ihn ab dem nächsten Start.
+{} is removed. The game uses the default driver from its next start.	{} wurde entfernt. Das Spiel nutzt ab dem nächsten Start den Standardtreiber.
+It did not install: {}	Nicht installiert: {}
+It is not a driver package.	Das ist kein Treiberpaket.
+This build cannot install drivers.	Diese Version kann keine Treiber installieren.
+This build cannot list drivers.	Diese Version kann keine Treiber auflisten.
+That file is too large to be a driver.	Diese Datei ist zu groß für einen Treiber.
+Not a secure address.	Keine sichere Adresse.
+GitHub is busy, try again later.	GitHub ist ausgelastet, versuche es später erneut.
+GitHub answered HTTP {}.	GitHub hat mit HTTP {} geantwortet.
+GitHub allows no more requests from this network for now. Try again later.	GitHub lässt vorerst keine weiteren Anfragen aus diesem Netzwerk zu. Versuche es später erneut.
+The drivers are not there any more.	Die Treiber sind dort nicht mehr vorhanden.
+GitHub has a problem. Try again later.	GitHub hat ein Problem. Versuche es später erneut.
+This zip is not a graphics driver: it has no meta.json.	Diese Zip-Datei ist kein Grafiktreiber: Sie enthält keine meta.json.
+The meta.json of this zip names no library.	Die meta.json dieser Zip-Datei nennt keine Bibliothek.
+The meta.json names {}, which is not a file name.	Die meta.json nennt {}, das ist kein Dateiname.
+The library {} is not in the zip.	Die Bibliothek {} fehlt in der Zip-Datei.
+The zip has more than 256 files: it is not a driver.	Die Zip-Datei hat mehr als 256 Dateien: Sie ist kein Treiber.
+Two files named {}.	Zwei Dateien heißen {}.
+The zip holds more than 512 MB: it is not a driver.	Die Zip-Datei enthält mehr als 512 MB: Sie ist kein Treiber.
+Not enough space to unpack the driver.	Nicht genug Speicherplatz, um den Treiber zu entpacken.
+The zip is damaged or cut off.	Die Zip-Datei ist beschädigt oder unvollständig.
+The download is damaged	Der Download ist beschädigt
+Android could not read the file	Android konnte die Datei nicht lesen
+Check the internet connection and try again.	Prüfe die Internetverbindung und versuche es erneut.
+Android could not take the download. Try again.	Android konnte den Download nicht annehmen. Versuche es erneut.
+The download goes on where it stopped when you are online again.	Sobald du wieder online bist, wird der Download an der gleichen Stelle fortgesetzt.
+The app could not ask GitHub for a newer version. Connect, then check again.	Die App konnte GitHub nicht nach einer neueren Version fragen. Verbinde dich und prüfe dann erneut.
+The connection is too slow or GitHub is busy. The download goes on where it stopped.	Die Verbindung ist zu langsam oder GitHub ausgelastet. Der Download wird an der gleichen Stelle fortgesetzt.
+Open a page in the browser first: the Wi-Fi may want a sign-in. Check the date and time of this device too.	Öffne zuerst eine Seite im Browser: Vielleicht verlangt das WLAN eine Anmeldung. Prüfe auch Datum und Uhrzeit dieses Geräts.
+Nothing was taken from there. The Wi-Fi may want a sign-in: open a page in the browser, then try again.	Von dort wurde nichts geladen. Vielleicht verlangt das WLAN eine Anmeldung: Öffne eine Seite im Browser und versuche es dann erneut.
+Try again later, or use another network.	Versuche es später erneut oder nutze ein anderes Netzwerk.
+What is downloaded so far is kept. Try again in a few minutes.	Das bisher Geladene bleibt erhalten. Versuche es in ein paar Minuten erneut.
+Check for updates again, or open the release page.	Prüfe erneut auf Updates oder öffne die Release-Seite.
+This network may have answered in GitHub's place, for example a Wi-Fi sign-in. Open a page in the browser, then check again.	Vielleicht hat dieses Netzwerk statt GitHub geantwortet, z. B. eine WLAN-Anmeldung. Öffne eine Seite im Browser und prüfe dann erneut.
+Nothing of the download is lost. Connect to Wi-Fi and go on, or download now.	Vom Download geht nichts verloren. Verbinde dich mit dem WLAN und mach weiter, oder lade jetzt herunter.
+Free up space, then go on.	Gib Speicherplatz frei und mach dann weiter.
+Restart the device if this comes again.	Starte das Gerät neu, falls das wieder passiert.
+It is not the file the release lists, so it was deleted and not installed.	Es ist nicht die im Release aufgeführte Datei. Sie wurde gelöscht und nicht installiert.
+It lists no checksum, so the app does not install it. Get it from the release page.	Es ist keine Prüfsumme angegeben, darum installiert die App die Datei nicht. Hole sie von der Release-Seite.
+The app downloads up to 1 GB. Get it from the release page.	Die App lädt höchstens 1 GB. Hole die Datei von der Release-Seite.
+What is downloaded so far is kept.	Das bisher Geladene bleibt erhalten.
+The file is another app, so it was not installed.	Die Datei ist eine andere App und wurde darum nicht installiert.
+This file does not have the key this app was signed with, so it was not installed. Your app and your saves are as they were.	Diese Datei ist nicht mit dem Schlüssel dieser App signiert und wurde nicht installiert. App und Spielstände sind unverändert.
+Android does not install an older version over a newer one. Your app stays as it is.	Android installiert keine ältere Version über eine neuere. Deine App bleibt, wie sie ist.
+It needs a newer Android version or another device. Your app stays as it is.	Dafür ist eine neuere Android-Version oder ein anderes Gerät nötig. Deine App bleibt, wie sie ist.
+Android asks once: allow P3R-Android to install apps. The download is kept.	Android fragt einmal: Erlaube P3R-Android, Apps zu installieren. Der Download bleibt erhalten.
+You or Android closed the question. The download is kept, so you can install it any time.	Du oder Android habt die Abfrage geschlossen. Der Download bleibt erhalten, du kannst ihn jederzeit installieren.
+Play Protect, another security app or the owner of this device stopped it. The download is kept.	Play Protect, eine andere Sicherheits-App oder der Besitzer dieses Geräts hat es verhindert. Der Download bleibt erhalten.
+Your app and your saves are as they were. Do not uninstall the app to get around this: that can delete them. Report it on the release page.	App und Spielstände sind unverändert. Deinstalliere die App nicht, um das zu umgehen: Dabei können sie gelöscht werden. Melde es auf der Release-Seite.
+It was not installed. Download it again.	Es wurde nicht installiert. Lade es erneut herunter.
+The download is kept. Try again.	Der Download bleibt erhalten. Versuche es erneut.
+Android gave no reason. The download is kept. Try again, or restart the device first.	Android hat keinen Grund genannt. Der Download bleibt erhalten. Versuche es erneut oder starte zuerst das Gerät neu.

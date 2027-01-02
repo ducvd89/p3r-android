@@ -5,7 +5,7 @@
 //! whose material loads them again when somebody wears it: they are left out (`DM_UE_COSTUMES_ALL=1` loads them).
 
 use crate::output::{self, Word};
-use std::sync::atomic::{AtomicI32, Ordering::Relaxed};
+use std::sync::atomic::{AtomicI32, AtomicU64, Ordering::Relaxed};
 
 enum Step {
     Do(u32),
@@ -108,6 +108,24 @@ pub struct Intro {
     pub next: u64,
 }
 
+/// The field's minimap is brought up to date here in every frame that it is there for: it is in x0.
+const MINIMAP_UPDATE: Site = Site {
+    at: 0x110_ebc8,
+    was: 0xd503_237f,
+    steps: &[
+        Do(0xd503_237f), // pacibsp: the replaced one
+        Load(16),
+        Do(0xf900_0200), // str x0, [x16]
+        Go(0x110_ebcc),
+    ],
+};
+static MINIMAP: AtomicU64 = AtomicU64::new(0);
+
+/// The minimap's address, when the game updated it since the last call.
+pub fn minimap() -> Option<u64> {
+    Some(MINIMAP.swap(0, Relaxed)).filter(|&a| a != 0)
+}
+
 const NAMES: u32 = 40;
 /// The one texture per player character (`T_PC000<n>_C102_00_Col`) that stays.
 const KEPT: [u32; 7] = [0, 3, 8, 11, 14, 19, 24];
@@ -148,6 +166,7 @@ pub fn words(ro_off: usize, all_costumes: bool, skip: Intro) -> Vec<Word> {
     if !all_costumes {
         site(&COSTUMES, left_out(), &mut room, &mut out);
     }
+    site(&MINIMAP_UPDATE, MINIMAP.as_ptr() as u64, &mut room, &mut out);
     if skip.warnings {
         out.push(SHORT_WAY);
         SHOWS.iter().for_each(|s| site(s, skip.title, &mut room, &mut out));
@@ -239,6 +258,9 @@ mod tests {
                 x[8] = 4;
             } else if w == 0xb900_0228 || w == 0xb900_0230 {
                 (x[30], x[29]) = (x[17], x[d]);
+            } else if w == 0xd503_237f {
+            } else if w == 0xf900_0200 {
+                (x[30], x[29]) = (x[16], x[0]);
             } else if w == 0xf900_1e60 {
                 x[19] = x[0];
             } else {
@@ -289,6 +311,16 @@ mod tests {
     }
 
     #[test]
+    fn the_minimap_is_told_once_an_update() {
+        let (c, mut x) = (code(), [0; 32]);
+        x[0] = 0x7f00_1234;
+        assert_eq!(run(&c, MINIMAP_UPDATE.at, &mut x), MINIMAP_UPDATE.at + 4);
+        assert_eq!((x[30], x[29]), (MINIMAP.as_ptr() as u64, 0x7f00_1234));
+        MINIMAP.store(5, Relaxed);
+        assert_eq!((minimap(), minimap()), (Some(5), None));
+    }
+
+    #[test]
     fn the_movie_follows_the_scenery_once() {
         let (c, mut x) = (code(), [0; 32]);
         assert_eq!(run(&c, MOVIE_ONCE.at, &mut x), MOVIE_ONCE.at + 4);
@@ -300,7 +332,7 @@ mod tests {
     fn warnings_and_movie_are_left_out_on_their_own() {
         let at = |warnings, movie| {
             let skip = Intro { warnings, movie, ..WARNINGS };
-            words(RO, true, skip).iter().map(|w| w.at).filter(|&a| a < TEXT_END).skip(1).collect::<Vec<_>>()
+            words(RO, true, skip).iter().map(|w| w.at).filter(|&a| a < TEXT_END).skip(2).collect::<Vec<_>>()
         };
         assert!(at(false, false).is_empty());
         assert_eq!(at(false, true), NO_MOVIE.map(|w| w.at));

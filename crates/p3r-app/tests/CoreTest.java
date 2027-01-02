@@ -85,7 +85,9 @@ public class CoreTest {
         check(Core.menuRows("no", "", facts) == null, "menuRows of no page");
         check(Core.menuChange("ue_shadow", 1, "", facts).contains("W\tlauncher\t"), "menuChange");
         check(Core.menuActivate("close", false, "", facts).contains("X"), "menuActivate");
-        check(Core.menuStatus("", facts).contains("\t"), "menuStatus");
+        check(Core.menuStatus("", facts).endsWith("\ten-US"), "menuStatus");
+        check(Core.menuSay("vi", "Back").equals("Quay lại") && Core.menuSay("en-US", "Back").equals("Back"), "menuSay");
+        check(!Core.mapMade("/nowhere"), "mapMade");
         check(Core.confirmBack("", facts).equals("96\t97"), "confirmBack");
         check(Core.checkNote(facts) == null && Core.checkNote(facts + "\nupdate\tnone").endsWith("\t1"), "checkNote");
     }

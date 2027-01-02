@@ -11,8 +11,7 @@ final class Look {
     private Look() {}
 
     static final int BG = 0xFF0E111A, PANEL = 0xE60E111A, TEXT = 0xFFF0F3FA, SOFT = 0xFFDCE2EE, DIM = 0xFF828CA0,
-            ACCENT = 0xFF6EA8FF, SELECTED = 0x664678E6, GREEN = 0xFF78DC96, RED = 0xFFFF5A5A, TRACK = 0xFF282E3E,
-            GOLD = 0xFFFFD682;
+            ACCENT = 0xFF6EA8FF, SELECTED = 0x664678E6, RED = 0xFFFF5A5A, TRACK = 0xFF282E3E;
     static final String CREDIT = "Port by ducvd89@gmail.com";
     static final Typeface BOLD = Typeface.create(Typeface.DEFAULT, Typeface.BOLD);
 

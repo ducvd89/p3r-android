@@ -37,6 +37,13 @@ public final class Ask {
         send(c, PrepareService.MSG_ENEMIES, d, answer);
     }
 
+    public static void map(Context c, File pack, File game, BiConsumer<Integer, String> answer) {
+        Bundle d = new Bundle();
+        d.putString(PrepareService.KEY_PACK, pack.getPath());
+        d.putString(PrepareService.KEY_GAME, game.getPath());
+        send(c, PrepareService.MSG_MAP, d, answer);
+    }
+
     private static void send(Context c, int what, Bundle request, BiConsumer<Integer, String> answer) {
         Context app = c.getApplicationContext();
         ServiceConnection[] connection = new ServiceConnection[1];

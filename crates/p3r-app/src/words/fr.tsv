@@ -1,0 +1,255 @@
+Yes	Oui
+No	Non
+Off	Désactivé
+On	Activé
+Auto	Auto
+Default	Par défaut
+System	Système
+Custom	Personnalisé
+Medium	Moyen
+Low	Bas
+Lowest	Très bas
+Reduced	Réduit
+Minimal	Minimal
+Short	Courte
+Shortest	Très courte
+Weak	Faible
+Normal	Normale
+Strong	Forte
+Chosen	Choisie
+Working	En cours
+Saved	Enregistrée
+Requested	Demandée
+Back	Retour
+Close menu	Fermer le menu
+Try again	Réessayer
+Graphics	Graphismes
+Frame generation	Génération d'images
+Controls	Commandes
+On-screen controls	Commandes tactiles
+Audio	Audio
+Second screen	Second écran
+App & save data	Appli et sauvegardes
+Steam and PC saves	Sauvegardes Steam et PC
+Debug	Débogage
+Game language	Langue du jeu
+App update	Mise à jour de l'appli
+Frame rate cap	Limite d'images/s
+Game owned	Gérée par le jeu
+Output resolution	Résolution de sortie
+Native ({})	Native ({})
+Scene resolution	Résolution de la scène
+Upscaler	Mise à l'échelle
+TAA upscaling	Mise à l'échelle TAA
+Shadows	Ombres
+Shadow detail	Détail des ombres
+Light on smoke and glass	Lumière (fumée et verre)
+Textures	Textures
+Save memory on textures	Économie mémoire textures
+Post effects	Post-traitement
+View distance	Distance d'affichage
+CRT filter	Filtre CRT
+Scanlines	Lignes de balayage
+Curved CRT	CRT incurvé
+Dot matrix	Matrice de points
+GPU driver	Pilote GPU
+Show FPS overlay	Afficher les FPS
+Async shaders	Shaders asynchrones
+Engine	Moteur
+Multiplier	Multiplicateur
+Target frame rate	Fréquence d'images visée
+Fixed multiplier	Multiplicateur fixe
+Flow scale	Échelle du flux
+Performance model	Modèle performance
+Half precision (FP16)	Demi-précision (FP16)
+Choose Lossless.dll	Choisir Lossless.dll
+Choose another Lossless.dll	Autre fichier Lossless.dll
+No Lossless.dll	Pas de Lossless.dll
+Not in this build	Absent de cette version
+LSFG 4.0 failed, 3.1 runs	Échec LSFG 4.0, 3.1 actif
+{}x: failed	{}x : échec
+On, to {} fps	Activé, vers {} FPS
+Button layout	Disposition des boutons
+Xbox (A bottom)	Xbox (A en bas)
+Nintendo (A right)	Nintendo (A à droite)
+Vibration	Vibration
+Vibration strength	Force des vibrations
+No controller	Aucune manette
+Show on-screen controls	Afficher les commandes
+Auto (no controller)	Auto (sans manette)
+Opacity	Opacité
+Size	Taille
+Edit layout	Modifier la disposition
+Reset layout	Réinitialiser
+Volume	Volume
+Other apps' sound	Son des autres applis
+Play beside the game	Lire avec le jeu
+Pause while playing	Pause pendant le jeu
+Bottom screen	Écran du bas
+Guide and map	Guide et carte
+On-screen guide	Guide à l'écran
+Guide opacity	Opacité du guide
+Guide	Guide
+Prepare the guide ({})	Préparer le guide ({})
+Import a guide	Importer un guide
+Import another guide	Importer un autre guide
+Connecting…	Connexion…
+Preparing…	Préparation…
+Downloading {} KB	Téléchargement : {} Ko
+Pause in background	Pause en arrière-plan
+Save folder	Dossier de sauvegarde
+App only	Appli seulement
+Export save	Exporter la sauvegarde
+Import save	Importer une sauvegarde
+Next start	Prochain lancement
+Quit game	Quitter le jeu
+Import a PC save	Importer une sauvegarde PC
+Slot {} at next start	Empl. {} au prochain lanc.
+Upload a save to Steam	Envoyer vers Steam
+No save yet	Aucune sauvegarde
+Stay signed in to Steam	Rester connecté à Steam
+Sign out of Steam	Se déconnecter de Steam
+Dump next frame	Capturer l'image suivante
+Skip warnings and logos	Passer alertes et logos
+Skip opening movie	Passer le film d'ouverture
+Occlusion culling	Occlusion culling
+GPU queries	Requêtes GPU
+Always visible	Toujours visible
+Driver	Pilote
+Default ({})	Par défaut ({})
+{} (removed)	{} (supprimé)
+Remove {}	Supprimer {}
+Install from a .zip file	Installer un fichier .zip
+Download from GitHub	Télécharger depuis GitHub
+Reading the releases…	Lecture des versions…
+No driver .zip in the releases	Aucun pilote .zip publié
+Installing…	Installation…
+{} - next start	{} - au prochain lancement
+{} ›	{} ›
+Checking…	Vérification…
+Check ›	Vérifier ›
+{}: check ›	{} : vérifier ›
+{}: latest ›	{} : à jour ›
+{} available: download ›	{} dispo : télécharger ›
+Downloading …	Téléchargement …
+Downloading {} %	Téléchargement {} %
+ready: install ›	prête : installer ›
+{} ready: install ›	{} prête : installer ›
+{}: download again ›	{} : retélécharger ›
+Failed ›	Échec ›
+Failed: {} ›	Échec : {} ›
+FPS {}    frame {} ms	FPS {}    image {} ms
+FPS -    frame -	FPS -    image -
+GPU {} ms a frame	GPU {} ms par image
+Scene resolution {}	Résolution de la scène {}
+Bottom screen: guide	Écran du bas : guide
+Bottom screen: off	Écran du bas : désactivé
+D-pad: move/change   A: confirm   B: back   Back: close	D-pad : choisir/modifier   A : valider   B : retour   Retour : fermer
+Press again to reset	Réappuyez : réinitialiser
+Press again to quit	Réappuyez : quitter
+Press again to cancel	Réappuyez : annuler
+Press again to import	Réappuyez : importer
+Press again to remove it from this phone	Appuyez encore pour le supprimer de ce téléphone
+Restart the game in {}?	Redémarrer le jeu en {} ?
+Save first: anything you have not saved is lost. With No, the new language comes at the next start.	Sauvegardez d'abord : tout ce qui n'est pas sauvegardé sera perdu. Avec Non, la nouvelle langue sera appliquée au prochain lancement.
+The game stays in {}.	La langue du jeu reste : {}.
+Update and restart the game?	Mettre à jour et redémarrer le jeu ?
+Save first: the game closes, Android installs the update, then the game starts again.	Sauvegardez d'abord : le jeu se ferme, Android installe la mise à jour, puis le jeu redémarre.
+Download the update again?	Retélécharger la mise à jour ?
+The downloaded file does not match the release's checksum, so it was deleted and not installed.	Le fichier téléchargé ne correspond pas à la somme de contrôle de la version. Il a été supprimé et n'a pas été installé.
+the update	la mise à jour
+Downloading {}.	Téléchargement en cours : {}.
+Downloading {} again.	Nouveau téléchargement en cours : {}.
+Allow installs from this app in Android's settings, then press again.	Autorisez les installations depuis cette appli dans les paramètres Android, puis appuyez à nouveau.
+This build has no update source.	Cette version n'a pas de source de mise à jour.
+You have the latest version, {}.	Vous avez la dernière version, {}.
+{} is available. Press again to download it.	La version {} est disponible. Appuyez à nouveau pour la télécharger.
+The check failed.	La vérification a échoué.
+The check failed: {}	La vérification a échoué : {}
+Connect a controller first. The phone's own vibration has no strength setting.	Connectez d'abord une manette. La vibration du téléphone n'a pas de réglage de force.
+Music and videos of other apps keep playing with the game.	La musique et les vidéos des autres applis continuent pendant le jeu.
+The game pauses other apps' music and videos.	Le jeu met en pause la musique et les vidéos des autres applis.
+The map shows here, and enemy details in fights. For the day-by-day part, prepare the guide (below).	La carte s'affiche ici, ainsi que les détails des ennemis en combat. Pour le suivi jour par jour, préparez le guide (ci-dessous).
+Getting the day-by-day guide from {}.	Récupération du guide jour par jour depuis {}.
+The guide is ready: {} days.	Le guide est prêt : {} jours.
+The guide was not prepared: {}.	Le guide n'a pas été préparé : {}.
+the site answered with error {}	le site a répondu par l'erreur {}
+the network answered with another page	le réseau a répondu avec une autre page
+the page is too large	la page est trop grande
+the site is too slow to answer, try again later	le site met trop de temps à répondre, réessayez plus tard
+the site cannot be reached, check the internet connection	le site est inaccessible, vérifiez la connexion Internet
+there is no secure connection to the site	il n'y a pas de connexion sécurisée avec le site
+something went wrong	une erreur s'est produite
+The on-screen controls are back where they start.	Les commandes tactiles sont revenues à leur position d'origine.
+This game has no save yet.	Ce jeu n'a pas encore de sauvegarde.
+Exporting the save.	Exportation de la sauvegarde.
+Save exported to {}	Sauvegarde exportée vers {}
+Not exported: {}	Non exportée : {}
+The save is loaded at the game's next start.	La sauvegarde sera chargée au prochain lancement du jeu.
+Not imported: {}	Non importée : {}
+That zip is gone.	Ce fichier zip n'existe plus.
+The import is cancelled. The save stays as it is.	L'importation est annulée. La sauvegarde reste telle quelle.
+No {} found in Download or in the app's exports folder.	Aucun fichier {} trouvé dans Download ni dans le dossier exports de l'appli.
+{} replaces your save at the next start. Your save is backed up first.	{} remplacera votre sauvegarde au prochain lancement. Une copie de votre sauvegarde est faite avant.
+The save you imported was not used: {}. Your own save is as it was. Import it again from App & save data.	La sauvegarde importée n'a pas été utilisée : {}. Votre sauvegarde est intacte. Importez-la de nouveau depuis Appli et sauvegardes.
+This run takes no live commands.	Cette session n'accepte pas les commandes en direct.
+The next frame goes to {}.	L'image suivante sera enregistrée dans {}.
+Lossless.dll chosen.	Lossless.dll choisi.
+Not used: {}	Non utilisé : {}
+The file cannot be opened.	Impossible d'ouvrir le fichier.
+The file cannot be read.	Impossible de lire le fichier.
+That file is not Lossless.dll.	Ce fichier n'est pas Lossless.dll.
+{} is installed. Pick it in the driver list; the game uses it from its next start.	{} est installé. Choisissez-le dans la liste des pilotes ; le jeu l'utilisera à son prochain lancement.
+{} is installed. The game uses it from its next start, once picked.	{} est installé. Une fois choisi, le jeu l'utilisera à son prochain lancement.
+{} is removed. The game uses the default driver from its next start.	{} est supprimé. Le jeu utilisera le pilote par défaut à son prochain lancement.
+It did not install: {}	Échec de l'installation : {}
+It is not a driver package.	Ce n'est pas un paquet de pilote.
+This build cannot install drivers.	Cette version ne peut pas installer de pilotes.
+This build cannot list drivers.	Cette version ne peut pas lister les pilotes.
+That file is too large to be a driver.	Ce fichier est trop volumineux pour être un pilote.
+Not a secure address.	Adresse non sécurisée.
+GitHub is busy, try again later.	GitHub est surchargé, réessayez plus tard.
+GitHub answered HTTP {}.	GitHub a répondu HTTP {}.
+GitHub allows no more requests from this network for now. Try again later.	GitHub n'accepte plus de requêtes de ce réseau pour le moment. Réessayez plus tard.
+The drivers are not there any more.	Les pilotes ne sont plus à cet endroit.
+GitHub has a problem. Try again later.	GitHub rencontre un problème. Réessayez plus tard.
+This zip is not a graphics driver: it has no meta.json.	Ce zip n'est pas un pilote graphique : il ne contient pas de meta.json.
+The meta.json of this zip names no library.	Le fichier meta.json de ce zip n'indique aucune bibliothèque.
+The meta.json names {}, which is not a file name.	Le fichier meta.json indique {}, qui n'est pas un nom de fichier.
+The library {} is not in the zip.	La bibliothèque {} n'est pas dans le zip.
+The zip has more than 256 files: it is not a driver.	Le zip contient plus de 256 fichiers : ce n'est pas un pilote.
+Two files named {}.	Deux fichiers portent le nom {}.
+The zip holds more than 512 MB: it is not a driver.	Le zip contient plus de 512 Mo : ce n'est pas un pilote.
+Not enough space to unpack the driver.	Espace insuffisant pour décompresser le pilote.
+The zip is damaged or cut off.	Le zip est endommagé ou incomplet.
+The download is damaged	Le téléchargement est endommagé
+Android could not read the file	Android n'a pas pu lire le fichier
+Check the internet connection and try again.	Vérifiez la connexion Internet et réessayez.
+Android could not take the download. Try again.	Android n'a pas pu prendre en charge le téléchargement. Réessayez.
+The download goes on where it stopped when you are online again.	Le téléchargement reprendra là où il s'est arrêté quand vous serez de nouveau en ligne.
+The app could not ask GitHub for a newer version. Connect, then check again.	L'appli n'a pas pu demander à GitHub s'il existe une version plus récente. Connectez-vous, puis vérifiez à nouveau.
+The connection is too slow or GitHub is busy. The download goes on where it stopped.	La connexion est trop lente ou GitHub est surchargé. Le téléchargement reprendra là où il s'est arrêté.
+Open a page in the browser first: the Wi-Fi may want a sign-in. Check the date and time of this device too.	Ouvrez d'abord une page dans le navigateur : le Wi-Fi demande peut-être une identification. Vérifiez aussi la date et l'heure de cet appareil.
+Nothing was taken from there. The Wi-Fi may want a sign-in: open a page in the browser, then try again.	Rien n'a été récupéré de là. Le Wi-Fi demande peut-être une identification : ouvrez une page dans le navigateur, puis réessayez.
+Try again later, or use another network.	Réessayez plus tard ou utilisez un autre réseau.
+What is downloaded so far is kept. Try again in a few minutes.	Ce qui a déjà été téléchargé est conservé. Réessayez dans quelques minutes.
+Check for updates again, or open the release page.	Recherchez à nouveau les mises à jour ou ouvrez la page de la version.
+This network may have answered in GitHub's place, for example a Wi-Fi sign-in. Open a page in the browser, then check again.	Ce réseau a peut-être répondu à la place de GitHub, par exemple avec une page de connexion Wi-Fi. Ouvrez une page dans le navigateur, puis vérifiez à nouveau.
+Nothing of the download is lost. Connect to Wi-Fi and go on, or download now.	Rien du téléchargement n'est perdu. Connectez-vous au Wi-Fi pour continuer, ou téléchargez maintenant.
+Free up space, then go on.	Libérez de l'espace, puis continuez.
+Restart the device if this comes again.	Redémarrez l'appareil si cela se reproduit.
+It is not the file the release lists, so it was deleted and not installed.	Ce n'est pas le fichier indiqué par la version. Il a été supprimé et n'a pas été installé.
+It lists no checksum, so the app does not install it. Get it from the release page.	Aucune somme de contrôle n'est indiquée, l'appli ne l'installe donc pas. Récupérez-le sur la page de la version.
+The app downloads up to 1 GB. Get it from the release page.	L'appli télécharge au maximum 1 Go. Récupérez le fichier sur la page de la version.
+What is downloaded so far is kept.	Ce qui a déjà été téléchargé est conservé.
+The file is another app, so it was not installed.	Le fichier est une autre application, il n'a donc pas été installé.
+This file does not have the key this app was signed with, so it was not installed. Your app and your saves are as they were.	Ce fichier n'est pas signé avec la clé de cette appli, il n'a donc pas été installé. Votre appli et vos sauvegardes sont intactes.
+Android does not install an older version over a newer one. Your app stays as it is.	Android n'installe pas une version plus ancienne par-dessus une plus récente. Votre appli reste telle quelle.
+It needs a newer Android version or another device. Your app stays as it is.	Il faut une version d'Android plus récente ou un autre appareil. Votre appli reste telle quelle.
+Android asks once: allow P3R-Android to install apps. The download is kept.	Android demande une seule fois : autorisez P3R-Android à installer des applis. Le téléchargement est conservé.
+You or Android closed the question. The download is kept, so you can install it any time.	Vous ou Android avez fermé la demande. Le téléchargement est conservé, vous pouvez l'installer à tout moment.
+Play Protect, another security app or the owner of this device stopped it. The download is kept.	Play Protect, une autre appli de sécurité ou le propriétaire de cet appareil l'a bloqué. Le téléchargement est conservé.
+Your app and your saves are as they were. Do not uninstall the app to get around this: that can delete them. Report it on the release page.	Votre appli et vos sauvegardes sont intactes. Ne désinstallez pas l'appli pour contourner ce problème : cela peut les supprimer. Signalez-le sur la page de la version.
+It was not installed. Download it again.	L'installation n'a pas eu lieu. Téléchargez-le à nouveau.
+The download is kept. Try again.	Le téléchargement est conservé. Réessayez.
+Android gave no reason. The download is kept. Try again, or restart the device first.	Android n'a donné aucune raison. Le téléchargement est conservé. Réessayez, ou redémarrez d'abord l'appareil.

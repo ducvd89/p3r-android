@@ -37,7 +37,7 @@ public final class StartActivity extends Activity {
     private Prepare prepare;
     private GameCard card;
     private Runnable pending;
-    private boolean front, busy, picking, askedPicker, told, updateOffered, frontend;
+    private boolean front, busy, picking, askedPicker, told, updateOffered, frontend, mapAsked;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -180,11 +180,14 @@ public final class StartActivity extends Activity {
             SaveKeeper saves = new SaveKeeper(this, settings, now);
             String save = saves.problem();
             PackState state = save == null ? PackState.of(this, now) : null;
-            String[] folder = state != null && state.ready() ? saves.folderStart() : null;
+            boolean map = state != null && state.ready() && !mapAsked && !Core.mapMade(now.pack.getPath());
+            String[] folder = state != null && state.ready() && !map ? saves.folderStart() : null;
             return () -> {
                 busy = false;
                 if (save != null) {
                     saveProblem(save);
+                } else if (map) {
+                    makeMap();
                 } else if (folder != null) {
                     folder(folder);
                 } else if (state.prepares()) {
@@ -362,6 +365,20 @@ public final class StartActivity extends Activity {
             }
         });
         prepare.start(card.game, card.pack);
+    }
+
+    /** The second screen's map, once: after Prepare, or after an update that has it anew. The game starts without it too; the map's page asks again. */
+    private void makeMap() {
+        busy = mapAsked = true;
+        page.show("Preparing the game", "Making the map.", -1, false, "This happens once. The game starts by itself when it is done.");
+        page.buttons();
+        Ask.map(this, card.pack, card.game, (code, line) -> {
+            Log.i("p3r", "map: " + line + " (code " + code + ")");
+            deliver(() -> {
+                busy = false;
+                check();
+            });
+        });
     }
 
     private void prepared(boolean ok, String reason, boolean fileMissing) {

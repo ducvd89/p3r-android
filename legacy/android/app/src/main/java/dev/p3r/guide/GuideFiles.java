@@ -31,6 +31,23 @@ final class GuideFiles {
         return context.getSharedPreferences("peanuts_panel", Context.MODE_PRIVATE);
     }
 
+    /** The second screen's tab: the map, else the guide. */
+    boolean mapTab() {
+        return "map".equals(prefs().getString("tab_" + titleId, null));
+    }
+
+    void mapTab(boolean map) {
+        prefs().edit().putString("tab_" + titleId, map ? "map" : "guide").apply();
+    }
+
+    float mapZoom() {
+        return Math.max(0.1f, prefs().getFloat("map_zoom_" + titleId, 1f));
+    }
+
+    void mapZoom(float zoom) {
+        prefs().edit().putFloat("map_zoom_" + titleId, zoom).apply();
+    }
+
     /** The guide in use: the chosen one, else the newest; null without one. */
     File current() {
         String chosen = prefs().getString("guide_use_" + titleId, null);

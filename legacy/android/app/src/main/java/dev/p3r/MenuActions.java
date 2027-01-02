@@ -11,6 +11,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import dev.p3r.guide.PickGuide;
@@ -30,6 +31,8 @@ final class MenuActions {
     private final PlayActivity game;
     private Menu menu;
     private String phone = "";
+    /** The language the menu is shown in. */
+    private volatile String language = "";
     private boolean checking;
 
     MenuActions(PlayActivity game) {
@@ -39,8 +42,9 @@ final class MenuActions {
     void opened(Menu shown) {
         menu = shown;
         readPhone();
+        status();
         String failed = game.session.saves.takeImportFailed();
-        if (failed != null) menu.note(failed, 12000);
+        if (failed != null) menu.note(say(failed), 12000);
     }
 
     /** What is read from files: once a menu, and after anything that may change it. */
@@ -82,6 +86,11 @@ final class MenuActions {
         return Core.menuRows(page, game.settings.stored(), facts());
     }
 
+    /** A text of the menu in its language. */
+    String say(String text) {
+        return Core.menuSay(language, text);
+    }
+
     private static String[] pageOf(String page) {
         List<String[]> r = Wire.read(Core.menuPage(page));
         return r.isEmpty() ? new String[0] : r.get(0);
@@ -89,7 +98,7 @@ final class MenuActions {
 
     String heading(String page) {
         String[] p = pageOf(page);
-        return p.length > 0 ? p[0] : "";
+        return p.length > 0 ? say(p[0]).toUpperCase(Locale.forLanguageTag(language)) : "";
     }
 
     String parent(String page) {
@@ -97,13 +106,11 @@ final class MenuActions {
         return p.length > 1 && !p[1].isEmpty() ? p[1] : null;
     }
 
+    /** The status block's last lines; the language the menu is shown in comes with them. */
     String[] status() {
-        String[] out = {"", ""};
-        List<String[]> r = Wire.read(Core.menuStatus(game.settings.stored(), facts()));
-        if (!r.isEmpty()) {
-            for (int i = 0; i < out.length && i < r.get(0).length; i++) out[i] = r.get(0)[i];
-        }
-        return out;
+        String[] r = Wire.read(Core.menuStatus(game.settings.stored(), facts())).get(0);
+        language = r[2];
+        return new String[] {say(r[0]), say(r[1])};
     }
 
     /** What finished work has to say, once. */
@@ -119,7 +126,7 @@ final class MenuActions {
                 said = r.get(0)[0];
             }
         }
-        return said;
+        return said == null ? null : say(said);
     }
 
     void change(String id, int by) {
@@ -138,10 +145,10 @@ final class MenuActions {
                 case "W" -> game.settings.change(r, 1);
                 case "L" -> game.session.send(first);
                 case "C" -> call(first);
-                case "N" -> menu.note(first);
+                case "N" -> menu.note(say(first));
                 case "P" -> menu.page(first);
-                case "A" -> menu.arm(row, first);
-                case "Q" -> menu.ask(first, r.length > 2 ? r[2] : "", r.length > 3 ? r[3] : row);
+                case "A" -> menu.arm(row, say(first));
+                case "Q" -> menu.ask(say(first), r.length > 2 ? say(r[2]) : "", r.length > 3 ? r[3] : row);
                 case "X" -> close = true;
                 default -> Log.w("p3r", "menu: unknown effect " + r[0]);
             }
@@ -177,7 +184,7 @@ final class MenuActions {
                 case "bottom_screen" -> game.screen.choose(a[0].equals("guide"));
                 case "guide_refresh", "guide_changed" -> readPhone();
                 case "guide_pick" -> game.startActivity(new Intent(game, PickGuide.class));
-                case "guide_prepare" -> Prepare.start(game, this::say);
+                case "guide_prepare" -> Prepare.start(game, this::tell);
                 case "driver_list" -> listDrivers();
                 case "driver_fetch" -> fetchDriver(Integer.parseInt(a[0]));
                 case "driver_pick_zip" -> pick(PICK_DRIVER, "application/zip", "application/octet-stream", "application/x-zip-compressed");
@@ -258,7 +265,7 @@ final class MenuActions {
                 }
                 said = why == null ? name + " is installed. Pick it in the driver list; the game uses it from its next start." : "It did not install: " + why;
             }
-            say(said);
+            tell(said);
         }, "p3r-pick").start();
     }
 
@@ -273,10 +280,10 @@ final class MenuActions {
     }
 
     /** In the menu when it is open, else on the screen. */
-    private void say(String text) {
+    private void tell(String text) {
         news = text;
         game.main.post(() -> {
-            if (!game.menu.open() && !game.isDestroyed()) Toast.makeText(game, text, Toast.LENGTH_LONG).show();
+            if (!game.menu.open() && !game.isDestroyed()) Toast.makeText(game, say(text), Toast.LENGTH_LONG).show();
         });
     }
 
@@ -308,7 +315,7 @@ final class MenuActions {
                 said = "It did not install: " + e.getMessage();
             }
             driverWork = null;
-            say(said);
+            tell(said);
         }, "p3r-drivers").start();
     }
 
@@ -318,7 +325,7 @@ final class MenuActions {
         new Thread(() -> {
             String said = saves.export();
             saveBusy = false;
-            say(said);
+            tell(said);
         }, "p3r-save").start();
     }
 
@@ -328,7 +335,7 @@ final class MenuActions {
         new Thread(() -> {
             String said = saves.stageImport(zip);
             saveBusy = false;
-            say(said);
+            tell(said);
         }, "p3r-save").start();
     }
 }

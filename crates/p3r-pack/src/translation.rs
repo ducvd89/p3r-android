@@ -186,6 +186,11 @@ fn name(out: &mut Vec<u8>, s: &str) {
 }
 
 impl Translation {
+    /// One package of the game, by its chunk, in the translation's words; None when it is not among them.
+    pub fn package(&self, chunk: &[u8; 12], old: &[u8]) -> Option<Vec<u8>> {
+        self.texts.iter().find(|t| overlay::package_chunk(t.store.id) == *chunk)?.change.on(old)
+    }
+
     /// The body of the file.
     pub fn encode(&self) -> Vec<u8> {
         let mut out = Vec::new();
@@ -409,6 +414,9 @@ mod tests {
         assert_eq!((back.texts[0].store, back.texts[0].source), (t.texts[0].store, Some(9)));
         assert_eq!(back.texts[0].change.on(b"an old text").unwrap(), b"an old text in other words");
         assert_eq!(back.texts[0].change.on(b"a new text."), None, "not the original");
+        let (chunk, other) = (overlay::package_chunk(7), overlay::package_chunk(8));
+        assert_eq!(back.package(&chunk, b"an old text").unwrap(), b"an old text in other words");
+        assert!(back.package(&other, b"an old text").is_none());
         assert!(Translation::open(b"P3RTEXT0").is_err() && Translation::open(b"P3RTEXT1abc").is_err());
         assert!(Translation::decode(&t.encode()[..40]).is_err());
     }

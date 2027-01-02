@@ -406,6 +406,11 @@ pub fn status(s: &Stored, f: &Facts) -> [String; 2] {
     [format!("Scene resolution {res}"), format!("Bottom screen: {guide}")]
 }
 
+/// The code of the language chosen for the game, which the menu is shown in.
+pub fn shown_in(s: &Stored, f: &Facts) -> &'static str {
+    game::LANGUAGES[table::language(&Ctx { s, f })].code
+}
+
 /// The preferences as they read after the upgrades a first access makes.
 fn upgraded(s: &Stored) -> Stored {
     let mut out = s.clone();

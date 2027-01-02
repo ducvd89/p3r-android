@@ -1,0 +1,255 @@
+Yes	Да
+No	Нет
+Off	Выкл.
+On	Вкл.
+Auto	Авто
+Default	По умолчанию
+System	Системный
+Custom	Свой
+Medium	Средние
+Low	Низкие
+Lowest	Самые низкие
+Reduced	Снижены
+Minimal	Минимальные
+Short	Малая
+Shortest	Минимальная
+Weak	Слабая
+Normal	Обычная
+Strong	Сильная
+Chosen	Выбран
+Working	Выполняется
+Saved	Сохранён
+Requested	Запрошен
+Back	Назад
+Close menu	Закрыть меню
+Try again	Повторить
+Graphics	Графика
+Frame generation	Генерация кадров
+Controls	Управление
+On-screen controls	Кнопки на экране
+Audio	Звук
+Second screen	Второй экран
+App & save data	Приложение и сохранения
+Steam and PC saves	Сохранения Steam и ПК
+Debug	Отладка
+Game language	Язык игры
+App update	Обновление приложения
+Frame rate cap	Лимит частоты кадров
+Game owned	Как в игре
+Output resolution	Разрешение вывода
+Native ({})	Родное ({})
+Scene resolution	Разрешение сцены
+Upscaler	Апскейлер
+TAA upscaling	Апскейлинг TAA
+Shadows	Тени
+Shadow detail	Детализация теней
+Light on smoke and glass	Свет на дыме и стекле
+Textures	Текстуры
+Save memory on textures	Экономия памяти текстур
+Post effects	Постобработка
+View distance	Дальность прорисовки
+CRT filter	Фильтр CRT
+Scanlines	Строки развёртки
+Curved CRT	Выпуклый CRT
+Dot matrix	Точечная матрица
+GPU driver	Драйвер GPU
+Show FPS overlay	Показывать FPS
+Async shaders	Асинхронные шейдеры
+Engine	Технология
+Multiplier	Множитель
+Target frame rate	Целевая частота кадров
+Fixed multiplier	Постоянный множитель
+Flow scale	Масштаб потока
+Performance model	Облегчённая модель
+Half precision (FP16)	Половинная точность (FP16)
+Choose Lossless.dll	Выбрать Lossless.dll
+Choose another Lossless.dll	Другой Lossless.dll
+No Lossless.dll	Нет Lossless.dll
+Not in this build	Нет в этой сборке
+LSFG 4.0 failed, 3.1 runs	Сбой LSFG 4.0, идёт 3.1
+{}x: failed	{}x: сбой
+On, to {} fps	Вкл., до {} fps
+Button layout	Раскладка кнопок
+Xbox (A bottom)	Xbox (A снизу)
+Nintendo (A right)	Nintendo (A справа)
+Vibration	Вибрация
+Vibration strength	Сила вибрации
+No controller	Нет геймпада
+Show on-screen controls	Показывать кнопки на экране
+Auto (no controller)	Авто (без геймпада)
+Opacity	Непрозрачность
+Size	Размер
+Edit layout	Изменить расположение
+Reset layout	Сбросить расположение
+Volume	Громкость
+Other apps' sound	Звук других приложений
+Play beside the game	Вместе с игрой
+Pause while playing	Пауза на время игры
+Bottom screen	Нижний экран
+Guide and map	Гайд и карта
+On-screen guide	Гайд на экране
+Guide opacity	Непрозрачность гайда
+Guide	Гайд
+Prepare the guide ({})	Подготовить гайд ({})
+Import a guide	Импортировать гайд
+Import another guide	Импортировать другой гайд
+Connecting…	Подключение…
+Preparing…	Подготовка…
+Downloading {} KB	Загрузка: {} КБ
+Pause in background	Пауза в фоне
+Save folder	Папка сохранений
+App only	Только в приложении
+Export save	Экспорт сохранения
+Import save	Импорт сохранения
+Next start	При запуске
+Quit game	Выйти из игры
+Import a PC save	Импорт сохранения с ПК
+Slot {} at next start	Слот {} при запуске
+Upload a save to Steam	Отправить в Steam
+No save yet	Сохранений пока нет
+Stay signed in to Steam	Не выходить из Steam
+Sign out of Steam	Выйти из Steam
+Dump next frame	Снимок следующего кадра
+Skip warnings and logos	Пропуск заставок
+Skip opening movie	Пропуск вступит. ролика
+Occlusion culling	Отсечение невидимого
+GPU queries	Запросы GPU
+Always visible	Всегда видимо
+Driver	Драйвер
+Default ({})	По умолчанию ({})
+{} (removed)	{} (удалён)
+Remove {}	Удалить {}
+Install from a .zip file	Установить из файла .zip
+Download from GitHub	Загрузить с GitHub
+Reading the releases…	Чтение списка релизов…
+No driver .zip in the releases	В релизах нет .zip с драйвером
+Installing…	Установка…
+{} - next start	{} - при запуске
+{} ›	{} ›
+Checking…	Проверка…
+Check ›	Проверить ›
+{}: check ›	{}: проверить ›
+{}: latest ›	{}: последняя ›
+{} available: download ›	Есть {}: загрузить ›
+Downloading …	Загрузка …
+Downloading {} %	Загрузка: {} %
+ready: install ›	готово: установить ›
+{} ready: install ›	{} готово: установить ›
+{}: download again ›	{}: загрузить снова ›
+Failed ›	Сбой ›
+Failed: {} ›	Сбой: {} ›
+FPS {}    frame {} ms	FPS {}    кадр {} мс
+FPS -    frame -	FPS -    кадр -
+GPU {} ms a frame	GPU: {} мс на кадр
+Scene resolution {}	Разрешение сцены {}
+Bottom screen: guide	Нижний экран: гайд
+Bottom screen: off	Нижний экран: выкл.
+D-pad: move/change   A: confirm   B: back   Back: close	D-pad: выбор/изменить   A: ОК   B: назад   Back: закрыть
+Press again to reset	Нажмите ещё раз для сброса
+Press again to quit	Нажмите ещё раз для выхода
+Press again to cancel	Нажмите ещё раз для отмены
+Press again to import	Нажмите ещё раз для импорта
+Press again to remove it from this phone	Нажмите ещё раз, чтобы удалить это с телефона
+Restart the game in {}?	Перезапустить игру? Язык: {}
+Save first: anything you have not saved is lost. With No, the new language comes at the next start.	Сначала сохранитесь: всё несохранённое будет потеряно. Если выбрать «Нет», новый язык появится при следующем запуске.
+The game stays in {}.	Язык игры остаётся прежним: {}.
+Update and restart the game?	Обновить и перезапустить игру?
+Save first: the game closes, Android installs the update, then the game starts again.	Сначала сохранитесь: игра закроется, Android установит обновление, затем игра запустится снова.
+Download the update again?	Загрузить обновление заново?
+The downloaded file does not match the release's checksum, so it was deleted and not installed.	Загруженный файл не совпадает с контрольной суммой релиза, поэтому он удалён и не установлен.
+the update	обновление
+Downloading {}.	Загружается {}.
+Downloading {} again.	Повторно загружается {}.
+Allow installs from this app in Android's settings, then press again.	Разрешите этому приложению устанавливать приложения в настройках Android и нажмите ещё раз.
+This build has no update source.	В этой сборке нет источника обновлений.
+You have the latest version, {}.	У вас последняя версия: {}.
+{} is available. Press again to download it.	Доступна версия {}. Нажмите ещё раз, чтобы загрузить её.
+The check failed.	Проверить не удалось.
+The check failed: {}	Проверить не удалось: {}
+Connect a controller first. The phone's own vibration has no strength setting.	Сначала подключите геймпад. Силу вибрации самого телефона изменить нельзя.
+Music and videos of other apps keep playing with the game.	Музыка и видео других приложений продолжают играть вместе с игрой.
+The game pauses other apps' music and videos.	Игра ставит на паузу музыку и видео других приложений.
+The map shows here, and enemy details in fights. For the day-by-day part, prepare the guide (below).	Здесь отображается карта, а в боях — сведения о врагах. Чтобы получить гайд по дням, подготовьте его (ниже).
+Getting the day-by-day guide from {}.	Гайд по дням загружается. Источник: {}.
+The guide is ready: {} days.	Гайд готов. Дней: {}.
+The guide was not prepared: {}.	Гайд не подготовлен: {}.
+the site answered with error {}	сайт ответил ошибкой {}
+the network answered with another page	сеть вернула другую страницу
+the page is too large	страница слишком большая
+the site is too slow to answer, try again later	сайт отвечает слишком долго, повторите попытку позже
+the site cannot be reached, check the internet connection	сайт недоступен, проверьте подключение к интернету
+there is no secure connection to the site	нет защищённого соединения с сайтом
+something went wrong	что-то пошло не так
+The on-screen controls are back where they start.	Кнопки на экране возвращены на исходные места.
+This game has no save yet.	В этой игре ещё нет сохранений.
+Exporting the save.	Сохранение экспортируется.
+Save exported to {}	Сохранение экспортировано. Место: {}
+Not exported: {}	Экспорт не выполнен: {}
+The save is loaded at the game's next start.	Сохранение загрузится при следующем запуске игры.
+Not imported: {}	Импорт не выполнен: {}
+That zip is gone.	Этого zip-файла больше нет.
+The import is cancelled. The save stays as it is.	Импорт отменён. Сохранение остаётся прежним.
+No {} found in Download or in the app's exports folder.	Не найдено ни в папке Download, ни в папке exports приложения: {}.
+{} replaces your save at the next start. Your save is backed up first.	{} заменит ваше сохранение при следующем запуске. Перед этим будет создана его резервная копия.
+The save you imported was not used: {}. Your own save is as it was. Import it again from App & save data.	Импортированное сохранение не использовано: {}. Ваше сохранение осталось прежним. Импортируйте его снова в разделе «Приложение и сохранения».
+This run takes no live commands.	В этом запуске команды на лету не принимаются.
+The next frame goes to {}.	Следующий кадр будет записан в {}.
+Lossless.dll chosen.	Lossless.dll выбран.
+Not used: {}	Не используется: {}
+The file cannot be opened.	Не удаётся открыть файл.
+The file cannot be read.	Не удаётся прочитать файл.
+That file is not Lossless.dll.	Этот файл — не Lossless.dll.
+{} is installed. Pick it in the driver list; the game uses it from its next start.	{} установлен. Выберите его в списке драйверов; игра будет использовать его со следующего запуска.
+{} is installed. The game uses it from its next start, once picked.	{} установлен. Если выбрать его, игра будет использовать его со следующего запуска.
+{} is removed. The game uses the default driver from its next start.	{} удалён. Со следующего запуска игра будет использовать драйвер по умолчанию.
+It did not install: {}	Установка не выполнена: {}
+It is not a driver package.	Это не пакет драйвера.
+This build cannot install drivers.	Эта сборка не может устанавливать драйверы.
+This build cannot list drivers.	Эта сборка не может показать список драйверов.
+That file is too large to be a driver.	Этот файл слишком велик для драйвера.
+Not a secure address.	Небезопасный адрес.
+GitHub is busy, try again later.	GitHub перегружен, повторите попытку позже.
+GitHub answered HTTP {}.	GitHub ответил: HTTP {}.
+GitHub allows no more requests from this network for now. Try again later.	GitHub пока не принимает запросы из этой сети. Повторите попытку позже.
+The drivers are not there any more.	Этих драйверов там больше нет.
+GitHub has a problem. Try again later.	На GitHub возникла проблема. Повторите попытку позже.
+This zip is not a graphics driver: it has no meta.json.	Этот zip-файл — не графический драйвер: в нём нет meta.json.
+The meta.json of this zip names no library.	В meta.json этого zip-файла не указана библиотека.
+The meta.json names {}, which is not a file name.	В meta.json указано {}, а это не имя файла.
+The library {} is not in the zip.	Библиотеки {} нет в zip-файле.
+The zip has more than 256 files: it is not a driver.	В zip-файле больше 256 файлов: это не драйвер.
+Two files named {}.	Два файла с одним именем: {}.
+The zip holds more than 512 MB: it is not a driver.	В zip-файле больше 512 МБ: это не драйвер.
+Not enough space to unpack the driver.	Недостаточно места для распаковки драйвера.
+The zip is damaged or cut off.	Zip-файл повреждён или обрезан.
+The download is damaged	Загруженный файл повреждён
+Android could not read the file	Android не удалось прочитать файл
+Check the internet connection and try again.	Проверьте подключение к интернету и повторите попытку.
+Android could not take the download. Try again.	Android не удалось принять загруженный файл. Повторите попытку.
+The download goes on where it stopped when you are online again.	Когда вы снова будете в сети, загрузка продолжится с места остановки.
+The app could not ask GitHub for a newer version. Connect, then check again.	Приложению не удалось узнать у GitHub о новой версии. Подключитесь к сети и проверьте снова.
+The connection is too slow or GitHub is busy. The download goes on where it stopped.	Соединение слишком медленное, или GitHub перегружен. Загрузка продолжится с места остановки.
+Open a page in the browser first: the Wi-Fi may want a sign-in. Check the date and time of this device too.	Сначала откройте какую-нибудь страницу в браузере: возможно, Wi-Fi требует входа. Проверьте также дату и время на устройстве.
+Nothing was taken from there. The Wi-Fi may want a sign-in: open a page in the browser, then try again.	Оттуда ничего не загружено. Возможно, Wi-Fi требует входа: откройте страницу в браузере и повторите попытку.
+Try again later, or use another network.	Повторите попытку позже или используйте другую сеть.
+What is downloaded so far is kept. Try again in a few minutes.	Уже загруженное сохраняется. Повторите попытку через несколько минут.
+Check for updates again, or open the release page.	Проверьте обновления ещё раз или откройте страницу релиза.
+This network may have answered in GitHub's place, for example a Wi-Fi sign-in. Open a page in the browser, then check again.	Возможно, вместо GitHub ответила эта сеть, например страница входа Wi-Fi. Откройте страницу в браузере и проверьте снова.
+Nothing of the download is lost. Connect to Wi-Fi and go on, or download now.	Загруженное не пропадёт. Подключитесь к Wi-Fi и продолжите или загрузите сейчас.
+Free up space, then go on.	Освободите место и продолжите.
+Restart the device if this comes again.	Если это повторится, перезагрузите устройство.
+It is not the file the release lists, so it was deleted and not installed.	Это не тот файл, что указан в релизе, поэтому он удалён и не установлен.
+It lists no checksum, so the app does not install it. Get it from the release page.	В релизе нет контрольной суммы, поэтому приложение не устанавливает этот файл. Получите его на странице релиза.
+The app downloads up to 1 GB. Get it from the release page.	Приложение загружает не более 1 ГБ. Получите файл на странице релиза.
+What is downloaded so far is kept.	Уже загруженное сохраняется.
+The file is another app, so it was not installed.	Этот файл — другое приложение, поэтому он не установлен.
+This file does not have the key this app was signed with, so it was not installed. Your app and your saves are as they were.	Этот файл подписан не тем ключом, что приложение, поэтому он не установлен. Приложение и сохранения не изменились.
+Android does not install an older version over a newer one. Your app stays as it is.	Android не устанавливает старую версию поверх новой. Приложение остаётся прежним.
+It needs a newer Android version or another device. Your app stays as it is.	Нужна более новая версия Android или другое устройство. Приложение остаётся прежним.
+Android asks once: allow P3R-Android to install apps. The download is kept.	Android спрашивает один раз: разрешите P3R-Android устанавливать приложения. Загруженный файл сохранён.
+You or Android closed the question. The download is kept, so you can install it any time.	Вы или Android закрыли запрос. Загруженный файл сохранён, его можно установить в любое время.
+Play Protect, another security app or the owner of this device stopped it. The download is kept.	Установку остановил Play Protect, другое защитное приложение или владелец устройства. Загруженный файл сохранён.
+Your app and your saves are as they were. Do not uninstall the app to get around this: that can delete them. Report it on the release page.	Приложение и сохранения не изменились. Не удаляйте приложение, чтобы обойти эту ошибку: так можно потерять сохранения. Сообщите о ней на странице релиза.
+It was not installed. Download it again.	Установка не выполнена. Загрузите файл заново.
+The download is kept. Try again.	Загруженный файл сохранён. Повторите попытку.
+Android gave no reason. The download is kept. Try again, or restart the device first.	Android не назвал причину. Загруженный файл сохранён. Повторите попытку или сначала перезагрузите устройство.

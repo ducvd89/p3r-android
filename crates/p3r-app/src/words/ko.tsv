@@ -1,0 +1,255 @@
+Yes	예
+No	아니요
+Off	끔
+On	켬
+Auto	자동
+Default	기본
+System	시스템
+Custom	사용자 설정
+Medium	중간
+Low	낮음
+Lowest	최저
+Reduced	감소
+Minimal	최소
+Short	가까움
+Shortest	가장 가까움
+Weak	약하게
+Normal	보통
+Strong	강하게
+Chosen	선택됨
+Working	처리 중
+Saved	저장됨
+Requested	요청됨
+Back	뒤로
+Close menu	메뉴 닫기
+Try again	다시 시도
+Graphics	그래픽
+Frame generation	프레임 생성
+Controls	조작
+On-screen controls	화면 버튼
+Audio	오디오
+Second screen	보조 화면
+App & save data	앱 및 저장 데이터
+Steam and PC saves	Steam 및 PC 저장 데이터
+Debug	디버그
+Game language	게임 언어
+App update	앱 업데이트
+Frame rate cap	프레임 제한
+Game owned	게임에 맡김
+Output resolution	출력 해상도
+Native ({})	원본 ({})
+Scene resolution	장면 해상도
+Upscaler	업스케일러
+TAA upscaling	TAA 업스케일링
+Shadows	그림자
+Shadow detail	그림자 품질
+Light on smoke and glass	연기·유리 조명
+Textures	텍스처
+Save memory on textures	텍스처 메모리 절약
+Post effects	후처리 효과
+View distance	시야 거리
+CRT filter	CRT 필터
+Scanlines	주사선
+Curved CRT	곡면 CRT
+Dot matrix	도트 매트릭스
+GPU driver	GPU 드라이버
+Show FPS overlay	FPS 표시
+Async shaders	비동기 셰이더
+Engine	방식
+Multiplier	배율
+Target frame rate	목표 프레임
+Fixed multiplier	고정 배율
+Flow scale	플로우 스케일
+Performance model	성능 모델
+Half precision (FP16)	반정밀도 (FP16)
+Choose Lossless.dll	Lossless.dll 선택
+Choose another Lossless.dll	다른 Lossless.dll 선택
+No Lossless.dll	Lossless.dll 없음
+Not in this build	이 빌드에는 없음
+LSFG 4.0 failed, 3.1 runs	LSFG 4.0 실패, 3.1 실행
+{}x: failed	{}x: 실패
+On, to {} fps	켬, 최대 {} fps
+Button layout	버튼 배치
+Xbox (A bottom)	Xbox (A가 아래)
+Nintendo (A right)	Nintendo (A가 오른쪽)
+Vibration	진동
+Vibration strength	진동 세기
+No controller	컨트롤러 없음
+Show on-screen controls	화면 버튼 표시
+Auto (no controller)	자동 (컨트롤러 없을 때)
+Opacity	불투명도
+Size	크기
+Edit layout	배치 편집
+Reset layout	배치 초기화
+Volume	음량
+Other apps' sound	다른 앱 소리
+Play beside the game	게임과 함께 재생
+Pause while playing	플레이 중 정지
+Bottom screen	아래 화면
+Guide and map	공략 및 지도
+On-screen guide	화면 위 공략
+Guide opacity	공략 불투명도
+Guide	공략
+Prepare the guide ({})	공략 준비 ({})
+Import a guide	공략 가져오기
+Import another guide	다른 공략 가져오기
+Connecting…	연결 중…
+Preparing…	준비 중…
+Downloading {} KB	다운로드 중 {} KB
+Pause in background	백그라운드에서 일시정지
+Save folder	저장 폴더
+App only	앱 전용
+Export save	저장 데이터 내보내기
+Import save	저장 데이터 가져오기
+Next start	다음 실행 시
+Quit game	게임 종료
+Import a PC save	PC 저장 데이터 가져오기
+Slot {} at next start	다음 실행 시 슬롯 {}
+Upload a save to Steam	Steam에 저장 데이터 업로드
+No save yet	저장 데이터 없음
+Stay signed in to Steam	Steam 로그인 유지
+Sign out of Steam	Steam 로그아웃
+Dump next frame	다음 프레임 덤프
+Skip warnings and logos	경고와 로고 건너뛰기
+Skip opening movie	오프닝 영상 건너뛰기
+Occlusion culling	오클루전 컬링
+GPU queries	GPU 쿼리
+Always visible	항상 보이게
+Driver	드라이버
+Default ({})	기본 ({})
+{} (removed)	{} (삭제됨)
+Remove {}	{} 삭제
+Install from a .zip file	.zip 파일에서 설치
+Download from GitHub	GitHub에서 다운로드
+Reading the releases…	릴리스 읽는 중…
+No driver .zip in the releases	릴리스에 드라이버 .zip 없음
+Installing…	설치 중…
+{} - next start	{} - 다음 실행 시
+{} ›	{} ›
+Checking…	확인 중…
+Check ›	확인 ›
+{}: check ›	{}: 확인 ›
+{}: latest ›	{}: 최신 ›
+{} available: download ›	{} 있음: 다운로드 ›
+Downloading …	다운로드 중 …
+Downloading {} %	다운로드 중 {} %
+ready: install ›	준비 완료: 설치 ›
+{} ready: install ›	{} 준비 완료: 설치 ›
+{}: download again ›	{}: 다시 다운로드 ›
+Failed ›	실패 ›
+Failed: {} ›	실패: {} ›
+FPS {}    frame {} ms	FPS {}    프레임 {} ms
+FPS -    frame -	FPS -    프레임 -
+GPU {} ms a frame	GPU 프레임당 {} ms
+Scene resolution {}	장면 해상도 {}
+Bottom screen: guide	아래 화면: 공략
+Bottom screen: off	아래 화면: 끔
+D-pad: move/change   A: confirm   B: back   Back: close	D-pad: 이동/변경   A: 결정   B: 뒤로   Back: 닫기
+Press again to reset	한 번 더 누르면 초기화
+Press again to quit	한 번 더 누르면 종료
+Press again to cancel	한 번 더 누르면 취소
+Press again to import	한 번 더 누르면 가져오기
+Press again to remove it from this phone	한 번 더 누르면 이 휴대폰에서 삭제합니다
+Restart the game in {}?	언어를 {}(으)로 바꿔 게임을 다시 시작할까요?
+Save first: anything you have not saved is lost. With No, the new language comes at the next start.	먼저 저장하세요. 저장하지 않은 내용은 사라집니다. '아니요'를 선택하면 다음 실행부터 새 언어가 적용됩니다.
+The game stays in {}.	게임 언어가 유지됩니다: {}.
+Update and restart the game?	업데이트하고 게임을 다시 시작할까요?
+Save first: the game closes, Android installs the update, then the game starts again.	먼저 저장하세요. 게임이 종료되고 Android가 업데이트를 설치한 뒤 게임이 다시 시작됩니다.
+Download the update again?	업데이트를 다시 다운로드할까요?
+The downloaded file does not match the release's checksum, so it was deleted and not installed.	다운로드한 파일이 릴리스의 체크섬과 일치하지 않아 삭제했으며 설치하지 않았습니다.
+the update	업데이트
+Downloading {}.	다운로드 중: {}.
+Downloading {} again.	다시 다운로드 중: {}.
+Allow installs from this app in Android's settings, then press again.	Android 설정에서 이 앱의 설치를 허용한 뒤 다시 누르세요.
+This build has no update source.	이 빌드에는 업데이트 제공처가 없습니다.
+You have the latest version, {}.	최신 버전을 사용 중입니다: {}.
+{} is available. Press again to download it.	새 버전이 있습니다: {}. 한 번 더 누르면 다운로드합니다.
+The check failed.	확인하지 못했습니다.
+The check failed: {}	확인하지 못했습니다: {}
+Connect a controller first. The phone's own vibration has no strength setting.	먼저 컨트롤러를 연결하세요. 휴대폰 자체 진동은 세기를 설정할 수 없습니다.
+Music and videos of other apps keep playing with the game.	다른 앱의 음악과 동영상이 게임 중에도 계속 재생됩니다.
+The game pauses other apps' music and videos.	게임이 다른 앱의 음악과 동영상을 일시정지합니다.
+The map shows here, and enemy details in fights. For the day-by-day part, prepare the guide (below).	여기에는 지도가, 전투 중에는 적 정보가 표시됩니다. 날짜별 공략을 보려면 공략을 준비하세요(아래).
+Getting the day-by-day guide from {}.	날짜별 공략을 가져오는 중입니다. 출처: {}.
+The guide is ready: {} days.	공략이 준비되었습니다: {}일분.
+The guide was not prepared: {}.	공략을 준비하지 못했습니다: {}.
+the site answered with error {}	사이트가 오류를 반환했습니다 (코드 {})
+the network answered with another page	네트워크가 다른 페이지를 반환했습니다
+the page is too large	페이지가 너무 큽니다
+the site is too slow to answer, try again later	사이트 응답이 너무 느립니다. 나중에 다시 시도하세요
+the site cannot be reached, check the internet connection	사이트에 접속할 수 없습니다. 인터넷 연결을 확인하세요
+there is no secure connection to the site	사이트에 안전하게 연결할 수 없습니다
+something went wrong	문제가 발생했습니다
+The on-screen controls are back where they start.	화면 버튼이 처음 위치로 돌아갔습니다.
+This game has no save yet.	이 게임에는 아직 저장 데이터가 없습니다.
+Exporting the save.	저장 데이터를 내보내는 중입니다.
+Save exported to {}	저장 데이터를 내보낸 위치: {}
+Not exported: {}	내보내지 못했습니다: {}
+The save is loaded at the game's next start.	저장 데이터는 다음에 게임을 실행할 때 불러옵니다.
+Not imported: {}	가져오지 못했습니다: {}
+That zip is gone.	해당 zip 파일이 더 이상 없습니다.
+The import is cancelled. The save stays as it is.	가져오기를 취소했습니다. 저장 데이터는 그대로입니다.
+No {} found in Download or in the app's exports folder.	Download 폴더와 앱의 exports 폴더에서 찾을 수 없습니다: {}.
+{} replaces your save at the next start. Your save is backed up first.	다음 실행 시 현재 저장 데이터가 다음 항목으로 교체됩니다: {}. 현재 저장 데이터는 먼저 백업됩니다.
+The save you imported was not used: {}. Your own save is as it was. Import it again from App & save data.	가져온 저장 데이터를 사용하지 않았습니다: {}. 기존 저장 데이터는 그대로입니다. '앱 및 저장 데이터'에서 다시 가져오세요.
+This run takes no live commands.	이번 실행에서는 실시간 명령을 받지 않습니다.
+The next frame goes to {}.	다음 프레임이 저장될 위치: {}.
+Lossless.dll chosen.	Lossless.dll 파일을 선택했습니다.
+Not used: {}	사용하지 못했습니다: {}
+The file cannot be opened.	파일을 열 수 없습니다.
+The file cannot be read.	파일을 읽을 수 없습니다.
+That file is not Lossless.dll.	해당 파일은 Lossless.dll 파일이 아닙니다.
+{} is installed. Pick it in the driver list; the game uses it from its next start.	설치 완료: {}. 드라이버 목록에서 선택하세요. 게임은 다음 실행부터 사용합니다.
+{} is installed. The game uses it from its next start, once picked.	설치 완료: {}. 선택하면 게임이 다음 실행부터 사용합니다.
+{} is removed. The game uses the default driver from its next start.	삭제 완료: {}. 게임은 다음 실행부터 기본 드라이버를 사용합니다.
+It did not install: {}	설치하지 못했습니다: {}
+It is not a driver package.	드라이버 패키지가 아닙니다.
+This build cannot install drivers.	이 빌드에서는 드라이버를 설치할 수 없습니다.
+This build cannot list drivers.	이 빌드에서는 드라이버 목록을 표시할 수 없습니다.
+That file is too large to be a driver.	드라이버라고 하기에는 파일이 너무 큽니다.
+Not a secure address.	안전한 주소가 아닙니다.
+GitHub is busy, try again later.	GitHub가 혼잡합니다. 나중에 다시 시도하세요.
+GitHub answered HTTP {}.	GitHub 응답: HTTP {}.
+GitHub allows no more requests from this network for now. Try again later.	GitHub에서 지금은 이 네트워크의 요청을 더 받지 않습니다. 나중에 다시 시도하세요.
+The drivers are not there any more.	드라이버가 더 이상 그곳에 없습니다.
+GitHub has a problem. Try again later.	GitHub에 문제가 발생했습니다. 나중에 다시 시도하세요.
+This zip is not a graphics driver: it has no meta.json.	이 zip 파일은 그래픽 드라이버가 아닙니다. meta.json 파일이 없습니다.
+The meta.json of this zip names no library.	이 zip 파일의 meta.json 파일에 라이브러리 이름이 없습니다.
+The meta.json names {}, which is not a file name.	meta.json 파일에 적힌 {}은(는) 파일 이름이 아닙니다.
+The library {} is not in the zip.	zip 파일에 라이브러리가 없습니다: {}.
+The zip has more than 256 files: it is not a driver.	zip 파일에 파일이 256개를 넘습니다. 드라이버가 아닙니다.
+Two files named {}.	같은 이름의 파일이 두 개 있습니다: {}.
+The zip holds more than 512 MB: it is not a driver.	zip 파일의 내용이 512 MB를 넘습니다. 드라이버가 아닙니다.
+Not enough space to unpack the driver.	드라이버의 압축을 풀 공간이 부족합니다.
+The zip is damaged or cut off.	zip 파일이 손상되었거나 잘렸습니다.
+The download is damaged	다운로드한 파일이 손상되었습니다
+Android could not read the file	Android에서 파일을 읽지 못했습니다
+Check the internet connection and try again.	인터넷 연결을 확인한 뒤 다시 시도하세요.
+Android could not take the download. Try again.	Android에서 다운로드한 파일을 받지 못했습니다. 다시 시도하세요.
+The download goes on where it stopped when you are online again.	다시 온라인이 되면 중단된 곳부터 다운로드를 이어갑니다.
+The app could not ask GitHub for a newer version. Connect, then check again.	GitHub에 새 버전을 확인할 수 없었습니다. 연결한 뒤 다시 확인하세요.
+The connection is too slow or GitHub is busy. The download goes on where it stopped.	연결이 너무 느리거나 GitHub가 혼잡합니다. 다운로드는 중단된 곳부터 이어집니다.
+Open a page in the browser first: the Wi-Fi may want a sign-in. Check the date and time of this device too.	먼저 브라우저에서 아무 페이지나 여세요. Wi-Fi 로그인이 필요할 수 있습니다. 이 기기의 날짜와 시간도 확인하세요.
+Nothing was taken from there. The Wi-Fi may want a sign-in: open a page in the browser, then try again.	그곳에서 아무것도 받지 않았습니다. Wi-Fi 로그인이 필요할 수 있습니다. 브라우저에서 페이지를 연 뒤 다시 시도하세요.
+Try again later, or use another network.	나중에 다시 시도하거나 다른 네트워크를 사용하세요.
+What is downloaded so far is kept. Try again in a few minutes.	지금까지 다운로드한 내용은 유지됩니다. 몇 분 뒤에 다시 시도하세요.
+Check for updates again, or open the release page.	업데이트를 다시 확인하거나 릴리스 페이지를 여세요.
+This network may have answered in GitHub's place, for example a Wi-Fi sign-in. Open a page in the browser, then check again.	Wi-Fi 로그인 화면처럼 이 네트워크가 GitHub 대신 응답했을 수 있습니다. 브라우저에서 페이지를 연 뒤 다시 확인하세요.
+Nothing of the download is lost. Connect to Wi-Fi and go on, or download now.	다운로드한 내용은 사라지지 않았습니다. Wi-Fi에 연결해 계속하거나 지금 다운로드하세요.
+Free up space, then go on.	저장 공간을 확보한 뒤 계속하세요.
+Restart the device if this comes again.	이 문제가 다시 발생하면 기기를 다시 시작하세요.
+It is not the file the release lists, so it was deleted and not installed.	릴리스에 기재된 파일이 아니어서 삭제했으며 설치하지 않았습니다.
+It lists no checksum, so the app does not install it. Get it from the release page.	체크섬이 기재되어 있지 않아 앱에서 설치하지 않습니다. 릴리스 페이지에서 받으세요.
+The app downloads up to 1 GB. Get it from the release page.	앱은 최대 1 GB까지 다운로드합니다. 릴리스 페이지에서 받으세요.
+What is downloaded so far is kept.	지금까지 다운로드한 내용은 유지됩니다.
+The file is another app, so it was not installed.	다른 앱의 파일이어서 설치하지 않았습니다.
+This file does not have the key this app was signed with, so it was not installed. Your app and your saves are as they were.	이 파일은 이 앱과 같은 서명 키가 아니어서 설치하지 않았습니다. 앱과 저장 데이터는 그대로입니다.
+Android does not install an older version over a newer one. Your app stays as it is.	Android는 새 버전 위에 이전 버전을 설치하지 않습니다. 앱은 그대로 유지됩니다.
+It needs a newer Android version or another device. Your app stays as it is.	더 최신 Android 버전이나 다른 기기가 필요합니다. 앱은 그대로 유지됩니다.
+Android asks once: allow P3R-Android to install apps. The download is kept.	Android에서 한 번 묻습니다. P3R-Android의 앱 설치를 허용하세요. 다운로드한 파일은 유지됩니다.
+You or Android closed the question. The download is kept, so you can install it any time.	사용자 또는 Android가 확인 창을 닫았습니다. 다운로드한 파일은 유지되므로 언제든 설치할 수 있습니다.
+Play Protect, another security app or the owner of this device stopped it. The download is kept.	Play Protect, 다른 보안 앱 또는 기기 소유자가 설치를 차단했습니다. 다운로드한 파일은 유지됩니다.
+Your app and your saves are as they were. Do not uninstall the app to get around this: that can delete them. Report it on the release page.	앱과 저장 데이터는 그대로입니다. 이 문제를 피하려고 앱을 삭제하지 마세요. 저장 데이터가 지워질 수 있습니다. 릴리스 페이지에 신고해 주세요.
+It was not installed. Download it again.	설치되지 않았습니다. 다시 다운로드하세요.
+The download is kept. Try again.	다운로드한 파일은 유지됩니다. 다시 시도하세요.
+Android gave no reason. The download is kept. Try again, or restart the device first.	Android에서 이유를 알려주지 않았습니다. 다운로드한 파일은 유지됩니다. 다시 시도하거나 먼저 기기를 다시 시작하세요.

@@ -1,0 +1,255 @@
+Yes	Evet
+No	Hayır
+Off	Kapalı
+On	Açık
+Auto	Otomatik
+Default	Varsayılan
+System	Sistem
+Custom	Özel
+Medium	Orta
+Low	Düşük
+Lowest	En düşük
+Reduced	Azaltılmış
+Minimal	Minimum
+Short	Kısa
+Shortest	En kısa
+Weak	Zayıf
+Normal	Normal
+Strong	Güçlü
+Chosen	Seçili
+Working	İşleniyor
+Saved	Kaydedildi
+Requested	İstendi
+Back	Geri
+Close menu	Menüyü kapat
+Try again	Tekrar dene
+Graphics	Grafikler
+Frame generation	Kare üretimi
+Controls	Kontroller
+On-screen controls	Ekran kontrolleri
+Audio	Ses
+Second screen	İkinci ekran
+App & save data	Uygulama ve kayıtlar
+Steam and PC saves	Steam ve PC kayıtları
+Debug	Hata ayıklama
+Game language	Oyun dili
+App update	Uygulama güncellemesi
+Frame rate cap	Kare hızı sınırı
+Game owned	Oyun belirler
+Output resolution	Çıkış çözünürlüğü
+Native ({})	Doğal ({})
+Scene resolution	Sahne çözünürlüğü
+Upscaler	Ölçek yükseltme
+TAA upscaling	TAA ile yükseltme
+Shadows	Gölgeler
+Shadow detail	Gölge ayrıntısı
+Light on smoke and glass	Duman ve camda ışık
+Textures	Dokular
+Save memory on textures	Dokularda bellek tasarrufu
+Post effects	Son işlem efektleri
+View distance	Görüş mesafesi
+CRT filter	CRT filtresi
+Scanlines	Tarama çizgileri
+Curved CRT	Kavisli CRT
+Dot matrix	Nokta matrisi
+GPU driver	GPU sürücüsü
+Show FPS overlay	FPS göstergesi
+Async shaders	Eşzamansız shader
+Engine	Motor
+Multiplier	Çarpan
+Target frame rate	Hedef kare hızı
+Fixed multiplier	Sabit çarpan
+Flow scale	Akış ölçeği
+Performance model	Performans modeli
+Half precision (FP16)	Yarım hassasiyet (FP16)
+Choose Lossless.dll	Lossless.dll seç
+Choose another Lossless.dll	Başka Lossless.dll seç
+No Lossless.dll	Lossless.dll yok
+Not in this build	Bu sürümde yok
+LSFG 4.0 failed, 3.1 runs	LSFG 4.0 hata, 3.1 açık
+{}x: failed	{}x: başarısız
+On, to {} fps	Açık, en çok {} fps
+Button layout	Tuş düzeni
+Xbox (A bottom)	Xbox (A altta)
+Nintendo (A right)	Nintendo (A sağda)
+Vibration	Titreşim
+Vibration strength	Titreşim gücü
+No controller	Oyun kolu yok
+Show on-screen controls	Ekran kontrollerini göster
+Auto (no controller)	Otomatik (kol yoksa)
+Opacity	Opaklık
+Size	Boyut
+Edit layout	Düzeni düzenle
+Reset layout	Düzeni sıfırla
+Volume	Ses düzeyi
+Other apps' sound	Diğer uygulama sesleri
+Play beside the game	Oyunla birlikte çal
+Pause while playing	Oynarken duraklat
+Bottom screen	Alt ekran
+Guide and map	Rehber ve harita
+On-screen guide	Ekranda rehber
+Guide opacity	Rehber opaklığı
+Guide	Rehber
+Prepare the guide ({})	Rehberi hazırla ({})
+Import a guide	Rehber içe aktar
+Import another guide	Başka rehber içe aktar
+Connecting…	Bağlanıyor…
+Preparing…	Hazırlanıyor…
+Downloading {} KB	{} KB indiriliyor
+Pause in background	Arka planda duraklat
+Save folder	Kayıt klasörü
+App only	Yalnızca uygulamada
+Export save	Kaydı dışa aktar
+Import save	Kaydı içe aktar
+Next start	Sonraki açılış
+Quit game	Oyundan çık
+Import a PC save	PC kaydı içe aktar
+Slot {} at next start	Sonraki açılışta yuva {}
+Upload a save to Steam	Steam'e kayıt yükle
+No save yet	Henüz kayıt yok
+Stay signed in to Steam	Steam oturumu açık kalsın
+Sign out of Steam	Steam oturumunu kapat
+Dump next frame	Sonraki kareyi dök
+Skip warnings and logos	Uyarı ve logoları atla
+Skip opening movie	Açılış videosunu atla
+Occlusion culling	Kapatma ayıklaması
+GPU queries	GPU sorguları
+Always visible	Her zaman görünür
+Driver	Sürücü
+Default ({})	Varsayılan ({})
+{} (removed)	{} (kaldırıldı)
+Remove {}	Kaldır: {}
+Install from a .zip file	.zip dosyasından kur
+Download from GitHub	GitHub'dan indir
+Reading the releases…	Sürümler okunuyor…
+No driver .zip in the releases	Sürücü .zip dosyası yok
+Installing…	Kuruluyor…
+{} - next start	{} - sonraki açılış
+{} ›	{} ›
+Checking…	Denetleniyor…
+Check ›	Denetle ›
+{}: check ›	{}: denetle ›
+{}: latest ›	{}: güncel ›
+{} available: download ›	{} var: indir ›
+Downloading …	İndiriliyor …
+Downloading {} %	İndiriliyor %{}
+ready: install ›	hazır: kur ›
+{} ready: install ›	{} hazır: kur ›
+{}: download again ›	{}: yeniden indir ›
+Failed ›	Başarısız ›
+Failed: {} ›	Başarısız: {} ›
+FPS {}    frame {} ms	FPS {}    kare {} ms
+FPS -    frame -	FPS -    kare -
+GPU {} ms a frame	GPU kare başına {} ms
+Scene resolution {}	Sahne çözünürlüğü {}
+Bottom screen: guide	Alt ekran: rehber
+Bottom screen: off	Alt ekran: kapalı
+D-pad: move/change   A: confirm   B: back   Back: close	D-pad: gez/değiştir   A: onayla   B: geri   Back: kapat
+Press again to reset	Tekrar basın: sıfırla
+Press again to quit	Tekrar basın: çık
+Press again to cancel	Tekrar basın: iptal
+Press again to import	Tekrar basın: içe aktar
+Press again to remove it from this phone	Bu telefondan kaldırmak için tekrar basın
+Restart the game in {}?	Oyun yeniden başlatılsın mı? Yeni dil: {}
+Save first: anything you have not saved is lost. With No, the new language comes at the next start.	Önce kaydedin: kaydetmediğiniz her şey kaybolur. Hayır derseniz yeni dil sonraki açılışta geçerli olur.
+The game stays in {}.	Oyun dili {} olarak kalıyor.
+Update and restart the game?	Güncellenip oyun yeniden başlatılsın mı?
+Save first: the game closes, Android installs the update, then the game starts again.	Önce kaydedin: oyun kapanır, Android güncellemeyi kurar, sonra oyun yeniden açılır.
+Download the update again?	Güncelleme yeniden indirilsin mi?
+The downloaded file does not match the release's checksum, so it was deleted and not installed.	İndirilen dosya, sürümün sağlama toplamıyla eşleşmiyor; bu yüzden silindi ve kurulmadı.
+the update	güncelleme
+Downloading {}.	İndiriliyor: {}.
+Downloading {} again.	Yeniden indiriliyor: {}.
+Allow installs from this app in Android's settings, then press again.	Android ayarlarında bu uygulamadan yüklemeye izin verin, sonra tekrar basın.
+This build has no update source.	Bu sürümün güncelleme kaynağı yok.
+You have the latest version, {}.	En son sürümü kullanıyorsunuz: {}.
+{} is available. Press again to download it.	Yeni sürüm var: {}. İndirmek için tekrar basın.
+The check failed.	Denetim başarısız oldu.
+The check failed: {}	Denetim başarısız oldu: {}
+Connect a controller first. The phone's own vibration has no strength setting.	Önce bir oyun kolu bağlayın. Telefonun kendi titreşiminde güç ayarı yoktur.
+Music and videos of other apps keep playing with the game.	Diğer uygulamaların müzik ve videoları oyunla birlikte çalmaya devam eder.
+The game pauses other apps' music and videos.	Oyun, diğer uygulamaların müzik ve videolarını duraklatır.
+The map shows here, and enemy details in fights. For the day-by-day part, prepare the guide (below).	Harita burada, dövüşlerde ise düşman bilgileri görünür. Gün gün anlatım için rehberi hazırlayın (aşağıda).
+Getting the day-by-day guide from {}.	Gün gün rehber şuradan alınıyor: {}.
+The guide is ready: {} days.	Rehber hazır: {} gün.
+The guide was not prepared: {}.	Rehber hazırlanamadı: {}.
+the site answered with error {}	site hata verdi: {}
+the network answered with another page	ağ başka bir sayfayla yanıt verdi
+the page is too large	sayfa çok büyük
+the site is too slow to answer, try again later	site çok geç yanıt veriyor, daha sonra tekrar deneyin
+the site cannot be reached, check the internet connection	siteye ulaşılamıyor, internet bağlantısını kontrol edin
+there is no secure connection to the site	siteyle güvenli bağlantı kurulamıyor
+something went wrong	bir şeyler ters gitti
+The on-screen controls are back where they start.	Ekran kontrolleri başlangıçtaki yerlerine döndü.
+This game has no save yet.	Bu oyunun henüz kaydı yok.
+Exporting the save.	Kayıt dışa aktarılıyor.
+Save exported to {}	Kayıt şuraya aktarıldı: {}
+Not exported: {}	Dışa aktarılamadı: {}
+The save is loaded at the game's next start.	Kayıt, oyunun sonraki açılışında yüklenir.
+Not imported: {}	İçe aktarılamadı: {}
+That zip is gone.	O zip artık yok.
+The import is cancelled. The save stays as it is.	İçe aktarma iptal edildi. Kayıt olduğu gibi kalır.
+No {} found in Download or in the app's exports folder.	Download klasöründe veya uygulamanın exports klasöründe {} bulunamadı.
+{} replaces your save at the next start. Your save is backed up first.	{} sonraki açılışta kaydınızın yerini alacak. Önce kaydınız yedeklenir.
+The save you imported was not used: {}. Your own save is as it was. Import it again from App & save data.	İçe aktardığınız kayıt kullanılmadı: {}. Kendi kaydınız olduğu gibi duruyor. Uygulama ve kayıtlar bölümünden yeniden içe aktarın.
+This run takes no live commands.	Bu çalıştırma canlı komut kabul etmiyor.
+The next frame goes to {}.	Sonraki kare şuraya kaydedilecek: {}.
+Lossless.dll chosen.	Lossless.dll seçildi.
+Not used: {}	Kullanılmadı: {}
+The file cannot be opened.	Dosya açılamıyor.
+The file cannot be read.	Dosya okunamıyor.
+That file is not Lossless.dll.	Bu dosya Lossless.dll değil.
+{} is installed. Pick it in the driver list; the game uses it from its next start.	{} kuruldu. Sürücü listesinden seçin; oyun sonraki açılıştan itibaren onu kullanır.
+{} is installed. The game uses it from its next start, once picked.	{} kuruldu. Seçildikten sonra oyun sonraki açılıştan itibaren onu kullanır.
+{} is removed. The game uses the default driver from its next start.	{} kaldırıldı. Oyun sonraki açılıştan itibaren varsayılan sürücüyü kullanır.
+It did not install: {}	Kurulamadı: {}
+It is not a driver package.	Bu bir sürücü paketi değil.
+This build cannot install drivers.	Bu sürüm sürücü kuramıyor.
+This build cannot list drivers.	Bu sürüm sürücüleri listeleyemiyor.
+That file is too large to be a driver.	Bu dosya bir sürücü olamayacak kadar büyük.
+Not a secure address.	Adres güvenli değil.
+GitHub is busy, try again later.	GitHub meşgul, daha sonra tekrar deneyin.
+GitHub answered HTTP {}.	GitHub yanıtı: HTTP {}.
+GitHub allows no more requests from this network for now. Try again later.	GitHub şimdilik bu ağdan daha fazla istek kabul etmiyor. Daha sonra tekrar deneyin.
+The drivers are not there any more.	Sürücüler artık orada değil.
+GitHub has a problem. Try again later.	GitHub'da bir sorun var. Daha sonra tekrar deneyin.
+This zip is not a graphics driver: it has no meta.json.	Bu zip bir grafik sürücüsü değil: meta.json yok.
+The meta.json of this zip names no library.	Bu zipteki meta.json hiçbir kitaplık belirtmiyor.
+The meta.json names {}, which is not a file name.	meta.json dosyasında yazan ad bir dosya adı değil: {}.
+The library {} is not in the zip.	Zip içinde şu kitaplık yok: {}.
+The zip has more than 256 files: it is not a driver.	Zipte 256'dan fazla dosya var: bu bir sürücü değil.
+Two files named {}.	Aynı adlı iki dosya var: {}.
+The zip holds more than 512 MB: it is not a driver.	Zip 512 MB'tan fazlasını içeriyor: bu bir sürücü değil.
+Not enough space to unpack the driver.	Sürücüyü açmak için yeterli alan yok.
+The zip is damaged or cut off.	Zip hasarlı veya yarım.
+The download is damaged	İndirilen dosya hasarlı
+Android could not read the file	Android dosyayı okuyamadı
+Check the internet connection and try again.	İnternet bağlantısını kontrol edip tekrar deneyin.
+Android could not take the download. Try again.	Android indirmeyi alamadı. Tekrar deneyin.
+The download goes on where it stopped when you are online again.	Yeniden çevrimiçi olduğunuzda indirme kaldığı yerden devam eder.
+The app could not ask GitHub for a newer version. Connect, then check again.	Uygulama GitHub'a yeni sürümü soramadı. İnternete bağlanıp yeniden denetleyin.
+The connection is too slow or GitHub is busy. The download goes on where it stopped.	Bağlantı çok yavaş veya GitHub meşgul. İndirme kaldığı yerden devam eder.
+Open a page in the browser first: the Wi-Fi may want a sign-in. Check the date and time of this device too.	Önce tarayıcıda bir sayfa açın: Wi-Fi oturum açmanızı isteyebilir. Bu cihazın tarih ve saatini de kontrol edin.
+Nothing was taken from there. The Wi-Fi may want a sign-in: open a page in the browser, then try again.	Oradan hiçbir şey alınmadı. Wi-Fi oturum açmanızı isteyebilir: tarayıcıda bir sayfa açıp tekrar deneyin.
+Try again later, or use another network.	Daha sonra tekrar deneyin veya başka bir ağ kullanın.
+What is downloaded so far is kept. Try again in a few minutes.	Şimdiye kadar indirilen kısım saklanır. Birkaç dakika sonra tekrar deneyin.
+Check for updates again, or open the release page.	Güncellemeleri yeniden denetleyin veya sürüm sayfasını açın.
+This network may have answered in GitHub's place, for example a Wi-Fi sign-in. Open a page in the browser, then check again.	GitHub yerine bu ağ yanıt vermiş olabilir, örneğin bir Wi-Fi oturum açma sayfası. Tarayıcıda bir sayfa açıp yeniden denetleyin.
+Nothing of the download is lost. Connect to Wi-Fi and go on, or download now.	İndirilen hiçbir şey kaybolmaz. Wi-Fi'ye bağlanıp devam edin veya şimdi indirin.
+Free up space, then go on.	Yer açıp devam edin.
+Restart the device if this comes again.	Bu tekrar olursa cihazı yeniden başlatın.
+It is not the file the release lists, so it was deleted and not installed.	Bu, sürümde listelenen dosya değil; bu yüzden silindi ve kurulmadı.
+It lists no checksum, so the app does not install it. Get it from the release page.	Sağlama toplamı belirtilmemiş, bu yüzden uygulama onu kurmuyor. Sürüm sayfasından alın.
+The app downloads up to 1 GB. Get it from the release page.	Uygulama en fazla 1 GB indirir. Sürüm sayfasından alın.
+What is downloaded so far is kept.	Şimdiye kadar indirilen kısım saklanır.
+The file is another app, so it was not installed.	Dosya başka bir uygulama, bu yüzden kurulmadı.
+This file does not have the key this app was signed with, so it was not installed. Your app and your saves are as they were.	Bu dosya, uygulamanın imzalandığı anahtarı taşımıyor, bu yüzden kurulmadı. Uygulamanız ve kayıtlarınız olduğu gibi duruyor.
+Android does not install an older version over a newer one. Your app stays as it is.	Android, yeni sürümün üzerine eski sürüm kurmaz. Uygulamanız olduğu gibi kalır.
+It needs a newer Android version or another device. Your app stays as it is.	Daha yeni bir Android sürümü veya başka bir cihaz gerekiyor. Uygulamanız olduğu gibi kalır.
+Android asks once: allow P3R-Android to install apps. The download is kept.	Android bir kez sorar: P3R-Android'in uygulama yüklemesine izin verin. İndirilen dosya saklanır.
+You or Android closed the question. The download is kept, so you can install it any time.	Soruyu siz veya Android kapattı. İndirilen dosya saklanır, istediğiniz zaman kurabilirsiniz.
+Play Protect, another security app or the owner of this device stopped it. The download is kept.	Play Protect, başka bir güvenlik uygulaması veya bu cihazın sahibi kurulumu engelledi. İndirilen dosya saklanır.
+Your app and your saves are as they were. Do not uninstall the app to get around this: that can delete them. Report it on the release page.	Uygulamanız ve kayıtlarınız olduğu gibi duruyor. Bunu aşmak için uygulamayı kaldırmayın: bu, onları silebilir. Sorunu sürüm sayfasından bildirin.
+It was not installed. Download it again.	Kurulmadı. Yeniden indirin.
+The download is kept. Try again.	İndirilen dosya saklanır. Tekrar deneyin.
+Android gave no reason. The download is kept. Try again, or restart the device first.	Android bir neden belirtmedi. İndirilen dosya saklanır. Tekrar deneyin veya önce cihazı yeniden başlatın.

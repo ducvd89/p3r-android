@@ -4,6 +4,7 @@
 //! Nothing here writes to the game. The date and the battle units have no fixed address, so they are
 //! found by their shape on a worker thread and then read again where they were found.
 
+use crate::field_map::FieldMap;
 use crate::guide_data::{beside, parse_enemies, parse_maps, unit, Enemies, REC};
 use crate::sys::{self, mem_read};
 use crate::{days, env, profile};
@@ -459,8 +460,9 @@ struct Guide {
     frames: u64,
     calendar: Calendar,
     battle: Battle,
+    map: FieldMap,
 }
-static GUIDE: Mutex<Guide> = Mutex::new(Guide { frames: 0, calendar: Calendar::new(), battle: Battle::new() });
+static GUIDE: Mutex<Guide> = Mutex::new(Guide { frames: 0, calendar: Calendar::new(), battle: Battle::new(), map: FieldMap::new() });
 
 /// Once per presented frame, on the thread that presents.
 pub fn frame() {
@@ -470,6 +472,9 @@ pub fn frame() {
         (g.calendar.steps, g.calendar.fight) = (g.battle.seq.is_some(), g.battle.fight);
         g.calendar.poll();
         g.battle.poll();
+        if let Some(main) = sys::module("main") {
+            g.map.poll(mem_read, main.base_addr(), crate::game_code::minimap());
+        }
         if std::mem::take(&mut g.battle.stepped) {
             g.calendar.stepped();
         }
@@ -491,5 +496,6 @@ pub fn snapshot() -> String {
     if b.seq.is_some() {
         let _ = writeln!(s, "battle_enter={}\nbattle_core={}", b.entered, i32::from(b.fight));
     }
+    g.map.write(&mut s);
     s
 }

@@ -24,6 +24,7 @@ pub mod game_code;
 pub mod cstr;
 pub mod days;
 pub mod env;
+pub mod field_map;
 pub mod files;
 pub mod fs;
 pub mod gfx;

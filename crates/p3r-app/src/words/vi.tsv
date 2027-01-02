@@ -1,0 +1,255 @@
+Yes	Có
+No	Không
+Off	Tắt
+On	Bật
+Auto	Tự động
+Default	Mặc định
+System	Hệ thống
+Custom	Tùy chỉnh
+Medium	Trung bình
+Low	Thấp
+Lowest	Thấp nhất
+Reduced	Giảm
+Minimal	Tối thiểu
+Short	Gần
+Shortest	Gần nhất
+Weak	Nhẹ
+Normal	Vừa
+Strong	Mạnh
+Chosen	Đang chọn
+Working	Đang xử lý
+Saved	Đã lưu
+Requested	Đã yêu cầu
+Back	Quay lại
+Close menu	Đóng menu
+Try again	Thử lại
+Graphics	Đồ họa
+Frame generation	Tạo khung hình
+Controls	Điều khiển
+On-screen controls	Nút trên màn hình
+Audio	Âm thanh
+Second screen	Màn hình phụ
+App & save data	Ứng dụng & dữ liệu lưu
+Steam and PC saves	Bản lưu Steam và PC
+Debug	Gỡ lỗi
+Game language	Ngôn ngữ game
+App update	Cập nhật ứng dụng
+Frame rate cap	Giới hạn khung hình
+Game owned	Theo game
+Output resolution	Độ phân giải xuất
+Native ({})	Gốc ({})
+Scene resolution	Độ phân giải cảnh
+Upscaler	Nâng độ phân giải
+TAA upscaling	Nâng bằng TAA
+Shadows	Bóng đổ
+Shadow detail	Chi tiết bóng
+Light on smoke and glass	Ánh sáng khói, kính
+Textures	Họa tiết
+Save memory on textures	Tiết kiệm RAM họa tiết
+Post effects	Hiệu ứng hậu kỳ
+View distance	Tầm nhìn
+CRT filter	Bộ lọc CRT
+Scanlines	Dòng quét
+Curved CRT	CRT cong
+Dot matrix	Ma trận điểm
+GPU driver	Trình điều khiển GPU
+Show FPS overlay	Hiện FPS
+Async shaders	Dựng shader ngầm
+Engine	Công nghệ
+Multiplier	Hệ số nhân
+Target frame rate	FPS mục tiêu
+Fixed multiplier	Hệ số cố định
+Flow scale	Tỉ lệ dò chuyển động
+Performance model	Mô hình nhẹ
+Half precision (FP16)	Nửa độ chính xác (FP16)
+Choose Lossless.dll	Chọn Lossless.dll
+Choose another Lossless.dll	Chọn Lossless.dll khác
+No Lossless.dll	Chưa có Lossless.dll
+Not in this build	Bản này không có
+LSFG 4.0 failed, 3.1 runs	LSFG 4.0 lỗi, dùng 3.1
+{}x: failed	{}x: lỗi
+On, to {} fps	Bật, đến {} fps
+Button layout	Bố trí nút
+Xbox (A bottom)	Xbox (A ở dưới)
+Nintendo (A right)	Nintendo (A bên phải)
+Vibration	Rung
+Vibration strength	Độ rung
+No controller	Chưa có tay cầm
+Show on-screen controls	Hiện nút trên màn hình
+Auto (no controller)	Tự động (không tay cầm)
+Opacity	Độ đậm
+Size	Kích thước
+Edit layout	Sửa bố trí
+Reset layout	Đặt lại bố trí
+Volume	Âm lượng
+Other apps' sound	Âm thanh ứng dụng khác
+Play beside the game	Phát cùng game
+Pause while playing	Dừng khi chơi
+Bottom screen	Màn hình dưới
+Guide and map	Hướng dẫn và bản đồ
+On-screen guide	Hướng dẫn trên màn hình
+Guide opacity	Độ đậm hướng dẫn
+Guide	Hướng dẫn
+Prepare the guide ({})	Chuẩn bị hướng dẫn ({})
+Import a guide	Nhập hướng dẫn
+Import another guide	Nhập hướng dẫn khác
+Connecting…	Đang kết nối…
+Preparing…	Đang chuẩn bị…
+Downloading {} KB	Đang tải {} KB
+Pause in background	Tạm dừng khi chạy nền
+Save folder	Thư mục lưu
+App only	Chỉ trong ứng dụng
+Export save	Xuất bản lưu
+Import save	Nhập bản lưu
+Next start	Lần mở sau
+Quit game	Thoát game
+Import a PC save	Nhập bản lưu PC
+Slot {} at next start	Ô {} ở lần mở sau
+Upload a save to Steam	Tải bản lưu lên Steam
+No save yet	Chưa có bản lưu
+Stay signed in to Steam	Giữ đăng nhập Steam
+Sign out of Steam	Đăng xuất Steam
+Dump next frame	Chụp khung hình kế tiếp
+Skip warnings and logos	Bỏ qua cảnh báo và logo
+Skip opening movie	Bỏ qua phim mở đầu
+Occlusion culling	Loại vật bị che
+GPU queries	Hỏi GPU
+Always visible	Luôn hiện
+Driver	Trình điều khiển
+Default ({})	Mặc định ({})
+{} (removed)	{} (đã xóa)
+Remove {}	Xóa {}
+Install from a .zip file	Cài từ tệp .zip
+Download from GitHub	Tải từ GitHub
+Reading the releases…	Đang đọc danh sách…
+No driver .zip in the releases	Không có tệp .zip trình điều khiển
+Installing…	Đang cài…
+{} - next start	{} - lần mở sau
+{} ›	{} ›
+Checking…	Đang kiểm tra…
+Check ›	Kiểm tra ›
+{}: check ›	{}: kiểm tra ›
+{}: latest ›	{}: mới nhất ›
+{} available: download ›	Có {}: tải về ›
+Downloading …	Đang tải …
+Downloading {} %	Đang tải {} %
+ready: install ›	Sẵn sàng: cài ›
+{} ready: install ›	{} sẵn sàng: cài ›
+{}: download again ›	{}: tải lại ›
+Failed ›	Lỗi ›
+Failed: {} ›	Lỗi: {} ›
+FPS {}    frame {} ms	FPS {}    khung hình {} ms
+FPS -    frame -	FPS -    khung hình -
+GPU {} ms a frame	GPU {} ms mỗi khung hình
+Scene resolution {}	Độ phân giải cảnh {}
+Bottom screen: guide	Màn hình dưới: hướng dẫn
+Bottom screen: off	Màn hình dưới: tắt
+D-pad: move/change   A: confirm   B: back   Back: close	D-pad: di chuyển/đổi   A: chọn   B: quay lại   Back: đóng
+Press again to reset	Nhấn lần nữa để đặt lại
+Press again to quit	Nhấn lần nữa để thoát
+Press again to cancel	Nhấn lần nữa để hủy
+Press again to import	Nhấn lần nữa để nhập
+Press again to remove it from this phone	Nhấn lần nữa để xóa khỏi máy
+Restart the game in {}?	Mở lại game bằng {}?
+Save first: anything you have not saved is lost. With No, the new language comes at the next start.	Hãy lưu trước: phần chưa lưu sẽ mất. Nếu chọn Không, ngôn ngữ mới có từ lần mở sau.
+The game stays in {}.	Game vẫn dùng {}.
+Update and restart the game?	Cập nhật và mở lại game?
+Save first: the game closes, Android installs the update, then the game starts again.	Hãy lưu trước: game sẽ đóng, Android cài bản cập nhật, rồi game mở lại.
+Download the update again?	Tải lại bản cập nhật?
+The downloaded file does not match the release's checksum, so it was deleted and not installed.	Tệp tải về không khớp mã kiểm tra của bản phát hành nên đã bị xóa và không được cài.
+the update	bản cập nhật
+Downloading {}.	Đang tải {}.
+Downloading {} again.	Đang tải lại {}.
+Allow installs from this app in Android's settings, then press again.	Cho phép ứng dụng này cài đặt trong cài đặt Android, rồi nhấn lại.
+This build has no update source.	Bản này không có nguồn cập nhật.
+You have the latest version, {}.	Bạn đang dùng bản mới nhất, {}.
+{} is available. Press again to download it.	Đã có {}. Nhấn lần nữa để tải về.
+The check failed.	Kiểm tra không thành công.
+The check failed: {}	Kiểm tra không thành công: {}
+Connect a controller first. The phone's own vibration has no strength setting.	Hãy kết nối tay cầm trước. Bộ rung của máy không chỉnh được độ mạnh.
+Music and videos of other apps keep playing with the game.	Nhạc và video của ứng dụng khác vẫn phát cùng game.
+The game pauses other apps' music and videos.	Game sẽ tạm dừng nhạc và video của ứng dụng khác.
+The map shows here, and enemy details in fights. For the day-by-day part, prepare the guide (below).	Bản đồ hiện ở đây, và thông tin kẻ địch khi chiến đấu. Để xem hướng dẫn từng ngày, hãy chuẩn bị hướng dẫn (bên dưới).
+Getting the day-by-day guide from {}.	Đang lấy hướng dẫn từng ngày từ {}.
+The guide is ready: {} days.	Hướng dẫn đã sẵn sàng: {} ngày.
+The guide was not prepared: {}.	Chưa chuẩn bị được hướng dẫn: {}.
+the site answered with error {}	trang web báo lỗi {}
+the network answered with another page	mạng trả về một trang khác
+the page is too large	trang quá lớn
+the site is too slow to answer, try again later	trang web phản hồi quá chậm, hãy thử lại sau
+the site cannot be reached, check the internet connection	không vào được trang web, hãy kiểm tra kết nối mạng
+there is no secure connection to the site	không có kết nối an toàn tới trang web
+something went wrong	đã có lỗi
+The on-screen controls are back where they start.	Các nút trên màn hình đã về vị trí ban đầu.
+This game has no save yet.	Game này chưa có bản lưu.
+Exporting the save.	Đang xuất bản lưu.
+Save exported to {}	Đã xuất bản lưu vào {}
+Not exported: {}	Không xuất được: {}
+The save is loaded at the game's next start.	Bản lưu sẽ được nạp ở lần mở game sau.
+Not imported: {}	Không nhập được: {}
+That zip is gone.	Tệp zip đó không còn nữa.
+The import is cancelled. The save stays as it is.	Đã hủy việc nhập. Bản lưu giữ nguyên.
+No {} found in Download or in the app's exports folder.	Không tìm thấy {} trong thư mục Download hay thư mục exports của ứng dụng.
+{} replaces your save at the next start. Your save is backed up first.	{} sẽ thay bản lưu của bạn ở lần mở sau. Bản lưu hiện tại được sao lưu trước.
+The save you imported was not used: {}. Your own save is as it was. Import it again from App & save data.	Bản lưu bạn nhập không được dùng: {}. Bản lưu của bạn vẫn như cũ. Hãy nhập lại từ Ứng dụng & dữ liệu lưu.
+This run takes no live commands.	Lần chạy này không nhận lệnh trực tiếp.
+The next frame goes to {}.	Khung hình kế tiếp được lưu vào {}.
+Lossless.dll chosen.	Đã chọn Lossless.dll.
+Not used: {}	Không dùng được: {}
+The file cannot be opened.	Không mở được tệp.
+The file cannot be read.	Không đọc được tệp.
+That file is not Lossless.dll.	Tệp đó không phải Lossless.dll.
+{} is installed. Pick it in the driver list; the game uses it from its next start.	Đã cài {}. Hãy chọn nó trong danh sách; game dùng nó từ lần mở sau.
+{} is installed. The game uses it from its next start, once picked.	Đã cài {}. Sau khi chọn, game dùng nó từ lần mở sau.
+{} is removed. The game uses the default driver from its next start.	Đã xóa {}. Game dùng trình điều khiển mặc định từ lần mở sau.
+It did not install: {}	Không cài được: {}
+It is not a driver package.	Đây không phải gói trình điều khiển.
+This build cannot install drivers.	Bản này không cài được trình điều khiển.
+This build cannot list drivers.	Bản này không liệt kê được trình điều khiển.
+That file is too large to be a driver.	Tệp đó quá lớn để là trình điều khiển.
+Not a secure address.	Địa chỉ không an toàn.
+GitHub is busy, try again later.	GitHub đang bận, hãy thử lại sau.
+GitHub answered HTTP {}.	GitHub trả về HTTP {}.
+GitHub allows no more requests from this network for now. Try again later.	GitHub tạm thời không nhận thêm yêu cầu từ mạng này. Hãy thử lại sau.
+The drivers are not there any more.	Các trình điều khiển không còn ở đó nữa.
+GitHub has a problem. Try again later.	GitHub đang gặp sự cố. Hãy thử lại sau.
+This zip is not a graphics driver: it has no meta.json.	Tệp zip này không phải trình điều khiển đồ họa: không có meta.json.
+The meta.json of this zip names no library.	Tệp meta.json trong zip không ghi tên thư viện.
+The meta.json names {}, which is not a file name.	Tệp meta.json ghi {}, không phải là tên tệp.
+The library {} is not in the zip.	Không có thư viện {} trong tệp zip.
+The zip has more than 256 files: it is not a driver.	Tệp zip có hơn 256 tệp: không phải trình điều khiển.
+Two files named {}.	Có hai tệp cùng tên {}.
+The zip holds more than 512 MB: it is not a driver.	Tệp zip chứa hơn 512 MB: không phải trình điều khiển.
+Not enough space to unpack the driver.	Không đủ chỗ trống để giải nén trình điều khiển.
+The zip is damaged or cut off.	Tệp zip bị hỏng hoặc bị cắt.
+The download is damaged	Tệp tải về bị hỏng
+Android could not read the file	Android không đọc được tệp
+Check the internet connection and try again.	Hãy kiểm tra kết nối mạng rồi thử lại.
+Android could not take the download. Try again.	Android không nhận được tệp tải về. Hãy thử lại.
+The download goes on where it stopped when you are online again.	Khi có mạng lại, việc tải sẽ tiếp tục từ chỗ đã dừng.
+The app could not ask GitHub for a newer version. Connect, then check again.	Ứng dụng không hỏi được GitHub về bản mới. Hãy kết nối mạng rồi kiểm tra lại.
+The connection is too slow or GitHub is busy. The download goes on where it stopped.	Kết nối quá chậm hoặc GitHub đang bận. Việc tải sẽ tiếp tục từ chỗ đã dừng.
+Open a page in the browser first: the Wi-Fi may want a sign-in. Check the date and time of this device too.	Hãy mở một trang trong trình duyệt trước: Wi-Fi có thể cần đăng nhập. Kiểm tra cả ngày giờ của máy.
+Nothing was taken from there. The Wi-Fi may want a sign-in: open a page in the browser, then try again.	Chưa tải gì từ đó. Wi-Fi có thể cần đăng nhập: hãy mở một trang trong trình duyệt rồi thử lại.
+Try again later, or use another network.	Hãy thử lại sau, hoặc dùng mạng khác.
+What is downloaded so far is kept. Try again in a few minutes.	Phần đã tải được giữ lại. Hãy thử lại sau vài phút.
+Check for updates again, or open the release page.	Hãy kiểm tra cập nhật lại, hoặc mở trang phát hành.
+This network may have answered in GitHub's place, for example a Wi-Fi sign-in. Open a page in the browser, then check again.	Có thể mạng này đã trả lời thay GitHub, ví dụ trang đăng nhập Wi-Fi. Hãy mở một trang trong trình duyệt rồi kiểm tra lại.
+Nothing of the download is lost. Connect to Wi-Fi and go on, or download now.	Phần đã tải không mất. Hãy kết nối Wi-Fi để tiếp tục, hoặc tải ngay.
+Free up space, then go on.	Hãy giải phóng bộ nhớ rồi tiếp tục.
+Restart the device if this comes again.	Nếu lỗi này lặp lại, hãy khởi động lại máy.
+It is not the file the release lists, so it was deleted and not installed.	Đây không phải tệp của bản phát hành nên đã bị xóa và không được cài.
+It lists no checksum, so the app does not install it. Get it from the release page.	Bản này không có mã kiểm tra nên ứng dụng không cài. Hãy tải từ trang phát hành.
+The app downloads up to 1 GB. Get it from the release page.	Ứng dụng chỉ tải tối đa 1 GB. Hãy tải từ trang phát hành.
+What is downloaded so far is kept.	Phần đã tải được giữ lại.
+The file is another app, so it was not installed.	Tệp là một ứng dụng khác nên không được cài.
+This file does not have the key this app was signed with, so it was not installed. Your app and your saves are as they were.	Tệp này không có khóa ký của ứng dụng nên không được cài. Ứng dụng và bản lưu của bạn vẫn như cũ.
+Android does not install an older version over a newer one. Your app stays as it is.	Android không cài bản cũ đè lên bản mới. Ứng dụng của bạn giữ nguyên.
+It needs a newer Android version or another device. Your app stays as it is.	Bản này cần Android mới hơn hoặc máy khác. Ứng dụng của bạn giữ nguyên.
+Android asks once: allow P3R-Android to install apps. The download is kept.	Android hỏi một lần: hãy cho phép P3R-Android cài ứng dụng. Tệp đã tải được giữ lại.
+You or Android closed the question. The download is kept, so you can install it any time.	Bạn hoặc Android đã đóng câu hỏi. Tệp đã tải được giữ lại, bạn có thể cài bất cứ lúc nào.
+Play Protect, another security app or the owner of this device stopped it. The download is kept.	Play Protect, một ứng dụng bảo mật khác hoặc chủ máy đã chặn. Tệp đã tải được giữ lại.
+Your app and your saves are as they were. Do not uninstall the app to get around this: that can delete them. Report it on the release page.	Ứng dụng và bản lưu của bạn vẫn như cũ. Đừng gỡ ứng dụng để tránh lỗi này: có thể mất bản lưu. Hãy báo lỗi trên trang phát hành.
+It was not installed. Download it again.	Chưa cài được. Hãy tải lại.
+The download is kept. Try again.	Tệp đã tải được giữ lại. Hãy thử lại.
+Android gave no reason. The download is kept. Try again, or restart the device first.	Android không nêu lý do. Tệp đã tải được giữ lại. Hãy thử lại, hoặc khởi động lại máy trước.

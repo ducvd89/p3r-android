@@ -43,8 +43,14 @@ public final class Core {
     /** A press on a row; {@code armed}: it waits for its second press. An effect. */
     public static native String menuActivate(String id, boolean armed, String stored, String facts);
 
-    /** Two fields: the scene's size, the bottom screen. */
+    /** Three fields: the scene's size, the bottom screen, the code of the language the menu is shown in. */
     public static native String menuStatus(String stored, String facts);
+
+    /** A text of the menu in that language; as it is when there is no translation of it. */
+    public static native String menuSay(String language, String text);
+
+    /** Whether the second screen's map has been made in this pack, by this version's table. */
+    public static native boolean mapMade(String pack);
 
     /** Two fields: the key codes that press A and B in the game with the saved layouts. */
     public static native String confirmBack(String stored, String facts);
